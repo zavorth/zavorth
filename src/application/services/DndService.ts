@@ -2,11 +2,15 @@ import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import { execFile } from 'child_process';
 import { asErrorLike } from '../../utils/errorLike.js';
 
+type DndBotApiLike = {
+  sendMessage?: (chatId: string, text: string) => Promise<unknown>;
+};
+
 export class DndService {
   private static buffer: { chatId: string | number, message: string }[] = [];
   private static manualDnd = false;
   private static watcher: NodeJS.Timeout | null = null;
-  public static botApiAccessor: Record<string, unknown> | null = null;
+  public static botApiAccessor: DndBotApiLike | null = null;
   private static lastUserMessageTime = 0;
 
   private static cachedDndState = false;
@@ -73,8 +77,8 @@ export class DndService {
     });
   }
 
-  public static async queueMessageOrSend(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    botApi: any, chatId: string | number, message: string, _originalSenderId?: string): Promise<boolean> {
+  public static async queueMessageOrSend(
+    botApi: DndBotApiLike | null, chatId: string | number, message: string, _originalSenderId?: string): Promise<boolean> {
     const isDnd = await this.isDndActive();
     if (isDnd) {
       this.buffer.push({ chatId, message });
@@ -89,8 +93,8 @@ export class DndService {
     return copy;
   }
 
-  public static startWatcher(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    botApi: any) {
+  public static startWatcher(
+    botApi: DndBotApiLike | null) {
     this.botApiAccessor = botApi;
     if (!this.watcher) {
       this.watcher = setInterval(async () => {
@@ -109,7 +113,7 @@ export class DndService {
         for (const [chatId, messages] of Object.entries(groupedByChat)) {
           const combined = "🔇 **Do Not Disturb Summary** (Full Window Detected)\n\n" + messages.map((m, i) => `🔹 [Notification ${i+1}]\n${m}`).join("\n\n---\n");
           try {
-            await (this.botApiAccessor as { sendMessage?: (chatId: string, text: string) => Promise<unknown> }).sendMessage?.(chatId, combined.substring(0, 3900));
+            await this.botApiAccessor?.sendMessage?.(chatId, combined.substring(0, 3900));
           } catch (error: unknown) { const err = asErrorLike(error); logger.warn("Failed to flush DND buffer: ", err);
           }
         }

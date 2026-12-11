@@ -1,6 +1,16 @@
 import { Task } from '../../contracts/core/TaskContract.js';
 import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 
+/** Structural view over executor result payloads rendered for operators. */
+type ExecutionResultView = {
+  success?: boolean;
+  stdout?: string;
+  stderr?: string;
+  error_message?: string;
+  artifacts?: Array<{ kind?: string }>;
+  metadata?: { suggestion?: string; self_reflection?: { suggested_fix?: string } };
+};
+
 export class UserFacingResponseService {
   public static formatPlanReady(
     task: Task,
@@ -62,8 +72,8 @@ export class UserFacingResponseService {
   }
 
   public static formatExecutionOutput(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    label: string, result: any): string {
+    label: string, resultInput: unknown): string {
+    const result = resultInput as ExecutionResultView | null | undefined;
     if (
       String(label || '')
         .toLowerCase()
@@ -199,8 +209,8 @@ export class UserFacingResponseService {
   }
 
   private static formatStitchExecutionOutput(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    result: any): string {
+    resultInput: unknown): string {
+    const result = resultInput as ExecutionResultView | null | undefined;
     const artifacts = Array.isArray(result?.artifacts) ? result.artifacts : [];
     const imageCount = artifacts.filter((artifact: { kind?: string }) =>
       ['stitch_screenshot', 'stitch_image_url', 'image_preview'].includes(String(artifact?.kind || '').trim()),
