@@ -13,9 +13,10 @@ import { defineChannelPlugin } from '../../../application/plugins/defineChannelP
 import { readA2aEnvironment } from './a2aEnvironmentConfig.js';
 import { A2A_LABEL, A2A_SURFACE } from './surfaceDeclaration.js';
 import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
+import type { ChannelSetupGuidance } from '../../../application/setup-guidance/ChannelSetupGuidanceContract.js';
 
 // The channel's own setup guidance — self-registered, no central table.
-getChannelSetupGuidanceRegistry().register(a2aSetupGuidance as any);
+getChannelSetupGuidanceRegistry().register(a2aSetupGuidance as unknown as ChannelSetupGuidance);
 
 const a2aPlugin = defineChannelPlugin({
   manifest: {

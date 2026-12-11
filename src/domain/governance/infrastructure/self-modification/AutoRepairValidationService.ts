@@ -563,8 +563,9 @@ export class AutoRepairValidationService {
     return null;
   }
 
-  private normalizeCommandError(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    error: any): string {
+  private normalizeCommandError(
+    errorInput: unknown): string {
+    const error = errorInput as { stdout?: string; stderr?: string; message?: string } | null | undefined;
     return this.normalizeError(error?.stdout || error?.stderr || error?.message || error);
   }
 

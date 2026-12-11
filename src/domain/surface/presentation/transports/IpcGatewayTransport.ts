@@ -253,7 +253,7 @@ export class IpcGatewayTransport implements GatewayTransportAdapter {
       handleGatewayControlSocketMessage({
         rawMessage: JSON.stringify({ method, params }),
         state: { sessionId: '', heartbeat: null, unsubscribe: null, controlPlane: null },
-        deps: {} as any, // Seria injetado real
+        deps: {} as unknown as Parameters<typeof handleGatewayControlSocketMessage>[0]['deps'], // Real implementation would inject deps here.
         sendResponse: (_id, result) => resolve(result),
         sendError: (_id, _code, message) => reject(new Error(message)),
         sendEvent: () => {},

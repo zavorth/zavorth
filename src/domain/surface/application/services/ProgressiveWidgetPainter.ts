@@ -144,7 +144,15 @@ export class ProgressiveWidgetPainter {
 
       const channels = decomposePartialWidgetMarkup(code.value);
       const motionToken = extractPartialStringField(session.accumulated, 'motion');
-      const payload: any = {
+      const payload: {
+        widgetId: string;
+        initialHeight: number;
+        motion?: Record<string, unknown>;
+        css?: string;
+        html?: string;
+        jsExpressions?: string;
+        placeholderMessages?: readonly string[];
+      } = {
         widgetId: session.widgetId,
         initialHeight: 320,
       };

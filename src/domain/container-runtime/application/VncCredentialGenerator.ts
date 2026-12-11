@@ -145,7 +145,7 @@ export class VncCredentialGenerator {
       interface X509Certificate {
         export(options: { type: 'pkcs1' | 'spki' | 'sha1'; format: 'pem' | 'der' }): string | Buffer;
       }
-      const cryptoModule = crypto as unknown as { createCertificate: (opts: any) => X509Certificate };
+      const cryptoModule = crypto as unknown as { createCertificate: (opts: { key: string; subject: { commonName: string }; days: number }) => X509Certificate };
       const cert = cryptoModule.createCertificate({
         key: privateKey,
         subject: { commonName: this.certCommonName },

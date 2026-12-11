@@ -163,7 +163,7 @@ async function driveSearch(input: ZavorthActionHandlerInput): Promise<ZavorthAct
     operation: input.operation,
     status: data.ok === true ? 'applied' : 'blocked',
     summary: String(data.summary || 'Google Drive search finished.'),
-    lines: Array.isArray(data.files) ? data.files.map((file: any) => `${file.name || file.id}: ${file.mimeType || 'unknown'}`) : [String(data.summary || '')], // eslint-disable-line @typescript-eslint/no-explicit-any
+    lines: Array.isArray(data.files) ? (data.files as Array<{ name?: string; id?: string; mimeType?: string }>).map((file) => `${file.name || file.id}: ${file.mimeType || 'unknown'}`) : [String(data.summary || '')],
     data,
   });
 }

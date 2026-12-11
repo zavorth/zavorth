@@ -12,9 +12,10 @@ import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
 import { X_LABEL, X_SURFACE } from './surfaceDeclaration.js';
 import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
+import type { ChannelSetupGuidance } from '../../../application/setup-guidance/ChannelSetupGuidanceContract.js';
 
 // The channel's own setup guidance — self-registered, no central table.
-getChannelSetupGuidanceRegistry().register(xSetupGuidance as any);
+getChannelSetupGuidanceRegistry().register(xSetupGuidance as unknown as ChannelSetupGuidance);
 
 const xPlugin = defineChannelPlugin({
   manifest: {

@@ -729,7 +729,7 @@ export class PrismStateService implements IPrismStateService {
           // 2. Dispatch event on AgentRunRuntimeEventBus
           if (this.eventBus) {
             try {
-              await this.eventBus.emit('agent.widget.error' as any, {
+              await this.eventBus.emit('agent.widget.error', {
                 widgetId: message.widgetId,
                 sessionId: message.sessionId,
                 tenantId: message.tenantId ?? 'default',

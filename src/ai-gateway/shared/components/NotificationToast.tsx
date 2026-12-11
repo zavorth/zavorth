@@ -9,7 +9,7 @@
  * Usage: Add <NotificationToast /> to your root layout.
  */
 
-import { useNotificationStore } from "@/store/notificationStore";
+import { useNotificationStore, type Notification } from "@/store/notificationStore";
 import { useState } from "react";
 import {
   IconCheck,
@@ -45,7 +45,7 @@ const TYPE_CONFIG = {
   },
 };
 
-function Toast({ notification, onDismiss }: { notification: any; onDismiss: (id: number) => void }) {
+function Toast({ notification, onDismiss }: { notification: Notification; onDismiss: (id: number) => void }) {
   const [isExiting, setIsExiting] = useState(false);
 
   const handleDismiss = () => {

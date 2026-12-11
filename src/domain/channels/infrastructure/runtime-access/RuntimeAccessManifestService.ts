@@ -124,7 +124,7 @@ export type RuntimeAccessManifest = {
 export class RuntimeAccessManifestService {
   private readonly providedReadinessService: Pick<RuntimeAccessReadinessService, 'inspectLive'> | null;
   private readonly providedOfficialRemoteAccessService: Pick<RuntimeOfficialRemoteAccessService, 'inspect'> | null;
-  private readonly discordRepairPolicy: ChannelRepairPolicy;
+  private readonly discordRepairPolicy: ChannelRepairPolicy | null;
   private readonly gatewayHealthRenewalService: GatewayHealthRenewalService;
   private readonly productChannelExperienceService: ProductChannelExperienceService;
   private readonly legacySurfaceContainmentService: LegacySurfaceContainmentService;
@@ -135,7 +135,7 @@ export class RuntimeAccessManifestService {
   ) {
     this.providedReadinessService = readinessService || null;
     this.providedOfficialRemoteAccessService = officialRemoteAccessService || null;
-    this.discordRepairPolicy = getChannelPluginRegistry().resolveChannelRepairPolicy('discord') ?? null as any;
+    this.discordRepairPolicy = getChannelPluginRegistry().resolveChannelRepairPolicy('discord') ?? null;
     this.gatewayHealthRenewalService = new GatewayHealthRenewalService();
     this.productChannelExperienceService = new ProductChannelExperienceService();
     this.legacySurfaceContainmentService = new LegacySurfaceContainmentService();

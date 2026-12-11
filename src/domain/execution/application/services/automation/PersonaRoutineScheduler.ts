@@ -109,7 +109,7 @@ export class PersonaRoutineScheduler {
           createdAt: this.clock().toISOString(),
           lastRunAt: routine.lastRunAt || undefined,
         };
-        (AutomationBlueprintService as any).scheduledTasks?.set(taskId, blueprintTask);
+        AutomationBlueprintService.registerScheduledTask(blueprintTask);
       }
     }
   }

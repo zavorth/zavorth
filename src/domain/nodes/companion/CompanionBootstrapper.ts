@@ -55,7 +55,7 @@ async function defaultFetch(url: string, init: {
   headers: Record<string, string>;
   body: string;
 }): Promise<CompanionFetchResponse> {
-  return await safeFetch(url, init as any, { // eslint-disable-line @typescript-eslint/no-explicit-any
+  return await safeFetch(url, init, {
     allowLoopback: true,
     serviceName: 'Node Mesh companion',
   }) as CompanionFetchResponse;

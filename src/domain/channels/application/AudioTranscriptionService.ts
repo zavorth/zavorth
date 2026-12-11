@@ -317,7 +317,7 @@ export class AudioTranscriptionService {
     if (!this.hasCustomRegistry && configItem?.apiKeyEnvVar) {
       // Use providerKeys.resolve() for dynamic credential resolution via config layer
       const providerKey = configItem.apiKeyEnvVar.replace('_API_KEY', '').replace('_KEY', '').toLowerCase();
-      const hasKey = Boolean(providerKeys.resolve(providerKey as any));
+      const hasKey = Boolean(providerKeys.resolve(providerKey as unknown as Parameters<typeof providerKeys.resolve>[0]));
       return {
         ready: hasKey,
         model: override || configItem.modelId || null,

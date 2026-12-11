@@ -100,11 +100,11 @@ export class ZavorthDistributedRuntimeControlPlaneService {
     return normalized || null;
   }
 
-  private async safeAsync<T>(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    factory: () => Promise<T> | T, fallback: any): Promise<T> {
+  private async safeAsync<T>(
+    factory: () => Promise<T> | T, fallback: T): Promise<T> {
     try {
-      return await factory() as T;
-    } catch (error: unknown) {logger.warn('[Zavorth Distributed Runtime Control Plane] string operation failed', error); return fallback as T; }
+      return await factory();
+    } catch (error: unknown) {logger.warn('[Zavorth Distributed Runtime Control Plane] string operation failed', error); return fallback; }
   }
 }
 

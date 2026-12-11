@@ -3,7 +3,7 @@ import type {
   SelfConfigSubsystem,
   SelfConfigValidation,
 } from '../../../ecosystem/application/contracts/SelfConfigSubsystemContract.js';
-import type { ChannelTransportPreset } from '../../contracts/ChannelTransportContracts.js';
+import type { ChannelTransportLimits, ChannelTransportPreset } from '../../contracts/ChannelTransportContracts.js';
 import { UniversalChannelTransportService } from './UniversalChannelTransportService.js';
 
 /**
@@ -125,7 +125,7 @@ export class ChannelTransportSubsystem implements SelfConfigSubsystem {
 
   public restore(snapshot: Record<string, unknown>): void {
     if (snapshot && typeof snapshot.channels === 'object') {
-      this.transportService.restoreAllLimits(snapshot.channels as any);
+      this.transportService.restoreAllLimits(snapshot.channels as Record<string, ChannelTransportLimits>);
     }
   }
 

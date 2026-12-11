@@ -330,7 +330,7 @@ export class CodexRemoteSessionBrokerService {
       approvalBridge: 'visible-when-present',
       note: pendingApprovals > 0
         ? 'There are pending approval requests and they must appear to the operator on this same surface.'
-        : 'no hidden approvals: any sensitive request must appear to the operator on the same surface.',
+        : 'no hidden approvals — every sensitive request must appear to the operator on the same surface.',
     };
   }
 

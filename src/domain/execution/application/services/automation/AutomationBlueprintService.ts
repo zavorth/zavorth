@@ -223,6 +223,15 @@ export class AutomationBlueprintService {
   }
 
   /**
+   * Registers an externally built scheduled task (e.g. persona routine
+   * mirrors whose blueprint is not in the static catalog).
+   */
+  static registerScheduledTask(task: ScheduledBlueprintTask): ScheduledBlueprintTask {
+    this.scheduledTasks.set(task.id, task);
+    return task;
+  }
+
+  /**
    * Lists all active scheduled blueprint tasks.
    */
   static listScheduledTasks(): ScheduledBlueprintTask[] {

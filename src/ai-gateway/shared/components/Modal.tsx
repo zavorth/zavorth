@@ -169,6 +169,18 @@ export default function Modal({
 }
 
 // Confirm Modal helper
+interface ConfirmModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title?: string;
+  message?: React.ReactNode;
+  confirmText?: string;
+  cancelText?: string;
+  variant?: React.ComponentProps<typeof Button>["variant"];
+  loading?: boolean;
+}
+
 export function ConfirmModal({
   isOpen,
   onClose,
@@ -179,7 +191,7 @@ export function ConfirmModal({
   cancelText = "Cancel",
   variant = "danger",
   loading = false,
-}) {
+}: ConfirmModalProps) {
   return (
     <Modal
       isOpen={isOpen}
@@ -191,8 +203,7 @@ export function ConfirmModal({
           <Button variant="ghost" onClick={onClose} disabled={loading}>
             {cancelText}
           </Button>
-          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-          <Button variant={variant as any} onClick={onConfirm} loading={loading}>
+          <Button variant={variant} onClick={onConfirm} loading={loading}>
             {confirmText}
           </Button>
         </>

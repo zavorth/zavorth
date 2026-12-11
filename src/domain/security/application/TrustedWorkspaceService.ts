@@ -57,8 +57,18 @@ export class TrustedWorkspaceService {
     return this.mapRow(row);
   }
 
-  private mapRow(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    row: any): TrustedWorkspaceEntry {
+  private mapRow(
+    row: {
+      workspace_id: string;
+      root_hash: string;
+      root_suffix: string;
+      trusted: number;
+      created_at: string;
+      updated_at: string;
+      allow_risk_up_to: string;
+      allow_package_install: number;
+      allow_network: number;
+    }): TrustedWorkspaceEntry {
     return {
       workspaceId: row.workspace_id,
       rootHash: row.root_hash,

@@ -191,6 +191,7 @@ export type AgentRunRuntimeEventType =
   | 'agent.widget.render'
   | 'agent.widget.state'
   | 'agent.widget.state_changed'
+  | 'agent.widget.error'
   | 'agent.session.compacted'
   | 'agent.subsession.reported'
   | 'agent.budget.stall_detected'

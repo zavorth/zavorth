@@ -155,8 +155,9 @@ export class McpSnapshotAssembler {
     };
   }
 
-  private failedSnapshot(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    error: any, metadata: Record<string, unknown> | undefined): McpContextSnapshot {
+  private failedSnapshot(
+    errorInput: unknown, metadata: Record<string, unknown> | undefined): McpContextSnapshot {
+    const error = errorInput as { message?: string } | null | undefined;
     const summary = normalizeSummary(null);
     const trustSummary: ImportedCapabilityTrustSummary = {
       trusted: 0,

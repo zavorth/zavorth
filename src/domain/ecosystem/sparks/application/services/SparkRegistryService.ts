@@ -211,7 +211,7 @@ export class SparkRegistryService {
       return; // Already migrated or never used
     }
 
-    let legacyMode: { state: string; envelope?: any } | null = null;
+    let legacyMode: { state: string; envelope?: unknown } | null = null;
     try {
       const raw = fs.readFileSync(companionModePath, 'utf8');
       const parsed = JSON.parse(raw);

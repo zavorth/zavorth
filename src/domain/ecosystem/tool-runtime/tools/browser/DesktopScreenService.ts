@@ -533,7 +533,7 @@ export class DesktopScreenService implements IScreenService {
                 rfb.requestRedraw({ x: 0, y: 0, width, height });
             });
 
-            rfb.on('rect', (rect: any) => {
+            rfb.on('rect', (rect: RfbRectangle) => {
                 this.handleRfbRect(rfbConn, rect);
             });
 

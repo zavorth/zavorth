@@ -127,7 +127,15 @@ export class TaskResponseEnvelopeService {
     ].join(' | ');
   }
 
-  public static buildExecutionResult(task: Task, label: string, workspace: string, result: any): string { // eslint-disable-line @typescript-eslint/no-explicit-any
+  public static buildExecutionResult(task: Task, label: string, workspace: string, resultInput: unknown): string {
+    const result = resultInput as {
+      success?: boolean;
+      error_code?: string;
+      stdout?: string;
+      stderr?: string;
+      error_message?: string;
+      diff_summary?: string;
+    } | null | undefined;
     return [
       `kind=execution_result`,
       `task=${task.task_id}`,

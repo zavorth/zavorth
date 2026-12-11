@@ -296,8 +296,8 @@ export class ZavorthToolCatalogService {
     }));
   }
 
-  private buildTeamEntries(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    teamSnapshot: any): ZavorthToolCatalogEntrySnapshot[] {
+  private buildTeamEntries(
+    teamSnapshot: { teams?: unknown } | null | undefined): ZavorthToolCatalogEntrySnapshot[] {
     const entries = Array.isArray(teamSnapshot?.teams) ? teamSnapshot.teams : [];
     return entries.map((entry: Record<string, unknown>) => ({
       id: String(entry.id || '').trim(),

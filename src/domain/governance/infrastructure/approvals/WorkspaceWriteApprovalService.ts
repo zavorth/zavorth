@@ -45,16 +45,17 @@ export class WorkspaceWriteApprovalService {
     return ext || filename || 'redacted';
   }
 
-  private canonicalStringify(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    val: any): string {
+  private canonicalStringify(
+    val: unknown): string {
     if (val === null || typeof val !== 'object') {
       return JSON.stringify(val);
     }
     if (Array.isArray(val)) {
       return '[' + val.map(entry => this.canonicalStringify(entry)).join(',') + ']';
     }
-    const keys = Object.keys(val).sort();
-    const properties = keys.map(key => `${JSON.stringify(key)}:${this.canonicalStringify(val[key])}`);
+    const record = val as Record<string, unknown>;
+    const keys = Object.keys(record).sort();
+    const properties = keys.map(key => `${JSON.stringify(key)}:${this.canonicalStringify(record[key])}`);
     return '{' + properties.join(',') + '}';
   }
 

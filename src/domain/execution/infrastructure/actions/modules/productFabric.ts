@@ -88,7 +88,7 @@ async function productDoctor(input: ZavorthActionHandlerInput): Promise<ZavorthA
 }
 
 function productCommands(input: ZavorthActionHandlerInput): ZavorthActionResult {
-  const group = String(input.args.group || '').trim() as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const group = (String(input.args.group || '').trim() || null) as ProductPublicCommand['group'] | null;
   const cmds = service(input.root).listPublicCommands(group || undefined);
   return result({
     ok: true,

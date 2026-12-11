@@ -15,7 +15,7 @@ let idCounter = 0;
 
 type NotificationType = "success" | "error" | "warning" | "info";
 
-interface Notification {
+export interface Notification {
   id: number;
   type: NotificationType;
   message: string;

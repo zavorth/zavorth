@@ -29,6 +29,7 @@ import {
 } from '../application/contracts/artifact/ArtifactMutationContract.js';
 import { renderArtifactTree } from '../application/renderers/index.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import type { Doc as YDoc } from 'yjs';
 import { TokenCounter } from '../../observability/monitoring/TokenCounter.js';
 import type { HocuspocusCollabServer } from '../../channels/collab/HocuspocusCollabServer.js';
 import * as Y from 'yjs';
@@ -424,7 +425,7 @@ export class DesignCommentService {
             session.sessionId,
             `pin_${comment.id}`,
           );
-          await direct.transact((doc: any) => {
+          await direct.transact((doc: YDoc) => {
             const metaMap = doc.getMap('meta');
             metaMap.set('lastAgentMutation', JSON.stringify({
               targetNodeId,

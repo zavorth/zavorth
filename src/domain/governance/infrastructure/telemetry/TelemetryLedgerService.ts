@@ -25,6 +25,46 @@ import { resolveCategoryFromCapabilities } from './ToolCategoryResolver.js';
 import { resolveDefaultAgentToolSecurityDefinition } from '../../../security/AgentToolSecurityCatalog.js';
 import { logger } from '../../../../logger.js';
 
+type CanonicalProviderEventRow = {
+  contract_version: CanonicalProviderEvent['contractVersion'];
+  source: string;
+  source_event_id: string;
+  provider_name: string;
+  model_name: string | null;
+  attempt_kind: CanonicalProviderEvent['attemptKind'];
+  attempt_number: number;
+  fallback: number;
+  route_receipt_json: string;
+  request_id: string;
+  run_id: string | null;
+  session_id: string | null;
+  turn_id: string | null;
+  provider_request_id: string | null;
+  tokens_input_count: number;
+  tokens_input_origin: CanonicalTokenUsage['input']['origin'];
+  tokens_output_count: number;
+  tokens_output_origin: CanonicalTokenUsage['output']['origin'];
+  tokens_cache_read_count: number | null;
+  tokens_cache_read_origin: CanonicalTokenUsage['input']['origin'] | null;
+  tokens_cache_write_count: number | null;
+  tokens_cache_write_origin: CanonicalTokenUsage['input']['origin'] | null;
+  tokens_reasoning_count: number | null;
+  tokens_reasoning_origin: CanonicalTokenUsage['input']['origin'] | null;
+  cost_input_micro_usd: number;
+  cost_output_micro_usd: number;
+  cost_total_micro_usd: number;
+  cost_cache_read_micro_usd: number | null;
+  cost_cache_write_micro_usd: number | null;
+  cost_reasoning_micro_usd: number | null;
+  pricing_state: CostBreakdown['pricingState'];
+  pricing_snapshot_json: string;
+  started_at: string;
+  completed_at: string | null;
+  duration_ms: number | null;
+  status: CanonicalProviderEvent['status'];
+  error: string | null;
+};
+
 interface TelemetryDbClient {
   run(sql: string, params?: unknown[]): void;
   get<T = Record<string, unknown>>(sql: string, params?: unknown[]): T | undefined;
@@ -612,11 +652,12 @@ export class TelemetryLedgerService {
  * Get canonical provider events for a session — used by SessionModelRouteService projection.
  * Returns completed events only (excludes in-flight).
  */
+
 public async getCanonicalEventsBySession(sessionId: string): Promise<CanonicalProviderEvent[]> {
     await this.initialize();
     const db = await this.getDb();
     
-    const rows = db.all<any>(`
+    const rows = db.all<CanonicalProviderEventRow>(`
       SELECT * FROM zavorth_canonical_provider_events
       WHERE session_id = ? AND status != 'in-flight'
       ORDER BY started_at ASC
@@ -628,7 +669,7 @@ public async getCanonicalEventsBySession(sessionId: string): Promise<CanonicalPr
   /**
    * Map database row to CanonicalProviderEvent.
    */
-  private mapRowToCanonicalEvent(row: any): CanonicalProviderEvent {
+  private mapRowToCanonicalEvent(row: CanonicalProviderEventRow): CanonicalProviderEvent {
     const tokens: CanonicalTokenUsage = {
       input: { count: row.tokens_input_count, origin: row.tokens_input_origin },
       output: { count: row.tokens_output_count, origin: row.tokens_output_origin },
@@ -673,17 +714,17 @@ public async getCanonicalEventsBySession(sessionId: string): Promise<CanonicalPr
       fallback: Boolean(row.fallback),
       routeReceipt: JSON.parse(row.route_receipt_json),
       requestId: row.request_id,
-      runId: row.run_id,
-      sessionId: row.session_id,
-      turnId: row.turn_id,
-      providerRequestId: row.provider_request_id,
+      runId: row.run_id ?? undefined,
+      sessionId: row.session_id ?? undefined,
+      turnId: row.turn_id ?? undefined,
+      providerRequestId: row.provider_request_id ?? undefined,
       tokens,
       cost,
       startedAt: row.started_at,
-      completedAt: row.completed_at,
-      durationMs: row.duration_ms,
+      completedAt: row.completed_at ?? undefined,
+      durationMs: row.duration_ms ?? undefined,
       status: row.status,
-      error: row.error,
+      error: row.error ?? undefined,
     };
   }
 

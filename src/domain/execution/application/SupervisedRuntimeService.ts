@@ -277,7 +277,8 @@ export class SupervisedRuntimeService {
         });
       }, 5_000);
 
-      const handler = (message: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+      const handler = (rawMessage: unknown) => {
+      const message = rawMessage as { type?: string; requestId?: string; accepted?: unknown; summary?: unknown } | null | undefined;
         if (message?.type !== 'handoff_reload_ack' || message?.requestId !== requestId) {
           return;
         }

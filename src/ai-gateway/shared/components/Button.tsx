@@ -9,6 +9,7 @@ const variants = {
   outline: "border border-black/15 dark:border-white/15 text-text-main hover:bg-black/5",
   ghost: "text-text-muted hover:bg-black/5 dark:hover:bg-white/5 hover:text-text-main",
   danger: "bg-error text-white hover:bg-error shadow-sm",
+  warning: "bg-warning text-white hover:bg-warning shadow-sm",
 };
 
 const sizes = {
