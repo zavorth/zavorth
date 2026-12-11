@@ -4,7 +4,7 @@ import { CoreOrchestrator } from '../shared/runtime/core/CoreOrchestrator.js';
 import { WorkspaceOperationalMemoryService } from '../domain/memory/application/services/WorkspaceOperationalMemoryService.js';
 import { ZavorthSessionToolsService } from '../domain/surface/infrastructure/session/ZavorthSessionToolsService.js';
 import { GatewaySessionReadModelService } from '../domain/surface/infrastructure/session/GatewaySessionReadModelService.js';
-import { GatewaySessionService } from '../domain/surface/infrastructure/session/GatewaySessionService.js';
+import { GatewaySessionService, type PermissionServiceLike } from '../domain/surface/infrastructure/session/GatewaySessionService.js';
 import { GatewaySessionStoreService } from '../domain/surface/infrastructure/session/GatewaySessionStoreService.js';
 import { GatewaySessionToolsService } from '../domain/surface/infrastructure/session/GatewaySessionToolsService.js';
 import { ZavorthGatewayService } from '../domain/gateway/application/ZavorthGatewayService.js';
@@ -25,7 +25,7 @@ import { GatewayChannelRegistryService } from '../domain/channels/infrastructure
 import { GatewayChannelRouterService } from '../domain/channels/infrastructure/gateway/GatewayChannelRouterService.js';
 import { MemoryService } from '../domain/memory/infrastructure/persistence/MemoryService.js';
 import { RuntimeDiagnosticsService } from '../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
-import { SelfModificationCommandService } from '../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
+import { SelfModificationCommandService, type SelfmodCentralApprovalPort } from '../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import { resolveSchedulerEngineOnce } from '../domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import { AutomationHubService } from '../application/automation/AutomationHubService.js';
 import { registerSurfaceRuntimeGovernanceFactories } from './surfaceRuntimeGovernanceFactories.js';
@@ -68,6 +68,8 @@ import type { BootstrapFoundation } from './bootstrapTypes.js';
 import type { IBotGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import type { MessageChannel } from '../contracts/core/PlatformContract.js';
 import type { SharedSurfaceCommandServiceDeps } from '../domain/surface/presentation/shared-surface/factory/SharedSurfaceCommandServiceFactory.js';
+import type { PermissionServiceLike as WorkspaceOperationalMemoryPermissionPort } from '../domain/memory/infrastructure/workspace-operational-memory/WorkspaceOperationalMemoryTypes.js';
+import type { SurfaceTaskDispatcherLike } from '../domain/execution/orchestrator/SurfaceRuntime.js';
 
 /**
  * Primary surface gateway seam (P8/S2): bootstrap composes the primary
@@ -315,7 +317,7 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
   registerOnce(ServiceTokens.GatewaySessionService, () =>
     new GatewaySessionService({
       taskManager: foundation.taskManager,
-      permissionService: resolveSharedPermissionService(botGateway) as any,
+      permissionService: resolveSharedPermissionService(botGateway) as unknown as PermissionServiceLike,
     }));
   registerOnce(ServiceTokens.GatewaySessionReadModelService, (resolver) =>
     new GatewaySessionReadModelService(
@@ -329,7 +331,7 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
       sessionStoreService: resolver.get(ServiceTokens.GatewaySessionStoreService),
       sessionReadModelService: resolver.get(ServiceTokens.GatewaySessionReadModelService),
       channelRegistryService: resolver.get(ServiceTokens.GatewayChannelRegistryService),
-      surfaceTaskDispatcher: botGateway.getSurfaceTaskDispatcher() as any,
+      surfaceTaskDispatcher: botGateway.getSurfaceTaskDispatcher() as unknown as SurfaceTaskDispatcherLike,
     }));
   registerOnce(ServiceTokens.MemoryService, () => new MemoryService());
   registerOnce(ServiceTokens.GatewaySessionToolsService, (resolver) =>
@@ -360,7 +362,7 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
       trustLedgerPersistencePath: path.join(config.dataDir, 'memory', 'trust-ledger.json'),
       workspaceOperationalMemoryService: new WorkspaceOperationalMemoryService(
         foundation.taskManager,
-        resolveSharedPermissionService(botGateway) as any,
+        resolveSharedPermissionService(botGateway) as unknown as WorkspaceOperationalMemoryPermissionPort,
       ),
     }));
   registerOnce(ServiceTokens.ZavorthToolSurfaceService, (resolver) =>
@@ -392,9 +394,9 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
     }));
   registerOnce(ServiceTokens.SelfModificationCommandService, () => {
     const permissionService = resolveSharedPermissionService(botGateway);
-    const selfModificationCommandService = new SelfModificationCommandService({ permissionService: permissionService as any });
+    const selfModificationCommandService = new SelfModificationCommandService({ permissionService: permissionService as unknown as SelfmodCentralApprovalPort });
     if (permissionService) {
-      registerSelfmodPostApprovalEffects(permissionService as any, selfModificationCommandService);
+      registerSelfmodPostApprovalEffects(permissionService as unknown as Pick<PermissionService, 'registerPostApprovalEffect'>, selfModificationCommandService);
     }
     return selfModificationCommandService;
   });
@@ -532,16 +534,16 @@ function sharedSurfaceCommandDeps(
     toolSurfaceService: resolver.get(ServiceTokens.ZavorthToolSurfaceService),
     gatewayService: resolver.get(ServiceTokens.ZavorthGatewayService),
     discordSurfacePolicyService: resolver.get(ServiceTokens.DiscordSurfacePolicyService),
-    permissionService: resolveSharedPermissionService(botGateway) as any,
+    permissionService: resolveSharedPermissionService(botGateway) as unknown as SharedSurfaceCommandServiceDeps['permissionService'],
     taskApprovalController: botGateway.getPermissionController() as unknown as SharedSurfaceCommandServiceDeps['taskApprovalController'],
     taskExecutionController: botGateway.getExecutionController() as unknown as SharedSurfaceCommandServiceDeps['taskExecutionController'],
-    surfaceTaskDispatcher: botGateway.getSurfaceTaskDispatcher() as any,
+    surfaceTaskDispatcher: botGateway.getSurfaceTaskDispatcher() as unknown as SharedSurfaceCommandServiceDeps['surfaceTaskDispatcher'],
     selfModificationCommandService: resolver.get(ServiceTokens.SelfModificationCommandService),
     formatPermissionCreatedMessage: botGateway.formatPermissionCreatedMessage.bind(botGateway) as unknown as SharedSurfaceCommandServiceDeps['formatPermissionCreatedMessage'],
     buildPermissionKeyboard: botGateway.buildPermissionKeyboard.bind(botGateway) as unknown as SharedSurfaceCommandServiceDeps['buildPermissionKeyboard'],
     workflowController: botGateway.getWorkflowController() as unknown as SharedSurfaceCommandServiceDeps['workflowController'],
-    opsController: botGateway.getOpsController() as any,
-    surfaceDecisionSpine: botGateway.getSurfaceDecisionSpine() as any,
+    opsController: botGateway.getOpsController() as unknown as SharedSurfaceCommandServiceDeps['opsController'],
+    surfaceDecisionSpine: botGateway.getSurfaceDecisionSpine() as unknown as SharedSurfaceCommandServiceDeps['surfaceDecisionSpine'],
   };
 }
 

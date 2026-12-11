@@ -1,4 +1,6 @@
-import type { BroadcastClient } from '../domain/execution/orchestrator/real-zavorth-bridge-watcher/RealZavorthBridgeWatcherWorkflowTypes.js';
+import type { BroadcastClient, BotApiLike } from '../domain/execution/orchestrator/real-zavorth-bridge-watcher/RealZavorthBridgeWatcherWorkflowTypes.js';
+import type { PermissionService } from '../domain/security/application/services/PermissionService.js';
+import type { ExecutionGateway } from '../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import type {
   BootstrapFoundation,
   BootstrapSurfaceRuntime,
@@ -12,8 +14,8 @@ export async function startRuntimeWatchers(
 ): Promise<void> {
   const responseWatcher = new RealZavorthBridgeWatcher(foundation.logRepo, surfaceRuntime.botGateway as unknown as BroadcastClient, {
     taskManager: foundation.taskManager,
-    permissionService: surfaceRuntime.botGateway.getPermissionService() as any,
-    botApi: surfaceRuntime.botGateway.getBotApi() as any,
+    permissionService: surfaceRuntime.botGateway.getPermissionService() as unknown as PermissionService,
+    botApi: surfaceRuntime.botGateway.getBotApi() as unknown as BotApiLike,
     formatPermissionCreatedMessage: surfaceRuntime.botGateway.formatPermissionCreatedMessage.bind(surfaceRuntime.botGateway),
     buildPermissionKeyboard: surfaceRuntime.botGateway.buildPermissionKeyboard.bind(surfaceRuntime.botGateway),
   });
@@ -37,7 +39,7 @@ export async function startRuntimeWatchers(
     surfaceRuntime.botGateway as unknown as BroadcastClient,
     foundation.toolRuntime,
     {
-      executionGateway: surfaceRuntime.botGateway.getExecutionGateway() as any,
+      executionGateway: surfaceRuntime.botGateway.getExecutionGateway() as unknown as Pick<ExecutionGateway, 'submit'>,
     },
   );
 

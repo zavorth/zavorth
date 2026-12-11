@@ -458,21 +458,23 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
                 transformOrigin: 'center center',
               }}
               className={`transition-transform ${isPanning ? 'duration-0' : 'duration-150 ease-out'} ${
-                isVertical ? 'w-full max-w-sm' : 'w-full max-w-3xl'
+                isVertical ? 'w-full max-w-sm' : 'w-max min-w-full px-4'
               }`}
             >
               <div
                 className={
                   isVertical
                     ? 'flex flex-col items-center gap-0'
-                    : 'grid grid-cols-[minmax(0,1fr)_76px_minmax(0,1.25fr)_76px_minmax(0,1fr)] items-center'
+                    : 'flex items-center justify-center gap-0'
                 }
               >
                 {/* Node 01: Trigger */}
                 <button
                   type="button"
                   onClick={() => setSelectedStage((s) => (s === 'trigger' ? null : 'trigger'))}
-                  className={`relative w-full text-left rounded-2xl bg-zv-canvas border transition-all cursor-pointer shadow-xs hover:shadow-md ${
+                  className={`relative text-left rounded-2xl bg-zv-canvas border transition-all cursor-pointer shadow-xs hover:shadow-md ${
+                    isVertical ? 'w-full' : 'w-[188px] shrink-0'
+                  } ${
                     selectedStage === 'trigger'
                       ? 'border-zv-primary ring-2 ring-zv-primary/15'
                       : 'border-zv-line hover:border-zv-primary/40'
@@ -517,7 +519,7 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
                         <IconChevronDown size={13} className="-mt-0.5 text-zv-muted" />
                       </div>
                     ) : (
-                      <div className="flex items-center relative px-1.5">
+                      <div className="flex items-center relative px-1.5 w-[52px] shrink-0">
                         <div
                           className={`w-full ${
                             activeJob.enabled
@@ -531,7 +533,9 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
 
                     <div
                       data-testid={`workflow-extra-node-${node.kind}`}
-                      className="relative w-full text-left rounded-2xl bg-zv-canvas border border-zv-accent/50 shadow-xs"
+                      className={`relative text-left rounded-2xl bg-zv-canvas border border-zv-accent/50 shadow-xs ${
+                        isVertical ? 'w-full' : 'w-[178px] shrink-0'
+                      }`}
                     >
                       <div className="px-3.5 py-2.5 border-b border-zv-line/60 flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
@@ -572,7 +576,7 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
                     <IconChevronDown size={13} className="-mt-0.5 text-zv-muted" />
                   </div>
                 ) : (
-                  <div className="flex items-center relative px-1.5">
+                  <div className="flex items-center relative px-1.5 w-[52px] shrink-0">
                     <div
                       className={`w-full ${
                         activeJob.enabled
@@ -591,7 +595,9 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedStage((s) => (s === 'agent' ? null : 'agent'))}
-                  className={`relative w-full text-left rounded-2xl bg-zv-canvas border transition-all cursor-pointer shadow-sm hover:shadow-md ${
+                  className={`relative text-left rounded-2xl bg-zv-canvas border transition-all cursor-pointer shadow-sm hover:shadow-md ${
+                    isVertical ? 'w-full' : 'w-[210px] shrink-0'
+                  } ${
                     selectedStage === 'agent'
                       ? 'border-zv-primary ring-2 ring-zv-primary/15'
                       : 'border-zv-line hover:border-zv-primary/40'
@@ -638,7 +644,7 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
                         <IconChevronDown size={13} className="-mt-0.5 text-zv-muted" />
                       </div>
                     ) : (
-                      <div className="flex items-center relative px-1.5">
+                      <div className="flex items-center relative px-1.5 w-[52px] shrink-0">
                         <div
                           className={`w-full ${
                             activeJob.enabled
@@ -652,7 +658,9 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
 
                     <div
                       data-testid={`workflow-extra-node-${node.kind}`}
-                      className="relative w-full text-left rounded-2xl bg-zv-canvas border border-zv-accent/50 shadow-xs"
+                      className={`relative text-left rounded-2xl bg-zv-canvas border border-zv-accent/50 shadow-xs ${
+                        isVertical ? 'w-full' : 'w-[178px] shrink-0'
+                      }`}
                     >
                       <div className="px-3.5 py-2.5 border-b border-zv-line/60 flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
@@ -693,7 +701,7 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
                     <IconChevronDown size={13} className="-mt-0.5 text-zv-muted" />
                   </div>
                 ) : (
-                  <div className="flex items-center relative px-1.5">
+                  <div className="flex items-center relative px-1.5 w-[52px] shrink-0">
                     <div
                       className={`w-full ${
                         activeJob.enabled
@@ -712,7 +720,9 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedStage((s) => (s === 'delivery' ? null : 'delivery'))}
-                  className={`relative w-full text-left rounded-2xl bg-zv-canvas border transition-all cursor-pointer shadow-xs hover:shadow-md ${
+                  className={`relative text-left rounded-2xl bg-zv-canvas border transition-all cursor-pointer shadow-xs hover:shadow-md ${
+                    isVertical ? 'w-full' : 'w-[188px] shrink-0'
+                  } ${
                     selectedStage === 'delivery'
                       ? 'border-zv-primary ring-2 ring-zv-primary/15'
                       : 'border-zv-line hover:border-zv-primary/40'

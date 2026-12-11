@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { I18nProvider, OverlayErrorBoundary, ThemeProvider } from '@zavorth/ui';
+import { resolveDesktopLocale } from '../../core/i18n/LocaleBus';
 import { CompanionApp } from './CompanionApp';
 
 export function mountCompanion(): void {
@@ -12,11 +13,13 @@ export function mountCompanion(): void {
   const root = document.getElementById('root');
   if (!root) return;
 
+  const detectedLocale = resolveDesktopLocale();
+
   createRoot(root).render(
     <StrictMode>
       <OverlayErrorBoundary boundaryName="companion">
         <ThemeProvider>
-          <I18nProvider locale="en">
+          <I18nProvider locale={detectedLocale}>
             <CompanionApp />
           </I18nProvider>
         </ThemeProvider>

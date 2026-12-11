@@ -54,11 +54,11 @@
     rgba(243, 246, 255, 0.86) 55%,
     rgba(255, 255, 255, 0.89) 100%
   );
-  --cmp-glass-solid: rgba(248, 250, 255, 0.96);
-  --cmp-glass-border: rgba(255, 255, 255, 0.92);
+  --cmp-glass-solid: rgba(250, 251, 255, 0.97);
+  --cmp-glass-border: rgba(15, 23, 42, 0.14);
   --cmp-specular-top: rgba(255, 255, 255, 1);
-  --cmp-specular-edge: rgba(255, 255, 255, 0.78);
-  --cmp-specular-bottom: rgba(255, 255, 255, 0.48);
+  --cmp-specular-edge: rgba(15, 23, 42, 0.08);
+  --cmp-specular-bottom: rgba(15, 23, 42, 0.08);
   --cmp-sheen: radial-gradient(
     130% 80% at 15% 0%,
     rgba(255, 255, 255, 0.85) 0%,
@@ -149,14 +149,15 @@
 }
 
 .zv-companion-glass[data-phase="listening"][data-speaking="true"] {
-  width: 264px;
-  height: 34px;
-  border-radius: 17px;
+  width: 300px;
+  height: 36px;
+  border-radius: 18px;
 }
 
 .zv-companion-glass[data-phase="composer"] {
-  width: 268px;
-  border-radius: 16px;
+  width: 360px;
+  min-height: 118px;
+  border-radius: 18px;
 }
 
 .zv-companion-glass[data-phase="thinking"] {
@@ -196,8 +197,8 @@
 }
 
 .zv-companion-glass[data-phase="response"] {
-  width: 276px;
-  border-radius: 15px;
+  width: 380px;
+  border-radius: 18px;
 }
 
 @keyframes zvCompanionActionSweep {

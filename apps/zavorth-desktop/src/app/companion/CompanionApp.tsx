@@ -1166,9 +1166,28 @@ export const CompanionApp: FC<CompanionAppProps> = ({
             <>
               <div
                 data-testid="companion-composer"
-                className="p-3 flex-1 flex flex-col justify-between gap-2 zv-companion-stage-enter"
+                className="px-3.5 pt-2.5 pb-3 flex-1 flex flex-col justify-between gap-2.5 zv-companion-stage-enter"
                 style={NO_DRAG_STYLE}
               >
+                <div className="flex items-center justify-between gap-2 pb-1 border-b border-white/10" style={DRAG_STYLE}>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="h-1.5 w-1.5 rounded-full bg-zv-accent shrink-0" aria-hidden="true" />
+                    <span className="text-[11px] font-medium opacity-75 truncate">
+                      {t('companion.title')}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    style={NO_DRAG_STYLE}
+                    className="zv-companion-icon-btn w-6 h-6"
+                    title={t('action.close')}
+                    aria-label={t('action.close')}
+                    onClick={handleDismiss}
+                  >
+                    <IconX size={12} />
+                  </button>
+                </div>
+
                 <div className="flex flex-col gap-2 flex-1 min-h-0">
                   {errorText && (
                     <div className="zv-companion-error" role="alert">
@@ -1179,55 +1198,47 @@ export const CompanionApp: FC<CompanionAppProps> = ({
                   <textarea
                     ref={textareaRef}
                     data-testid="companion-input"
-                    rows={1}
+                    rows={2}
                     value={prompt}
                     onChange={handleTextareaChange}
                     onKeyDown={handleTextareaKeyDown}
                     placeholder={t('companion.placeholder')}
-                    className="zv-companion-textarea px-0.5 flex-1"
+                    className="zv-companion-textarea px-0.5 flex-1 min-h-[42px]"
                   />
                 </div>
 
-                <div className="flex items-center justify-between pt-0.5 shrink-0">
-                  <div className="flex items-center gap-0.5">
+                <div className="flex items-center justify-between pt-1 border-t border-white/10 shrink-0">
+                  <div className="flex items-center gap-1">
                     <button
                       type="button"
                       data-testid="companion-attach-trigger"
-                      className="zv-companion-icon-btn"
+                      className="zv-companion-icon-btn w-7 h-7"
                       title={t('companion.attachFile')}
                       onClick={() => fileInputRef.current?.click()}
                     >
-                      <IconPhoto size={13} />
+                      <IconPhoto size={13.5} />
                     </button>
                     <button
                       type="button"
                       data-testid="companion-capture-screen"
-                      className="zv-companion-icon-btn"
+                      className="zv-companion-icon-btn w-7 h-7"
                       title={t('companion.attachScreen')}
                       onClick={() => void handleCaptureScreen()}
                     >
-                      <IconDeviceDesktop size={13} />
+                      <IconDeviceDesktop size={13.5} />
                     </button>
                     <button
                       type="button"
                       data-testid="companion-voice-toggle"
-                      className="zv-companion-icon-btn"
+                      className="zv-companion-icon-btn w-7 h-7"
                       title={t('companion.voiceMode')}
                       onClick={startListening}
                     >
-                      <IconMicrophone size={13} />
+                      <IconMicrophone size={13.5} />
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-1 pr-2">
-                    <button
-                      type="button"
-                      className="zv-companion-icon-btn"
-                      title={t('action.close')}
-                      onClick={handleDismiss}
-                    >
-                      <IconX size={11} />
-                    </button>
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       data-testid="companion-submit"
