@@ -34,6 +34,7 @@ export const DesktopCompanionSurface: React.FC<DesktopCompanionSurfaceProps> = (
     <div data-testid="floating-surface-companion" className={wrapperClass}>
       <CompanionApp
         manageWindowSize={standalone}
+        standalone={standalone}
         onDismiss={standalone ? undefined : () => hideFloatingSurface('companion', 'user-dismiss')}
       />
     </div>

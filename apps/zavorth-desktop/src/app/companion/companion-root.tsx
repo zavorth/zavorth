@@ -20,7 +20,7 @@ export function mountCompanion(): void {
       <OverlayErrorBoundary boundaryName="companion">
         <ThemeProvider>
           <I18nProvider locale={detectedLocale}>
-            <CompanionApp />
+            <CompanionApp standalone />
           </I18nProvider>
         </ThemeProvider>
       </OverlayErrorBoundary>

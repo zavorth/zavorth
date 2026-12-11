@@ -72,6 +72,13 @@ export interface CompanionAppProps {
   readonly onCancel?: () => Promise<void> | void;
   /** False for the in-app fallback, which must not resize the native card. */
   readonly manageWindowSize?: boolean;
+  /**
+   * True only for the dedicated Companion window. That window is frameless, so
+   * its header strip opts into Electron's app-region drag. The in-app fallback
+   * must never claim a drag region: it lives inside the main window, where a
+   * drag region would move the whole app instead of the card.
+   */
+  readonly standalone?: boolean;
 }
 
 interface CompanionEventPayload {
@@ -114,10 +121,17 @@ export const CompanionApp: FC<CompanionAppProps> = ({
   onCaptureScreen,
   onCancel,
   manageWindowSize = true,
+  standalone = false,
 }) => {
   const t = useTranslator();
   const { resolvedMode } = useTheme();
   const isLight = resolvedMode === 'light';
+
+  // App-regions are a native-window concern only. The in-app fallback renders
+  // the very same markup inside the main window, so it stays completely
+  // region-free instead of stealing the main window's own drag behaviour.
+  const dragStyle = standalone ? DRAG_STYLE : undefined;
+  const noDragStyle = standalone ? NO_DRAG_STYLE : undefined;
 
   const [phase, setPhase] = useState<CompanionPhase>(initialPhase);
   const [prompt, setPrompt] = useState<string>('');
@@ -972,7 +986,7 @@ export const CompanionApp: FC<CompanionAppProps> = ({
   const renderAttachmentStrip = () => {
     if (!hasAttachments) return null;
     return (
-      <div className="zv-companion-att-strip" style={NO_DRAG_STYLE}>
+      <div className="zv-companion-att-strip" style={noDragStyle}>
         {contextQuote && (
           <div
             data-testid="companion-context-chip"
@@ -1045,17 +1059,17 @@ export const CompanionApp: FC<CompanionAppProps> = ({
     <>
       <div
         className="zv-companion-resize-right"
-        style={NO_DRAG_STYLE}
+        style={noDragStyle}
         onPointerDown={(e) => startResize('right', e)}
       />
       <div
         className="zv-companion-resize-bottom"
-        style={NO_DRAG_STYLE}
+        style={noDragStyle}
         onPointerDown={(e) => startResize('bottom', e)}
       />
       <div
         className="zv-companion-resize-corner"
-        style={NO_DRAG_STYLE}
+        style={noDragStyle}
         onPointerDown={(e) => startResize('corner', e)}
         onDoubleClick={(e) => {
           e.stopPropagation();
@@ -1085,7 +1099,7 @@ export const CompanionApp: FC<CompanionAppProps> = ({
         className={`zv-companion-glass font-sans antialiased ${isDragOver ? 'is-drag-over' : ''} ${
           isResizing ? 'is-resizing' : ''
         } ${customSize.height !== null ? 'is-custom-height' : ''}`}
-        style={DRAG_STYLE}
+        style={dragStyle}
         onDragEnter={handleDragOver}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -1096,7 +1110,7 @@ export const CompanionApp: FC<CompanionAppProps> = ({
             <div
               data-testid="companion-listening"
               className="h-[34px] px-3.5 flex items-center justify-center gap-2 zv-companion-stage-enter"
-              style={NO_DRAG_STYLE}
+              style={noDragStyle}
               title={t('companion.stopAndSend')}
               onClick={stopListeningAndSend}
             >
@@ -1131,7 +1145,7 @@ export const CompanionApp: FC<CompanionAppProps> = ({
             <div
               data-testid="companion-thinking"
               className="h-[34px] px-3.5 flex items-center justify-center gap-2 zv-companion-stage-enter"
-              style={NO_DRAG_STYLE}
+              style={noDragStyle}
               title={t('action.cancel')}
               onClick={handleCancel}
             >
@@ -1150,7 +1164,7 @@ export const CompanionApp: FC<CompanionAppProps> = ({
             <div
               data-testid="companion-action"
               className="h-[34px] px-3.5 flex items-center justify-center gap-2 cursor-pointer zv-companion-stage-enter"
-              style={NO_DRAG_STYLE}
+              style={noDragStyle}
               title={t('companion.openInZavorth')}
               onClick={() => {
                 void getSurfaceDesktopApi()?.companion?.openInZavorth?.();
@@ -1175,15 +1189,15 @@ export const CompanionApp: FC<CompanionAppProps> = ({
               <div
                 data-testid="companion-composer"
                 className="relative px-3 pt-2.5 pb-2 flex-1 flex flex-col justify-between gap-1.5 zv-companion-stage-enter"
-                style={NO_DRAG_STYLE}
+                style={noDragStyle}
               >
-                <div className="zv-companion-drag-zone" style={DRAG_STYLE}>
+                <div className="zv-companion-drag-zone" style={dragStyle}>
                   <span className="zv-companion-drag-grip" aria-hidden="true" />
                 </div>
 
                 <button
                   type="button"
-                  style={NO_DRAG_STYLE}
+                  style={noDragStyle}
                   className="zv-companion-close-float"
                   title={t('action.close')}
                   aria-label={t('action.close')}
@@ -1266,15 +1280,15 @@ export const CompanionApp: FC<CompanionAppProps> = ({
             <>
               <div
                 className="relative flex-1 min-h-0 flex flex-col zv-companion-stage-enter"
-                style={NO_DRAG_STYLE}
+                style={noDragStyle}
               >
-                <div className="zv-companion-drag-zone" style={DRAG_STYLE}>
+                <div className="zv-companion-drag-zone" style={dragStyle}>
                   <span className="zv-companion-drag-grip" aria-hidden="true" />
                 </div>
 
                 <button
                   type="button"
-                  style={NO_DRAG_STYLE}
+                  style={noDragStyle}
                   className="zv-companion-close-float"
                   title={t('action.close')}
                   aria-label={t('action.close')}
