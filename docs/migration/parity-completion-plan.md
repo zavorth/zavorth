@@ -1,0 +1,121 @@
+# Plano de Paridade Completa — Legacy + Cockpit → Desktop Novo
+
+Status: diretiva de execução (ADR-058). Este plano **não autoriza deletar** `apps/zavorth-desktop-legacy` nem `apps/zavorth-cockpit` — a aposentadoria continua sendo o gate final (`complete-desktop-migration.md:10,12,84`), executado na Fase 6.
+
+## 1. Respostas diretas (evidência medida em 2026-12-11)
+
+### 1.1 O que são os arquivos Swift em `apps/` do cockpit? Funcionam? Fazem o quê?
+
+`apps/zavorth-cockpit/apps/` contém **um único pacote**: `apps/shared/ZavorthKit` — uma biblioteca SwiftPM (swift-tools 6.3, plataformas iOS 18 / macOS 15 / watchOS 11), **não um app executável**:
+
+- **Produtos (4 libraries)**: `ZavorthProtocol` (tipos do protocolo de gateway, gerados por um build-tool plugin `GenerateGatewayProtocol`), `ZavorthNativeState` (estado/persistência nativa, GRDB/SQLite), `ZavorthKit` (núcleo + trait "Talk" de TTS ElevenLabs), `ZavorthChatUI` (UI de chat SwiftUI: composer, command palette, anexos, câmera, token counts etc.).
+- **Sem `.xcodeproj`, sem target executável, sem `@main` de app** — os dois hits de `@main` são o plugin SwiftPM e um arquivo de teste. Os alvos de teste existem (`ZavorthKitTests`, `ZavorthNativeStateTests`, com fixtures).
+- **Funciona?** Não há evidência verificável nesta máquina: Windows, sem toolchain Swift/Xcode; nada no repo constrói o pacote (única referência externa é a string `'zavorth-cockpit'` numa allowlist em `scripts/capability-suite-operator-check.mjs:144`); último toque em `apps/` foi 2026-11-07/08. Ou seja: **código-fonte real e estruturado, compilação não demonstrada no estado atual**.
+- **Sucessor?** A paridade de *domínio* (sessões, devices, update, meeting) foi implementada no desktop Electron (`controlSocketCockpitManage.ts`, conforme inventário). Mas **cliente nativo** (iOS/macOS/watchOS, estado offline GRDB, UI SwiftUI) **não tem equivalente** no desktop novo — Electron não substitui shell nativo. Decisão explícita necessária (Fase 4).
+
+### 1.2 O novo desktop está em DDD, organizado e conectado?
+
+Veredito: **organizado e conectado no núcleo, mas NÃO é DDD clássico** — usa zoneamento próprio (`app/` 102 arquivos, `core/` 214, `presentation/` 282) em vez das camadas `domain/application/infrastructure` do `src/` raiz. Na prática, a separação vale:
+
+- Renderer **nunca** importa `'electron'` (0 ocorrências) nem builtins Node em `presentation/` (0) — fronteira de processo respeitada.
+- `core/` importa `presentation/` em apenas **4 arquivos** (plugins de superfície em `.tsx` + layout) — vazamento pequeno e localizável.
+- Acoplamento real mensurável: **49 arquivos do renderer importam de `electron/`** — quase tudo `import type` de `electron/bridge/IpcContracts` (+ 2 constantes de canais). Os contratos IPC moram no lugar errado (deveriam ser módulo compartilhado); risco baixo, mas é dívida de fronteira (Fase 5).
+- TODOs/FIXMEs no desktop inteiro: **4 marcadores em 3 arquivos**. Superfícies ligadas ao gateway via `core/gateway` + bridges; harness live Electron (`scripts/verify-f3-live-electron.mjs`) com passes `EXIT=0` registrados em 2026-12-03 a 11.
+- **Não está "por completo"**: superfície dedicada de `command-center` inexistente; `ide` parcial (inventário); bundle standalone historicamente sem a subárvore `WebAppRouteRuntime` (gap registrado em 2026-12-11).
+
+### 1.3 Legacy/Cockpit vs código novo — onde estamos atrás (resumo)
+
+O inventário `cockpit-inventory.md` (2026-12-10) já classificou clusters do cockpit (quase todos com sucessor canônico no `src/` raiz) e superfícies do legacy. Verificação em código hoje:
+
+| Lacuna nomeada | Estado verificado em código |
+|---|---|
+| `zavorth://mcp/install` deeplink | **Fechado** — `core/marketplace/mcpDeepLink.ts`, `McpInstallDeepLinkDialog.tsx`, handler em `electron/deep-link.ts`, teste `templates-and-deeplink-ui.test.tsx` |
+| Templates (superfície) | **Fechado como superfície** — `TemplateCatalogSection.tsx` + fluxo via IPC (`zavorth:templates:*`); paridade fina (cada template) segue sem auditoria item a item |
+| `command-center` legado dedicado | **Aberto** — 0 arquivos no desktop novo; só a paleta (`CommandPaletteModal`) existe |
+| Suítes de teste legacy (232 mil linhas em 48 arquivos) vs novo (39,5 mil em 163) | **Assimétrica**: novo tem mais arquivos, legacy tem suítes e2e/harness muito maiores — contagem de linhas não mede cobertura equivalente |
+| `electron/backend-*` legado | Reescrito (pool de backends + bridge) — equivalência comportamental não provada item a item |
+
+## 2. Programa de testes em massa (Fase 1 detalhada — base de tudo)
+
+Objetivo: **cada comportamento portado tem um teste nomeado, no runner certo, com dono e evidência**. Unificar sem trocar de framework:
+
+| Camada | Runner atual | Papel no programa |
+|---|---|---|
+| Unitário/contrato (core `src/`) | jest (raiz) | Domínio, protocolos, stores |
+| Componente/desktop | vitest (jsdom) | Zonas, buses, bridges |
+| Live Electron | harness `verify-f3-live-electron.mjs` | Aceitação nativa ponta a ponta (gate por superfície) |
+| Swift | SwiftPM (`swift test`) | Só na Fase 4, em runner macOS |
+
+Regras do programa:
+1. **Taxonomia nomeada**: sufixos `-contract`, `-component`, `-live` espelhados nos dois runners; um spec por comportamento, nome = comportamento (padrão já usado em `templates-and-deeplink-ui.test.tsx`).
+2. **Characterization antes de portar**: para cada gap da matriz, primeiro um teste que registra o comportamento do predecessor (fixture de estado/JSONL/screenshot-state), rodando contra o código novo como *red*; o port é o *green*.
+3. **Ratchet de cobertura estrutural** (mesmo mecanismo do `guard-wave2-hygiene.mjs`, já provado): contagem de superfícies com teste nomeado na matriz; o número só desce para "sem teste" quando um teste entra no mesmo commit. Nunca sobe.
+4. **Disciplina de máquina limitada** (regra permanente do operador): um comando pesado por vez, heap explicitado (2048; 4096 só para as suítes sabidamente pesadas `AgentInfrastructure`/`CoreInfrastructure`, comprovado em 2026-12-11), `ZAVORTH_LOW_MEM=1` no vitest quando houver contenção, checagem de processos Node grandes antes de cada run.
+5. **Gate de aceite por superfície**: unit/componente verdes + harness live com evidência Electron (screenshot/log) anexada ao commit da fatia — espelhando o padrão já usado nos passes de 2026-12-10/11.
+
+## 3. Fases (marcos atômicos, exit criteria)
+
+### Fase 0 — Matriz de paridade executável
+- Gerar `docs/migration/parity-matrix.json` a partir de `cockpit-inventory.md` + `git ls-files` (script versionado em `scripts/`): cada superfície/cluster → predecessor, sucessor, estado (`ported|partial|missing|not-applicable`), teste-evidência (ou `null`).
+- Ratchet no `verify:fast`: contagem de `missing + partial` sem teste só pode descer.
+- **Exit**: matriz no repo, gerador reproduzível, guard verde.
+
+### Fase 1 — Unificação de testes + characterization base
+- Taxonomia de nomes aplicada; configs alinhadas (timeouts 30s já existem nos dois lados — manter).
+- Portar fixtures de comportamento do legacy (contas de estado persistido, formatos JSONL) como testes de contrato no desktop novo.
+- **Exit**: cada linha da matriz com estado ≠ `ported` tem ≥1 teste characterization nomeado (red esperado e documentado).
+
+### Fase 2 — Paridade do Legacy
+- Ordem: `command-center` dedicado (único gap estrutural confirmado) → auditoria fina de templates item a item → equivalência `backend-*` (pool/bridge) item a item.
+- Cada item: characterization (Fase 1) → port fiel da implementação original → teste live Electron.
+- **Exit**: matriz sem `missing` no escopo legacy; harness live verde cobrindo as superfícies tocadas.
+
+### Fase 3 — Paridade do Cockpit (TypeScript)
+- Verificar tela a tela (`ui/src/pages/`, ~50) e cluster a cluster contra os sucessores já declarados no inventário; clusters (C) (shims `compat`, `docker-healthcheck`, `entry.*`) ganham decisão individual registrada (portar/aposentar) — nunca por omissão.
+- **Exit**: toda tela/cluster com estado final + evidência; shims (C) explicitamente aposentados ou portados.
+
+### Fase 4 — Decisão Swift (ADR própria, ex.: ADR-059)
+- Alternativas: (i) manter ZavorthKit como biblioteca viva — exige CI macOS com `swift build/test` verdes como evidência; (ii) portar só `ZavorthProtocol` (gerador) e aposentar o resto; (iii) aposentar o pacote inteiro com tag de preservação.
+- **Exit**: ADR aceita com evidência de build/teste (ou risco aceito por escrito) **antes** de qualquer remoção.
+
+### Fase 5 — Organização interna do desktop novo
+- Mover contratos IPC de `electron/bridge/` para módulo compartilhado (ex.: `packages/gateway-protocol` ou `core/contracts`), atualizando os ~49 importadores num único commit mecânico com typecheck verde.
+- Resolver os 4 imports `core → presentation`.
+- Guards de direção de dependência no `verify:fast` (renderer→`electron` = 0; presentation→builtins Node = 0 — hoje já 0, travar contra regressão).
+- Fechar o gap do bundle standalone (`WebAppRouteRuntime` incluído ou exclusão intencional documentada com teste).
+- **Exit**: guards verdes, `tsc` core + desktop verdes, harness live verde.
+
+### Fase 6 — Gates de aposentadoria
+- Revisão Tier-3 nativa dos locales; instalação machine-wide UAC; aceite do pacote final; sign-off final do operador (registro datado neste doc).
+- Só então: deletar `apps/zavorth-desktop-legacy` e `apps/zavorth-cockpit` em commit próprio, com tag de preservação prévia.
+- **Exit**: gates marcados com evidência datada; deleção separada do último port (nunca no mesmo commit).
+
+## 4. Perguntas de Desafio (arquiteto) — aplicadas a este plano
+
+**A. Propósito**
+1. Problema real: paridade é afirmada por inventário textual, não provada — já derivou duas vezes em uma semana. 2. Sim, questionada: o plano recusa tanto o status quo (portar "no olho") quanto clean-room (proibida pela diretiva) em favor de characterization-first. 3. Complexidade necessária agora: só a matriz + taxonomia; nenhuma abstração nova de runtime.
+
+**B. Casos de uso**
+4. Leve: uma superfície portada com seu characterization test. 5. Médio: uma zona inteira (ex.: marketplace) com suíte componente + live. 6. Extremo: as ~50 telas do cockpit + 33 superfícies legacy com fixtures incompatíveis — a matriz degrada para `partial` explícito por item, nunca trava o programa. 7. Carga 10–100x de testes: suítes pesadas já exigem heap 4096 e workers=1 em contenção (documentado); o plano não aumenta paralelismo, aumenta *nomeação*. 8. Gateway fora do ar: o desktop já degrada para superfícies offline (evidência: catch de init no `main.tsx`); testes live devem cobrir esse modo, não fingir rede. 9. Entrada malformada: fronteiras já validadas por schema no core; characterization inclui payloads inválidos de fixtures legadas. 10. Concorrência: stores single-writer existentes; o programa não introduz estado compartilhado novo.
+
+**C. Acoplamento / trocar de coração**
+11. Acoplamentos concretos hoje: contratos IPC em `electron/bridge`, gateway JSON-RPC como fio único. 12. Interfaces expostas: `PluginContext`/binds, bridges IPC, pacotes `@zavorth/*`. 13. Trocar Electron por outro shell: custo concentrates nas bridges — a Fase 5 reduz justamente esse acoplamento movendo contratos para módulo neutro. 14. Ponto único de falha: **sim, o Gateway** — aceito por desenho (toda superfície degrada offline, nada finge sucesso).
+
+**D. Simplicidade ao usuário**
+15–17. O usuário final não vê nada disso: onboarding existente, zero config nova. O plano é interno; a única superfície nova potencial é o `command-center`, que entra como zona familiar, não painel técnico.
+
+**E. Honestidade**
+18. Limitações reais: (i) contagens do cockpit incluem árvores vendorizadas/geradas — 6,27 mi linhas é teto, não código autoral; (ii) compilação Swift **não verificada** (sem toolchain macOS aqui); (iii) equivalência comportamental `backend-*` e templates finos **não provadas** item a item ainda; (iv) harness live depende de Electron real — caro e serializado. 19. Nada disso está omitido: está nas Fases 3–5 como trabalho explícito. 20. Manutenção: matriz+ratchet custam ~1 script e 1 linha de CI para manter; characterization fixtures são o custo recorrente — estimado em um teste novo por superfície portada, decrescente após a Fase 2.
+
+## 5. Riscos principais
+
+- **Deriva do inventário** (já ocorreu): mitigado pela matriz gerada por script, não editada à mão.
+- **Suítes pesadas em máquina limitada**: mitigado com heap/workers documentados e rodando uma por vez.
+- **WIP paralelo de outra frente nos mesmos arquivos**: commits pathspec-only por fatia; nada de varredura.
+- **Decisão Swift adiada**: risco aceito conscientemente na Fase 4 — o código fica preservado enquanto isso (diretiva de retenção).
+
+## 6. Fora de escopo (decisões do operador registradas)
+
+- Deleção de legacy/cockpit **antes** da Fase 6: proibida por este plano e pela diretiva vigente.
+- Push/publicação: tudo local até ordem expressa.
+- Trocar Electron por outro shell ou reescrever o desktop: fora de escopo; o plano assume o desktop novo como destino.
