@@ -192,7 +192,7 @@ export class ZavorthNativePowerPackService {
       return {
         ok: false,
         status: 'blocked',
-        summary: (resolved as any).reason, // eslint-disable-line @typescript-eslint/no-explicit-any
+        summary: resolved.reason,
         file: '',
         bytes: 0,
         textPreview: '',
@@ -296,7 +296,7 @@ export class ZavorthNativePowerPackService {
       return {
         ok: false,
         status: 'blocked',
-        summary: (resolved as any).reason, // eslint-disable-line @typescript-eslint/no-explicit-any
+        summary: resolved.reason,
         file: '',
         bytes: 0,
         mimeType: 'application/octet-stream',

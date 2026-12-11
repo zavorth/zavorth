@@ -175,26 +175,28 @@ function pickModel(...candidates: Array<string | undefined>): string | undefined
   return undefined;
 }
 
-function resolveLearnedWorkspaceLlmRecommendation(
-  workspaceMemory: Record<string, unknown> | null | undefined,
-  taskKind: WorkspaceTaskKind,
-  taskSubtype: WorkspaceTaskSubtype,
-): {
+type LearnedLlmRecommendation = {
   kind: WorkspaceTaskKind;
   subtype: WorkspaceTaskSubtype | 'general';
   preferred_provider: string;
   preferred_model: string | null;
   success_count: number;
   confidence: 'low' | 'medium' | 'high';
-} | null {
+};
+
+function resolveLearnedWorkspaceLlmRecommendation(
+  workspaceMemory: Record<string, unknown> | null | undefined,
+  taskKind: WorkspaceTaskKind,
+  taskSubtype: WorkspaceTaskSubtype,
+): LearnedLlmRecommendation | null {
   const subtypeRecommendations = Array.isArray(workspaceMemory?.task_subtype_llm_recommendations)
-    ? workspaceMemory!.task_subtype_llm_recommendations
+    ? workspaceMemory!.task_subtype_llm_recommendations as LearnedLlmRecommendation[]
     : [];
   const kindRecommendations = Array.isArray(workspaceMemory?.task_kind_llm_recommendations)
-    ? workspaceMemory!.task_kind_llm_recommendations
+    ? workspaceMemory!.task_kind_llm_recommendations as LearnedLlmRecommendation[]
     : [];
 
-  const subtypeRecommendation = subtypeRecommendations.find((entry: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const subtypeRecommendation = subtypeRecommendations.find((entry) => {
     return (
       String(entry?.kind || '')
         .trim()
@@ -208,7 +210,7 @@ function resolveLearnedWorkspaceLlmRecommendation(
     return subtypeRecommendation;
   }
 
-  const kindRecommendation = kindRecommendations.find((entry: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const kindRecommendation = kindRecommendations.find((entry) => {
     return (
       String(entry?.kind || '')
         .trim()

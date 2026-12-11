@@ -80,7 +80,7 @@ export class ${pascalName}ChannelAdapter implements GatewayChannelAdapter {
     }
 
     await this.eventBus.emit(buildInboundChannelEvent({
-      platform: '${name}' as any,
+      platform: '${name}' as unknown as Parameters<typeof buildInboundChannelEvent>[0]['platform'],
       userId,
       chatId,
       rawText,
@@ -90,7 +90,7 @@ export class ${pascalName}ChannelAdapter implements GatewayChannelAdapter {
 
   async sendMessage(text: string, chatId: string): Promise<void> {
     const envelope = buildOutboundChannelEnvelope({
-      platform: '${name}' as any,
+      platform: '${name}' as unknown as Parameters<typeof buildOutboundChannelEnvelope>[0]['platform'],
       transport: 'local-outbox',
       recipients: [chatId],
       message: text,
