@@ -8,7 +8,6 @@ import { resolveAuditHashKey } from '../../../../shared/security/auditHashKey.js
 import { WorkspaceResolver } from '../../../security/WorkspaceResolver.js';
 import { WorkspaceTaskMandateService } from '../../../execution/application/WorkspaceTaskMandateService.js';
 import { logger } from '../../../../logger.js';
-import { logger } from '../../../../logger.js';
 
 export interface TemporaryDirectoryTrust {
   trustId: string;

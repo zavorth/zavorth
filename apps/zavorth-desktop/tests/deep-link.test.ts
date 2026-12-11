@@ -65,6 +65,31 @@ describe('parseDeepLink', () => {
     expect(parseDeepLink('zavorth://settings/prov\u0000iders')).toBeNull();
   });
 
+  it('parses an mcp install link with name and config params', () => {
+    const target = parseDeepLink('zavorth://mcp/install?name=github&config=eyJ1cmwiOiJodHRwczovL2V4YW1wbGUuY29tIn0');
+
+    expect(target).toMatchObject({
+      kind: 'mcp-install',
+      name: 'github',
+      params: { name: 'github', config: 'eyJ1cmwiOiJodHRwczovL2V4YW1wbGUuY29tIn0' },
+    });
+  });
+
+  it('accepts an mcp install link longer than the generic cap', () => {
+    const config = 'e'.repeat(3000);
+    const target = parseDeepLink(`zavorth://mcp/install?name=big&config=${config}`);
+
+    expect(target?.kind).toBe('mcp-install');
+    expect(target?.params.config).toBe(config);
+  });
+
+  it('rejects mcp install links with a wrong path, missing params, or oversize', () => {
+    expect(parseDeepLink('zavorth://mcp/other?name=github&config=abc')).toBeNull();
+    expect(parseDeepLink('zavorth://mcp/install?name=github')).toBeNull();
+    expect(parseDeepLink('zavorth://mcp/install?config=abc')).toBeNull();
+    expect(parseDeepLink(`zavorth://mcp/install?name=big&config=${'e'.repeat(70_000)}`)).toBeNull();
+  });
+
   it('rejects a link longer than the limit', () => {
     expect(parseDeepLink(`zavorth://settings/${'a'.repeat(2100)}`)).toBeNull();
   });

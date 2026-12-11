@@ -11,6 +11,7 @@ import React, { useEffect } from 'react';
 
 import { APP_LIFECYCLE_IPC_CHANNELS } from '../../../electron/bridge/AppLifecycleIpc.js';
 import type { DeepLinkTarget } from '../../../electron/deep-link.js';
+import { requestMcpInstallFromDeepLink } from '@/core/marketplace/mcpDeepLink';
 import { openSettings, parseDesktopSettingsTab } from '@/core/settings/SettingsBus';
 import { openSurface } from '@/core/shell/SurfaceBus';
 
@@ -18,6 +19,11 @@ export function routeDeepLink(target: DeepLinkTarget): void {
   if (target.kind === 'settings') {
     const tab = target.name ? parseDesktopSettingsTab(target.name) : null;
     openSettings(tab ?? undefined);
+    return;
+  }
+
+  if (target.kind === 'mcp-install') {
+    requestMcpInstallFromDeepLink(target.params);
     return;
   }
 

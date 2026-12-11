@@ -13,7 +13,6 @@ import { LogRepository } from '../../../../../shared/infrastructure/storage/LogR
 import { logger } from '../../../../../logger.js';
 import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { whatsappSetupGuidance } from './whatsappSetupGuidance.js';
-import { logger } from '../../../../../logger.js';
 
 export type WhatsAppConnectionStatus =
   | 'uninitialized'

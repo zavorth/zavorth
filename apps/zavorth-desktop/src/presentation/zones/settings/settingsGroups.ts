@@ -39,7 +39,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDefinition[] = [
   },
   {
     id: 'privacy',
-    memberIds: ['safety', 'grants', 'vault', 'memory', 'sessions'],
+    memberIds: ['safety', 'grants', 'value-hub', 'vault', 'memory', 'sessions'],
     aliasMemberIds: {},
     defaultMemberId: 'safety',
   },

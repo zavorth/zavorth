@@ -266,7 +266,7 @@ export function openFileInSidePanel(filePath: string): boolean {
       }
     })
     .catch((error: unknown) => {
-      rendererLogger.warn('[SurfaceNavigation] Workspace file read error:', cleanPath, error);
+      rendererLogger.warn('[SurfaceNavigation] Workspace file read error:', { filePath: cleanPath, error });
     });
 
   if (typeof window !== 'undefined') {

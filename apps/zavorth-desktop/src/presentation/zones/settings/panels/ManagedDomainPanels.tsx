@@ -357,9 +357,26 @@ export const DOMAIN_PANEL_DEFINITIONS: readonly DomainPanelDefinition[] = [
         type: 'boolean',
         defaultValue: false,
         onApply: async (v) => {
-          await syncGatewayConfigValue('voice.autoTts', v);
+          const enabled = Boolean(v);
+          const { setVoiceNarrationEnabled } = await import('@/core/voice/VoiceNarrationService');
+          setVoiceNarrationEnabled(enabled);
+          await syncGatewayConfigValue('voice.autoTts', enabled);
           const { setGatewayTtsLease } = await import('@/core/settings/DomainRuntimeConsumers');
-          await setGatewayTtsLease('desktop:read-aloud', Boolean(v));
+          await setGatewayTtsLease('desktop:read-aloud', enabled);
+        },
+      },
+      {
+        key: 'voice.tts_engine',
+        labelKey: 'settings.field.voice.provider.label',
+        descriptionKey: 'settings.field.voice.auto_tts.description',
+        type: 'select',
+        defaultValue: 'auto',
+        options: ['auto', 'gateway', 'system'],
+        onApply: async (v) => {
+          const mode = v === 'gateway' || v === 'system' ? v : 'auto';
+          const { setTtsEngineMode } = await import('@/core/voice/VoiceNarrationService');
+          setTtsEngineMode(mode);
+          await syncGatewayConfigValue('voice.ttsEngine', mode);
         },
       },
       {

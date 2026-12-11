@@ -31,6 +31,7 @@ import { checkForUpdates } from '@/core/settings/updaterClient';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { ProvidersSettingsPanel } from './panels/ProvidersSettingsPanel';
 import { ShortcutsSettingsPanel } from './panels/ShortcutsSettingsPanel';
+import { CompanionShortcutControl } from './panels/CompanionShortcutControl';
 import { HapticsSettingsPanel } from './panels/HapticsSettingsPanel';
 import { VaultSettingsPanel } from './panels/VaultSettingsPanel';
 import { StandingGrantsPanel } from './panels/StandingGrantsPanel';
@@ -270,7 +271,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
     const valueHubTab: SettingsExtraTab = {
       id: 'value-hub',
-      label: 'Value Hub',
+      label: t('settings.valueHub.tabTitle'),
       icon: 'chrome.shield-check',
       hidden: true,
       keywords: ['value-hub', 'pix', 'card', 'virtual', 'limits', 'spending', 'payments'],
@@ -564,6 +565,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       );
                     })}
                   </div>
+                </div>
+
+                <div className="pt-2">
+                  <CompanionShortcutControl />
                 </div>
 
                 {desktopBridge.isElectron && (

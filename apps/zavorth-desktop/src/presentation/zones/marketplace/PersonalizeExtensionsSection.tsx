@@ -35,6 +35,7 @@ import { CoupledExternalAgentsPanel, ToolsetsPanel } from './ToolsetsAndExternal
 import { CanonicalCapabilitiesModalBody } from './CanonicalCapabilitiesModalBody';
 import { PluginSchemaConfigPanel } from './PluginSchemaConfigPanel';
 import { AgentStudioPanel } from './AgentStudioPanel';
+import { TemplateCatalogSection } from './TemplateCatalogSection';
 import { ambientRadioStore } from '@/core/audio/AmbientRadioEngine';
 import { desktopPreferencesStore } from '@/core/settings/DesktopPreferencesBus';
 
@@ -670,6 +671,8 @@ export const PersonalizeExtensionsSection: React.FC<PersonalizeExtensionsSection
           {renderGrid(operationCards)}
         </section>
       )}
+
+      <TemplateCatalogSection />
 
       {activeCard && (
         <div

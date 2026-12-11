@@ -312,6 +312,19 @@ async function bundleApplication() {
         }
         return null;
       });
+      // Bare "@/" alias (tsconfig.base: "@/*" -> "src/ai-gateway/*"). Compiled
+      // output keeps it verbatim, so map it into dist/src/ai-gateway/ here.
+      build.onResolve({ filter: /^@\// }, (args) => {
+        const candidate = path.join(
+          projectRoot,
+          'dist',
+          'src',
+          'ai-gateway',
+          args.path.slice('@/'.length),
+        );
+        const resolved = tryResolveFile(candidate);
+        return resolved ? { path: resolved } : null;
+      });
     },
   };
 

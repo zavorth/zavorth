@@ -9,7 +9,6 @@ import type { WorkflowRunService } from '../../../execution/application/Workflow
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { getAgentPermissionService } from '../permissions/AgentPermissionService.js';
-import { logger } from '../../../../logger.js';
 
 export interface TaskDecisionContext {
   reply(text: string, options?: Record<string, unknown>): Promise<unknown>;

@@ -159,25 +159,25 @@ class Auth0UserClient {
 
       switch (action.actionKind) {
         case 'create_user':
-          result = await this.createUser(action.payload as CreateUserPayload);
+          result = await this.createUser(action.payload as unknown as CreateUserPayload);
           break;
         case 'update_user':
-          result = await this.updateUser(action.payload as UpdateUserPayload);
+          result = await this.updateUser(action.payload as unknown as UpdateUserPayload);
           break;
         case 'delete_user':
-          result = await this.deleteUser(action.payload as UserIdPayload);
+          result = await this.deleteUser(action.payload as unknown as UserIdPayload);
           break;
         case 'get_user':
-          result = await this.getUser(action.payload as UserIdPayload);
+          result = await this.getUser(action.payload as unknown as UserIdPayload);
           break;
         case 'assign_role':
-          result = await this.assignRole(action.payload as RolePayload);
+          result = await this.assignRole(action.payload as unknown as RolePayload);
           break;
         case 'remove_role':
-          result = await this.removeRole(action.payload as RolePayload);
+          result = await this.removeRole(action.payload as unknown as RolePayload);
           break;
         case 'password_reset':
-          result = await this.passwordReset(action.payload as PasswordResetPayload);
+          result = await this.passwordReset(action.payload as unknown as PasswordResetPayload);
           break;
         default:
           throw new Error(`Unsupported action: ${action.actionKind}`);

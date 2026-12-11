@@ -351,6 +351,8 @@ export class SkillSnapshotAssembler {
       },
     };
 
+    const summary = summarizeMarkdown(manifest.toolsMarkdown);
+
     return {
       id: sanitizeTrustPlaneText(normalizeText(manifest.id), { maxChars: 120 }),
       directory: normalizeText(manifest.directory),
@@ -365,7 +367,17 @@ export class SkillSnapshotAssembler {
         ...normalizeRecord(manifest.metadata),
         executorBindings: binding.bindings,
       },
-      summary: summarizeMarkdown(manifest.toolsMarkdown),
+      summary,
+      disclosureIndexEntry: {
+        name: sanitizeTrustPlaneText(normalizeText(manifest.id), { maxChars: 120 }),
+        description: summary ?? '',
+        bundleTags: [],
+        supportFileCount: 0,
+        dirPath: normalizeText(manifest.directory),
+        skillFilePath: '',
+        toolNames,
+      },
+      fullPromptLoaded: false,
     };
   }
 

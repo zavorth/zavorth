@@ -287,7 +287,7 @@ export function rlpEncode(item: RlpItem): Buffer {
     const payload = Buffer.concat(item.map((child) => rlpEncode(child)));
     return concatLengthPrefixed(payload, 0xc0);
   }
-  const bytes = typeof item === 'number' || typeof item === 'bigint' ? encodeUint(item) : item;
+  const bytes: Buffer = typeof item === 'number' || typeof item === 'bigint' ? encodeUint(item) : (item as Buffer);
   if (bytes.length === 1 && bytes[0]! < 0x80) {
     return Buffer.from(bytes);
   }

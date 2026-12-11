@@ -59,7 +59,8 @@ export class ZavorthPaperPaymentConnector implements ZavorthPaymentConnector {
   public constructor(options: PaperPaymentConnectorOptions = {}) {
     this.id = options.id ?? 'zavorth.connector.payment.paper-certified';
     this.name = options.name ?? 'Zavorth Certified Paper Payment Connector';
-    this.mode = options.mode ?? 'paper';
+    const initialMode: PaymentConnectorMode = options.mode ?? 'paper';
+    this.mode = initialMode;
     this.supportsLive = false;
     this.maxLiveSymbolicAmount = options.maxLiveSymbolicAmount ?? 5.0;
     this.ledgerService = options.ledgerService ?? new ZavorthTransactionApprovalLedgerService();
@@ -244,7 +245,7 @@ export class ZavorthPaperPaymentConnector implements ZavorthPaymentConnector {
       preview,
       actor: 'owner',
       decision: 'approved',
-      reason: this.mode === 'live' ? 'Live transaction authorized by the signed consent artifact from the unified decision card' : 'Paper simulation authorized',
+      reason: 'Paper simulation authorized',
     });
 
     const receipt = `rcpt-exec-${executionId}-${approvalEntry.id}`;
@@ -265,7 +266,7 @@ export class ZavorthPaperPaymentConnector implements ZavorthPaymentConnector {
     return {
       executionId,
       intentId: intent.intentId,
-      status: this.mode === 'live' ? 'executed' : 'paper_simulated',
+      status: 'paper_simulated',
       mode: this.mode,
       amount: intent.amount,
       currency: intent.currency,

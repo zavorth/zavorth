@@ -4,7 +4,6 @@ import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 import type { WorkflowRunService } from '../../../../../execution/application/WorkflowRunService.js';
-import { logger } from '../../../../../../logger';
 import { logger } from '../../../../../../logger.js';
 export type TelegramPermissionDecisionLifecycleServiceDeps = {
   taskManager: Pick<TaskManager, 'advanceState'>;

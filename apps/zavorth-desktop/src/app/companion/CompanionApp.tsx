@@ -1135,8 +1135,12 @@ export const CompanionApp: FC<CompanionAppProps> = ({
               title={t('action.cancel')}
               onClick={handleCancel}
             >
-              <span className="zv-companion-spinner" aria-hidden="true" />
-              <span className="text-[12px] leading-none font-medium tracking-[-0.01em]">
+              <span className="zv-companion-thinking-dots" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              <span className="text-[12px] leading-none font-medium tracking-[-0.01em] opacity-90">
                 {t('companion.thinking')}
               </span>
             </div>
@@ -1147,12 +1151,16 @@ export const CompanionApp: FC<CompanionAppProps> = ({
               data-testid="companion-action"
               className="h-[34px] px-3.5 flex items-center justify-center gap-2 cursor-pointer zv-companion-stage-enter"
               style={NO_DRAG_STYLE}
-              onClick={handleDismiss}
+              title={t('companion.openInZavorth')}
+              onClick={() => {
+                void getSurfaceDesktopApi()?.companion?.openInZavorth?.();
+                handleDismiss();
+              }}
             >
               {actionInfo.done ? (
                 <IconCheck size={12} className="text-zv-success shrink-0" />
               ) : actionInfo.kind === 'project' ? (
-                <IconTerminal2 size={12} className="shrink-0 opacity-85" />
+                <IconTerminal2 size={12} className="shrink-0 opacity-85 animate-pulse" />
               ) : (
                 <IconArrowUpRight size={12} className="shrink-0 opacity-85" />
               )}
@@ -1166,29 +1174,25 @@ export const CompanionApp: FC<CompanionAppProps> = ({
             <>
               <div
                 data-testid="companion-composer"
-                className="px-3.5 pt-2.5 pb-3 flex-1 flex flex-col justify-between gap-2.5 zv-companion-stage-enter"
+                className="relative px-3 pt-2.5 pb-2 flex-1 flex flex-col justify-between gap-1.5 zv-companion-stage-enter"
                 style={NO_DRAG_STYLE}
               >
-                <div className="flex items-center justify-between gap-2 pb-1 border-b border-white/10" style={DRAG_STYLE}>
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="h-1.5 w-1.5 rounded-full bg-zv-accent shrink-0" aria-hidden="true" />
-                    <span className="text-[11px] font-medium opacity-75 truncate">
-                      {t('companion.title')}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    style={NO_DRAG_STYLE}
-                    className="zv-companion-icon-btn w-6 h-6"
-                    title={t('action.close')}
-                    aria-label={t('action.close')}
-                    onClick={handleDismiss}
-                  >
-                    <IconX size={12} />
-                  </button>
+                <div className="zv-companion-drag-zone" style={DRAG_STYLE}>
+                  <span className="zv-companion-drag-grip" aria-hidden="true" />
                 </div>
 
-                <div className="flex flex-col gap-2 flex-1 min-h-0">
+                <button
+                  type="button"
+                  style={NO_DRAG_STYLE}
+                  className="zv-companion-close-float"
+                  title={t('action.close')}
+                  aria-label={t('action.close')}
+                  onClick={handleDismiss}
+                >
+                  <IconX size={11} />
+                </button>
+
+                <div className="flex flex-col gap-1.5 flex-1 min-h-0 pr-5">
                   {errorText && (
                     <div className="zv-companion-error" role="alert">
                       {errorText}
@@ -1198,47 +1202,47 @@ export const CompanionApp: FC<CompanionAppProps> = ({
                   <textarea
                     ref={textareaRef}
                     data-testid="companion-input"
-                    rows={2}
+                    rows={1}
                     value={prompt}
                     onChange={handleTextareaChange}
                     onKeyDown={handleTextareaKeyDown}
                     placeholder={t('companion.placeholder')}
-                    className="zv-companion-textarea px-0.5 flex-1 min-h-[42px]"
+                    className="zv-companion-textarea px-0.5 flex-1 min-h-[24px]"
                   />
                 </div>
 
-                <div className="flex items-center justify-between pt-1 border-t border-white/10 shrink-0">
-                  <div className="flex items-center gap-1">
+                <div className="flex items-center justify-between pt-0.5 shrink-0">
+                  <div className="flex items-center gap-0.5">
                     <button
                       type="button"
                       data-testid="companion-attach-trigger"
-                      className="zv-companion-icon-btn w-7 h-7"
+                      className="zv-companion-icon-btn w-6 h-6"
                       title={t('companion.attachFile')}
                       onClick={() => fileInputRef.current?.click()}
                     >
-                      <IconPhoto size={13.5} />
+                      <IconPhoto size={13} />
                     </button>
                     <button
                       type="button"
                       data-testid="companion-capture-screen"
-                      className="zv-companion-icon-btn w-7 h-7"
+                      className="zv-companion-icon-btn w-6 h-6"
                       title={t('companion.attachScreen')}
                       onClick={() => void handleCaptureScreen()}
                     >
-                      <IconDeviceDesktop size={13.5} />
+                      <IconDeviceDesktop size={13} />
                     </button>
                     <button
                       type="button"
                       data-testid="companion-voice-toggle"
-                      className="zv-companion-icon-btn w-7 h-7"
+                      className="zv-companion-icon-btn w-6 h-6"
                       title={t('companion.voiceMode')}
                       onClick={startListening}
                     >
-                      <IconMicrophone size={13.5} />
+                      <IconMicrophone size={13} />
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1">
                     <button
                       type="button"
                       data-testid="companion-submit"
@@ -1261,18 +1265,30 @@ export const CompanionApp: FC<CompanionAppProps> = ({
           {phase === 'response' && (
             <>
               <div
-                className="flex-1 min-h-0 flex flex-col zv-companion-stage-enter"
+                className="relative flex-1 min-h-0 flex flex-col zv-companion-stage-enter"
                 style={NO_DRAG_STYLE}
               >
+                <div className="zv-companion-drag-zone" style={DRAG_STYLE}>
+                  <span className="zv-companion-drag-grip" aria-hidden="true" />
+                </div>
+
+                <button
+                  type="button"
+                  style={NO_DRAG_STYLE}
+                  className="zv-companion-close-float"
+                  title={t('action.close')}
+                  aria-label={t('action.close')}
+                  onClick={handleDismiss}
+                >
+                  <IconX size={11} />
+                </button>
+
                 {duplexVoiceActive && (
-                  <div className="flex items-center justify-between px-3.5 pt-2.5 pb-1.5 border-b border-white/10">
+                  <div className="flex items-center justify-between px-3.5 pt-3 pb-1.5">
                     <div className="flex items-center gap-2">
                       {renderWaveBars()}
-                      <span className="text-[11.5px] font-medium opacity-85">
-                        {t('companion.title')}
-                      </span>
-                      <span className="text-[10.5px] opacity-45">
-                        {`· ${t('companion.speaking')}`}
+                      <span className="text-[10.5px] opacity-60">
+                        {t('companion.speaking')}
                       </span>
                     </div>
                     <button
@@ -1307,6 +1323,12 @@ export const CompanionApp: FC<CompanionAppProps> = ({
                   }}
                 >
                   <CompactMarkdown text={responseText || t('companion.thinking')} />
+                  {isStreaming && (
+                    <span
+                      className="zv-companion-stream-cursor"
+                      aria-hidden="true"
+                    />
+                  )}
                   {isComplexCompanionResponse(responseText) &&
                     !responseText.replace(/```[\w-]*\n?([\s\S]*?)```/g, '').trim() && (
                       <p className="m-0 opacity-85">{t('companion.complexSummaryFallback')}</p>
@@ -1345,21 +1367,19 @@ export const CompanionApp: FC<CompanionAppProps> = ({
                     </button>
 
                     <div className="zv-companion-footer-actions">
-                      {isComplexCompanionResponse(responseText) && (
-                        <button
-                          type="button"
-                          data-testid="companion-open-in-zavorth"
-                          className="zv-companion-icon-btn w-5 h-5"
-                          title={t('companion.openInZavorth')}
-                          aria-label={t('companion.openInZavorth')}
-                          onClick={() => {
-                            void getSurfaceDesktopApi()?.companion?.openInZavorth?.();
-                            handleDismiss();
-                          }}
-                        >
-                          <IconExternalLink size={11} />
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        data-testid="companion-open-in-zavorth"
+                        className="zv-companion-icon-btn w-5 h-5"
+                        title={t('companion.openInZavorth')}
+                        aria-label={t('companion.openInZavorth')}
+                        onClick={() => {
+                          void getSurfaceDesktopApi()?.companion?.openInZavorth?.();
+                          handleDismiss();
+                        }}
+                      >
+                        <IconExternalLink size={11} />
+                      </button>
                       {isStreaming && (
                         <button
                           type="button"

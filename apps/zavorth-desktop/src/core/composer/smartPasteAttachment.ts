@@ -154,7 +154,7 @@ export async function buildSmartPasteAttachment(params: {
         savedFilePath = writeResult.path;
       }
     } catch (error: unknown) {
-      rendererLogger.warn('[SmartPaste] Workspace attachment write failed:', candidatePath, error);
+      rendererLogger.warn('[SmartPaste] Workspace attachment write failed:', { candidatePath, error });
       savedFilePath = undefined;
     }
   }

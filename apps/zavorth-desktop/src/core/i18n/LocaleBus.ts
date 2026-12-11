@@ -58,6 +58,19 @@ export class LocalePersistenceError extends Error {
 }
 
 /**
+ * Resolves the locale synchronously from the stored preference and the system
+ * language. Secondary windows (such as the companion) that render before the
+ * async preference load use this instead of `initializeLocale`.
+ *
+ * @returns The resolved locale.
+ */
+export function resolveDesktopLocale(): ZavorthLocale {
+  const preference = localePreferenceStore.get();
+  const systemLocale = typeof navigator === 'undefined' ? null : navigator.language;
+  return preference ? resolveLocale(preference) : resolveLocale(systemLocale);
+}
+
+/**
  * Resolves the locale the desktop starts in.
  *
  * @returns The resolved locale.

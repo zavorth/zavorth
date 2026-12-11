@@ -198,7 +198,7 @@ export class UPIPaymentClient {
       if (!validation.valid) {
         errors.push(...validation.errors.map(e => ({ field: 'payload', code: 'MISSING_FIELD', message: e })));
       }
-      if (!this.isValidVPA(action.payload.payerVpa)) {
+      if (!this.isValidVPA(String(action.payload.payerVpa ?? ''))) {
         errors.push({ field: 'payload', code: 'INVALID_VPA', message: 'Invalid payer VPA format' });
       }
     }
@@ -215,7 +215,7 @@ export class UPIPaymentClient {
       if (!validation.valid) {
         errors.push(...validation.errors.map(e => ({ field: 'payload', code: 'MISSING_FIELD', message: e })));
       }
-      if (!this.isValidVPA(action.payload.payerVpa)) {
+      if (!this.isValidVPA(String(action.payload.payerVpa ?? ''))) {
         errors.push({ field: 'payload', code: 'INVALID_VPA', message: 'Invalid payer VPA format' });
       }
     }
@@ -289,7 +289,7 @@ export class UPIPaymentClient {
   async compensate(action: ConnectorAction, result: ConnectorExecutionResult): Promise<ConnectorExecutionResult> {
     if (action.actionKind === 'pay' && result.data?.transactionId) {
       try {
-        const refund = await this.processRefund({ transactionId: result.data.transactionId, amount: action.payload?.amount, reason: 'compensation' });
+        const refund = await this.processRefund({ transactionId: result.data.transactionId, amount: action.payload?.amount as number | undefined, reason: 'compensation' });
         return {
           success: true,
           actionId: action.metadata?.id ?? 'unknown',

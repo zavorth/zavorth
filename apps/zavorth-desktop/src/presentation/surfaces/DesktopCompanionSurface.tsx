@@ -22,19 +22,19 @@ export const DesktopCompanionSurface: React.FC<DesktopCompanionSurfaceProps> = (
 }) => {
   const state = useStore(companionSurfaceStateStore);
 
-  if (state === 'hidden') {
+  if (!standalone && state === 'hidden') {
     return null;
   }
 
   const wrapperClass = standalone
-    ? 'min-h-screen w-full flex items-center justify-center p-2 pointer-events-auto'
+    ? 'inline-flex items-start justify-start pointer-events-auto'
     : 'fixed bottom-12 right-8 z-50 pointer-events-auto';
 
   return (
     <div data-testid="floating-surface-companion" className={wrapperClass}>
       <CompanionApp
-        manageWindowSize={false}
-        onDismiss={() => hideFloatingSurface('companion', 'user-dismiss')}
+        manageWindowSize={standalone}
+        onDismiss={standalone ? undefined : () => hideFloatingSurface('companion', 'user-dismiss')}
       />
     </div>
   );

@@ -52,12 +52,28 @@ export const ValueHubTransactionCard: React.FC<ValueHubTransactionCardProps> = (
   onStatusChange,
 }) => {
   const t = useTranslator();
+  const statusLabel = (status: string): string => {
+    switch (status) {
+      case 'pending': return t('valueHub.card.statusPending');
+      case 'paid': return t('valueHub.card.statusPaid');
+      case 'cancelled': return t('valueHub.card.statusCancelled');
+      case 'reconciled': return t('valueHub.card.statusReconciled');
+      case 'burned': return t('valueHub.card.statusBurned');
+      case 'active': return t('valueHub.card.statusActive');
+      default: return status;
+    }
+  };
   const [copied, setCopied] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [localStatus, setLocalStatus] = useState<string>(
-    payload.kind === 'pix' ? payload.status : payload.burned ? 'burned' : 'active',
-  );
+  const resolvedInitialStatus =
+    payload.kind === 'pix' ? payload.status : payload.burned ? 'burned' : 'active';
+  const [localStatus, setLocalStatus] = useState<string>(resolvedInitialStatus);
+
+  React.useEffect(() => {
+    setLocalStatus(resolvedInitialStatus);
+    setRevealed(false);
+  }, [resolvedInitialStatus, payload]);
 
   const handleCopy = async (text: string) => {
     try {
@@ -113,10 +129,10 @@ export const ValueHubTransactionCard: React.FC<ValueHubTransactionCardProps> = (
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-semibold">
             <IconQrcode className="h-4 w-4 text-zv-accent" />
-            <span>PIX • {payload.merchantName}</span>
+            <span>{t('valueHub.card.pixTitle', { merchant: payload.merchantName })}</span>
           </div>
           <span className="rounded-md border border-zv-line bg-zv-canvas px-2 py-0.5 text-[11px] font-medium text-zv-muted">
-            {payload.currency} {payload.amount.toFixed(2)} • {localStatus}
+            {payload.currency} {payload.amount.toFixed(2)} • {statusLabel(localStatus)}
           </span>
         </div>
 
@@ -134,7 +150,7 @@ export const ValueHubTransactionCard: React.FC<ValueHubTransactionCardProps> = (
             className="inline-flex items-center gap-1 rounded-lg border border-zv-line bg-zv-canvas px-2.5 py-1.5 text-xs font-medium text-zv-primary hover:bg-zv-surface"
           >
             {copied ? <IconCheck className="h-3.5 w-3.5" /> : <IconCopy className="h-3.5 w-3.5" />}
-            <span>{copied ? 'Copied' : 'Copy'}</span>
+            <span>{copied ? t('valueHub.card.copied') : t('valueHub.card.copy')}</span>
           </button>
         </div>
 
@@ -156,7 +172,7 @@ export const ValueHubTransactionCard: React.FC<ValueHubTransactionCardProps> = (
               className="inline-flex items-center gap-1 rounded-lg bg-zv-accent-solid px-3 py-1.5 text-xs font-medium text-zv-accent-contrast hover:opacity-90 disabled:opacity-50"
             >
               <IconCheck className="h-3.5 w-3.5" />
-              <span>Confirm Paid</span>
+              <span>{t('valueHub.card.confirmPaid')}</span>
             </button>
           </div>
         )}
@@ -173,10 +189,10 @@ export const ValueHubTransactionCard: React.FC<ValueHubTransactionCardProps> = (
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-semibold">
           <IconCreditCard className="h-4 w-4 text-zv-accent" />
-          <span>Virtual Card • {payload.merchantDomain}</span>
+          <span>{t('valueHub.card.virtualTitle', { merchant: payload.merchantDomain })}</span>
         </div>
         <span className="rounded-md border border-zv-line bg-zv-canvas px-2 py-0.5 text-[11px] font-medium text-zv-muted">
-          {payload.currency} {payload.maxAmount.toFixed(2)} • {localStatus}
+          {payload.currency} {payload.maxAmount.toFixed(2)} • {statusLabel(localStatus)}
         </span>
       </div>
 
@@ -190,7 +206,7 @@ export const ValueHubTransactionCard: React.FC<ValueHubTransactionCardProps> = (
           className="inline-flex items-center gap-1 rounded-lg border border-zv-line bg-zv-canvas px-2.5 py-1.5 text-xs font-medium text-zv-primary hover:bg-zv-surface"
         >
           {revealed ? <IconEyeOff className="h-3.5 w-3.5" /> : <IconEye className="h-3.5 w-3.5" />}
-          <span>{revealed ? 'Hide' : 'Reveal'}</span>
+          <span>{revealed ? t('valueHub.card.hide') : t('valueHub.card.reveal')}</span>
         </button>
         {!isBurned && (
           <button
@@ -200,7 +216,7 @@ export const ValueHubTransactionCard: React.FC<ValueHubTransactionCardProps> = (
             className="inline-flex items-center gap-1 rounded-lg border border-zv-line bg-zv-canvas px-2.5 py-1.5 text-xs font-medium text-zv-danger hover:opacity-90 disabled:opacity-50"
           >
             <IconFlame className="h-3.5 w-3.5" />
-            <span>Burn</span>
+            <span>{t('valueHub.card.burn')}</span>
           </button>
         )}
       </div>

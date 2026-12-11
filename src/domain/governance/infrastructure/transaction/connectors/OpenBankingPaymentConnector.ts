@@ -367,8 +367,16 @@ export class OpenBankingPaymentConnector implements ZavorthPaymentConnector {
       try {
         if (refundAuditTest) {
           const compensation = await this.ecosystemClient().compensate(
-            { metadata: {} },
-            { data: { paymentId: execution.paymentId } },
+            { actionKind: 'pay', payload: { paymentId: execution.paymentId, amount: execution.amount }, metadata: {} },
+            {
+              success: true,
+              actionId: 'audit-compensation',
+              executionId: `exec_compensate_${Date.now()}`,
+              startedAt: new Date().toISOString(),
+              completedAt: new Date().toISOString(),
+              durationMs: 0,
+              data: { paymentId: execution.paymentId },
+            },
           );
           if (!compensation.success) {
             return {

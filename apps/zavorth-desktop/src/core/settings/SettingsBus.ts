@@ -33,6 +33,7 @@ export type DesktopSettingsTabId =
   | 'sessions'
   | 'grants'
   | 'vault'
+  | 'value-hub'
   | 'gateway'
   | 'endpoints'
   | 'local-models'
@@ -71,6 +72,7 @@ export const DESKTOP_SETTINGS_TABS: readonly DesktopSettingsTabId[] = [
   'instructions',
   'grants',
   'vault',
+  'value-hub',
   'shortcuts',
   'haptics',
   'gateway',
@@ -225,6 +227,7 @@ export const SETTINGS_PANELS_METADATA: readonly SettingsPanelSearchMeta[] = [
   { id: 'notifications', titleKey: 'settings.panel.notifications.title', searchText: 'Turn completion and approval alerts.', keywords: ['notifications', 'alerts'] },
   { id: 'sessions', titleKey: 'settings.panel.sessions.title', searchText: 'Transcript auto-save and retention days.', keywords: ['sessions', 'history', 'retention'] },
   { id: 'vault', titleKey: 'vault.tabTitle', searchText: 'Encrypted OS credential storage via safeStorage.', keywords: ['vault', 'secrets', 'credentials', 'keys'] },
+  { id: 'value-hub', titleKey: 'settings.valueHub.tabTitle', searchText: 'Spending limits, payment methods and virtual cards.', keywords: ['value-hub', 'pix', 'card', 'payments', 'spending', 'limits'] },
   { id: 'gateway', titleKey: 'settings.panel.gateway.title', searchText: 'Control WebSocket URL and reconnect policy.', keywords: ['gateway', 'websocket', 'connection'] },
   { id: 'endpoints', titleKey: 'settings.panel.endpoints.title', searchText: 'Custom API base URLs and proxy settings.', keywords: ['endpoints', 'base url', 'proxy'] },
   { id: 'local-models', titleKey: 'settings.panel.local-models.title', searchText: 'Local inference runtime endpoints.', keywords: ['local', 'ollama', 'llama'] },

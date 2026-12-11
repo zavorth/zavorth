@@ -40,7 +40,13 @@ const WebSocket = require('ws');
 
 const selfFilePath = fileURLToPath(import.meta.url);
 if (process.env.ZAVORTH_VERIFY_TSX_READY !== '1') {
-  const rootTsconfig = path.resolve(path.dirname(selfFilePath), '../../..', 'tsconfig.json');
+  const repoRootForTsconfig = path.resolve(path.dirname(selfFilePath), '../../..');
+  const rootTsconfig = path.resolve(repoRootForTsconfig, 'tsconfig.json');
+  // Path aliases (@zavorth/config/*) live in tsconfig.base.json since the
+  // tsconfig split; tsx resolves paths from the file TSX_TSCONFIG_PATH names,
+  // so prefer the base config when it exists.
+  const baseTsconfig = path.resolve(repoRootForTsconfig, 'tsconfig.base.json');
+  const effectiveTsconfig = fs.existsSync(baseTsconfig) ? baseTsconfig : rootTsconfig;
   try {
     execFileSync(
       process.execPath,
@@ -50,7 +56,7 @@ if (process.env.ZAVORTH_VERIFY_TSX_READY !== '1') {
         env: {
           ...process.env,
           ZAVORTH_VERIFY_TSX_READY: '1',
-          TSX_TSCONFIG_PATH: process.env.TSX_TSCONFIG_PATH || rootTsconfig,
+          TSX_TSCONFIG_PATH: process.env.TSX_TSCONFIG_PATH || effectiveTsconfig,
         },
       },
     );
@@ -74,6 +80,7 @@ const approvalsOnly = process.argv.includes('--approvals-only');
 const hostOnly = process.argv.includes('--host-only');
 const studioOnly = process.argv.includes('--studio-only');
 const holdForNvda = process.argv.includes('--hold-for-nvda');
+const templatesOnly = process.argv.includes('--templates-only');
 const useRealProvider = process.argv.includes('--real-provider');
 const realProviderModel = process.env.ZAVORTH_LIVE_REAL_MODEL?.trim() || 'gemini-2.5-flash';
 const realProviderApiKeyEnv = [
@@ -2222,6 +2229,9 @@ async function main() {
     // Ensure Gateway is connected & Quick Entry reflects connected state before opening Quick Entry
     const gatewaySummary = await verifyLiveGatewayConnection(activeMainPage);
 
+    // --templates-only skips Quick Entry/Companion/Island and the RPC stages,
+    // going straight to the TemplatesScreenshot capture below.
+    if (!templatesOnly) {
     // Quick Entry interactive input + target selection + submit flow
     const quickOpenResult = await activeMainPage.evaluate(async () => {
       return await window.zavorthDesktop.ipcInvoke('surface:open', {
@@ -2844,7 +2854,9 @@ async function main() {
     assert.equal(islandBehavior.enabledPersisted, true, 'Enabled Island sound must persist to zavorth.island.settings');
     assert.ok(islandBehavior.enabledCueCount > islandBehavior.disabledCueCount, 'Enabled DockAudioFeedback must synthesize a real navigation cue');
     assert.equal(islandBehavior.toggledSound, true, 'Island sound success must include persistence and effective consumer behavior');
+    }
 
+    if (!templatesOnly) {
     // Run FindBar, Contested PTY/BackendPool, Codex Strict, Conversations/Attachments/Approvals, and Cockpit 2.1-2.5
     console.error('[verify-f3] stage: FindBar');
     const findBarSummary = await verifyLiveFindBar(activeMainPage);
@@ -2858,6 +2870,69 @@ async function main() {
     const conversationsSummary = await verifyLiveConversationsApprovalsUploads(activeMainPage, host);
     console.error('[verify-f3] stage: Cockpit');
     const cockpitSummary = await verifyLiveCockpitRpc(activeMainPage, host);
+    }
+
+    if (templatesOnly || process.env.ZAVORTH_SHOT_TEMPLATES === '1') {
+      console.error('[verify-f3] stage: TemplatesScreenshot');
+      const shotDir = process.env.ZAVORTH_SHOT_DIR?.trim()
+        ? path.resolve(process.env.ZAVORTH_SHOT_DIR.trim())
+        : os.tmpdir();
+      const clickByRoleName = async (parts, label, timeoutMs = 30000) => {
+        for (const pattern of parts) {
+          const loc = activeMainPage.getByRole('button', { name: pattern }).first();
+          const visible = await loc.waitFor({ state: 'visible', timeout: timeoutMs }).then(() => true).catch(() => false);
+          console.error(`[verify-f3] templatesShot ${label} pattern=${pattern} visible=${visible}`);
+          if (visible) {
+            await loc.click().catch(() => {});
+            return true;
+          }
+        }
+        return false;
+      };
+      if (templatesOnly) {
+        // Skip the first-run onboarding wizard back to the workspace shell;
+        // the full harness passes through stages that leave it behind.
+        await clickByRoleName([/voltar ao workspace/i], 'onboarding-back', 15000);
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+      }
+      // A first-run guided tour overlay may appear and block clicks; skip it.
+      await clickByRoleName([/pular|skip tour/i], 'tour-skip', 5000);
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      // The shell may start with the sidebar collapsed; only toggle it when
+      // the navigation entry is not already visible (the toggle flips state).
+      const navFirstTry = await clickByRoleName([/personaliz/i, /marketplace/i], 'nav', 10000);
+      if (!navFirstTry) {
+        await clickByRoleName([/sidebar|barra lateral/i], 'sidebar-toggle', 10000);
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        await clickByRoleName([/personaliz/i, /marketplace/i], 'nav', 30000);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      await clickByRoleName([/^conector/i], 'tab', 30000);
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      const section = activeMainPage.locator('[data-testid="template-catalog-section"]');
+      const visible = await section.waitFor({ state: 'visible', timeout: 45000 }).then(() => true).catch(() => false);
+      if (!visible) {
+        const buttons = await activeMainPage.evaluate(() =>
+          [...document.querySelectorAll('button')].slice(0, 40).map((b) => (b.textContent ?? '').trim().slice(0, 40)).filter(Boolean),
+        ).catch(() => []);
+        console.error(`[verify-f3] templatesShot buttons=${JSON.stringify(buttons)}`);
+        await activeMainPage.screenshot({ path: path.join(shotDir, 'zavorth-templates-frontend.png') }).catch(() => {});
+        assert.fail('Templates section did not become visible');
+      }
+      const cards = await activeMainPage.locator('[data-testid^="template-card-"]').count();
+      const sectionText = await section.innerText().catch(() => '');
+      console.error(`[verify-f3] templatesShot sectionText=${JSON.stringify(sectionText.slice(0, 400))}`);
+      await section.scrollIntoViewIfNeeded().catch(() => {});
+      await section.screenshot({ path: path.join(shotDir, 'zavorth-templates-section.png') }).catch(() => {});
+      await activeMainPage.screenshot({ path: path.join(shotDir, 'zavorth-templates-frontend.png') }).catch(() => {});
+      assert.ok(cards >= 4, `Templates section must list the builtin templates, got ${cards} cards`);
+      console.error(`[verify-f3] templatesScreenshot cards=${cards}`);
+      if (templatesOnly) {
+        console.error('[verify-f3] templatesOnly complete');
+        return;
+      }
+    }
+
     console.error('[verify-f3] stage: RestartRecovery-Setup');
 
     // Enqueue a due pending SQLite outbox submission right before closing Launch 1 cleanly to prove automatic Launch 2 restart recovery!

@@ -5,40 +5,36 @@
    ============================================================================ */
 
 .zv-companion-viewport {
-  /* Liquid glass, legible over any surface: in a transparent BrowserWindow
-     backdrop-filter cannot see other OS windows, so opacity carries the
-     contrast on its own. */
+  /* Clean neutral charcoal dark glass & crisp pure white light glass */
   --cmp-glass-bg: linear-gradient(
-    155deg,
-    rgba(27, 30, 42, 0.88) 0%,
-    rgba(13, 15, 23, 0.92) 52%,
-    rgba(21, 23, 34, 0.90) 100%
+    180deg,
+    rgba(36, 36, 39, 0.96) 0%,
+    rgba(24, 24, 27, 0.97) 100%
   );
-  --cmp-glass-solid: rgba(15, 17, 25, 0.95);
-  --cmp-glass-border: rgba(255, 255, 255, 0.28);
-  --cmp-specular-top: rgba(255, 255, 255, 0.44);
-  --cmp-specular-edge: rgba(255, 255, 255, 0.13);
-  --cmp-specular-bottom: rgba(255, 255, 255, 0.07);
+  --cmp-glass-solid: #18181b;
+  --cmp-glass-border: rgba(255, 255, 255, 0.14);
+  --cmp-specular-top: rgba(255, 255, 255, 0.22);
+  --cmp-specular-edge: rgba(255, 255, 255, 0.06);
+  --cmp-specular-bottom: rgba(255, 255, 255, 0.04);
   --cmp-sheen: radial-gradient(
-    130% 80% at 15% 0%,
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(255, 255, 255, 0.03) 42%,
-    transparent 70%
+    120% 70% at 50% 0%,
+    rgba(255, 255, 255, 0.06) 0%,
+    transparent 68%
   );
   --cmp-shadow:
-    0 26px 54px -12px rgba(0, 0, 0, 0.82),
-    0 10px 24px -6px rgba(0, 0, 0, 0.56),
-    0 0 0 0.5px rgba(0, 0, 0, 0.72);
-  --cmp-fg: #f5f6f8;
-  --cmp-fg-soft: rgba(245, 246, 248, 0.88);
-  --cmp-fg-muted: rgba(245, 246, 248, 0.64);
-  --cmp-bar: rgba(245, 246, 248, 0.92);
-  --cmp-chip-bg: rgba(255, 255, 255, 0.12);
-  --cmp-chip-hover: rgba(255, 255, 255, 0.20);
-  --cmp-chip-border: rgba(255, 255, 255, 0.18);
-  --cmp-divider: rgba(255, 255, 255, 0.14);
-  --cmp-send-bg: #f5f6f8;
-  --cmp-send-fg: #0b0c0f;
+    0 24px 48px -12px rgba(0, 0, 0, 0.68),
+    0 8px 20px -6px rgba(0, 0, 0, 0.44),
+    0 0 0 0.5px rgba(0, 0, 0, 0.55);
+  --cmp-fg: #f4f4f5;
+  --cmp-fg-soft: rgba(244, 244, 245, 0.88);
+  --cmp-fg-muted: rgba(161, 161, 170, 0.86);
+  --cmp-bar: rgba(244, 244, 245, 0.92);
+  --cmp-chip-bg: rgba(255, 255, 255, 0.08);
+  --cmp-chip-hover: rgba(255, 255, 255, 0.14);
+  --cmp-chip-border: rgba(255, 255, 255, 0.12);
+  --cmp-divider: rgba(255, 255, 255, 0.1);
+  --cmp-send-bg: #ffffff;
+  --cmp-send-fg: #111113;
 
   padding: 14px 16px 20px;
   display: inline-flex;
@@ -49,35 +45,33 @@
 
 .zv-companion-viewport.is-light {
   --cmp-glass-bg: linear-gradient(
-    155deg,
-    rgba(255, 255, 255, 0.90) 0%,
-    rgba(243, 246, 255, 0.86) 55%,
-    rgba(255, 255, 255, 0.89) 100%
+    180deg,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(249, 249, 250, 0.97) 100%
   );
-  --cmp-glass-solid: rgba(250, 251, 255, 0.97);
-  --cmp-glass-border: rgba(15, 23, 42, 0.14);
+  --cmp-glass-solid: #ffffff;
+  --cmp-glass-border: rgba(0, 0, 0, 0.09);
   --cmp-specular-top: rgba(255, 255, 255, 1);
-  --cmp-specular-edge: rgba(15, 23, 42, 0.08);
-  --cmp-specular-bottom: rgba(15, 23, 42, 0.08);
+  --cmp-specular-edge: rgba(0, 0, 0, 0.04);
+  --cmp-specular-bottom: rgba(0, 0, 0, 0.05);
   --cmp-sheen: radial-gradient(
-    130% 80% at 15% 0%,
-    rgba(255, 255, 255, 0.85) 0%,
-    rgba(255, 255, 255, 0.18) 45%,
-    transparent 72%
+    120% 70% at 50% 0%,
+    rgba(255, 255, 255, 0.9) 0%,
+    transparent 68%
   );
   --cmp-shadow:
-    0 22px 48px -10px rgba(15, 23, 42, 0.16),
-    0 8px 18px -4px rgba(15, 23, 42, 0.08),
-    0 0 0 0.5px rgba(15, 23, 42, 0.09);
-  --cmp-fg: #141518;
-  --cmp-fg-soft: rgba(20, 21, 24, 0.86);
-  --cmp-fg-muted: rgba(20, 21, 24, 0.62);
-  --cmp-bar: rgba(20, 21, 24, 0.88);
-  --cmp-chip-bg: rgba(15, 23, 42, 0.08);
-  --cmp-chip-hover: rgba(15, 23, 42, 0.11);
-  --cmp-chip-border: rgba(15, 23, 42, 0.1);
-  --cmp-divider: rgba(15, 23, 42, 0.09);
-  --cmp-send-bg: #141518;
+    0 20px 44px -10px rgba(0, 0, 0, 0.12),
+    0 6px 16px -4px rgba(0, 0, 0, 0.06),
+    0 0 0 0.5px rgba(0, 0, 0, 0.07);
+  --cmp-fg: #18181b;
+  --cmp-fg-soft: rgba(24, 24, 27, 0.86);
+  --cmp-fg-muted: rgba(113, 113, 122, 0.88);
+  --cmp-bar: rgba(24, 24, 27, 0.88);
+  --cmp-chip-bg: rgba(0, 0, 0, 0.045);
+  --cmp-chip-hover: rgba(0, 0, 0, 0.08);
+  --cmp-chip-border: rgba(0, 0, 0, 0.08);
+  --cmp-divider: rgba(0, 0, 0, 0.07);
+  --cmp-send-bg: #18181b;
   --cmp-send-fg: #ffffff;
 }
 
@@ -155,18 +149,35 @@
 }
 
 .zv-companion-glass[data-phase="composer"] {
-  width: 360px;
-  min-height: 118px;
-  border-radius: 18px;
+  width: 332px;
+  min-height: 76px;
+  border-radius: 16px;
 }
 
 .zv-companion-glass[data-phase="thinking"] {
-  min-width: 104px;
+  min-width: 108px;
   width: max-content;
   max-width: 220px;
   height: 34px;
   border-radius: 17px;
   cursor: pointer;
+}
+
+.zv-companion-glass[data-phase="thinking"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.1) 50%,
+    transparent 80%
+  );
+  transform: translateX(-100%);
+  animation: zvCompanionActionSweep 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+  z-index: 3;
 }
 
 .zv-companion-glass[data-phase="action"] {
@@ -197,8 +208,126 @@
 }
 
 .zv-companion-glass[data-phase="response"] {
-  width: 380px;
-  border-radius: 18px;
+  width: 368px;
+  border-radius: 16px;
+}
+
+/* Subtle drag grip & floating close button */
+.zv-companion-drag-zone {
+  position: absolute;
+  top: 0;
+  left: 28px;
+  right: 28px;
+  height: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  z-index: 5;
+}
+
+.zv-companion-drag-grip {
+  width: 24px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: var(--cmp-fg-muted);
+  opacity: 0;
+  transition: opacity 0.18s ease, width 0.18s ease;
+}
+
+.zv-companion-glass:hover .zv-companion-drag-grip {
+  opacity: 0.38;
+}
+
+.zv-companion-drag-zone:hover .zv-companion-drag-grip {
+  opacity: 0.72;
+  width: 30px;
+}
+
+.zv-companion-close-float {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--cmp-fg-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.36;
+  z-index: 6;
+  transition: opacity 0.16s ease, background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.zv-companion-glass:hover .zv-companion-close-float,
+.zv-companion-close-float:focus-visible {
+  opacity: 0.85;
+}
+
+.zv-companion-close-float:hover {
+  opacity: 1;
+  background: var(--cmp-chip-hover);
+  color: var(--cmp-fg);
+}
+
+.zv-companion-close-float:active {
+  transform: scale(0.9);
+}
+
+/* Thinking 3-dot organic pulse */
+.zv-companion-thinking-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.zv-companion-thinking-dots > span {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--cmp-fg-soft);
+  animation: zvCompanionDotPulse 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.zv-companion-thinking-dots > span:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.zv-companion-thinking-dots > span:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+@keyframes zvCompanionDotPulse {
+  0%, 80%, 100% {
+    opacity: 0.28;
+    transform: scale(0.75);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+/* Streaming text cursor */
+.zv-companion-stream-cursor {
+  display: inline-block;
+  width: 6px;
+  height: 13px;
+  margin-left: 3px;
+  border-radius: 2px;
+  background: var(--cmp-fg-soft);
+  vertical-align: -2px;
+  animation: zvCompanionCursorBlink 0.9s ease-in-out infinite;
+}
+
+@keyframes zvCompanionCursorBlink {
+  0%, 100% { opacity: 0.88; }
+  50% { opacity: 0.18; }
 }
 
 @keyframes zvCompanionActionSweep {

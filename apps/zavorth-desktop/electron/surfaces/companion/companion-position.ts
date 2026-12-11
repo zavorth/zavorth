@@ -24,8 +24,8 @@ export interface CalculateBoundsOptions {
 }
 
 export const COMPANION_COLLAPSED_DIMENSIONS: ScreenDimension = Object.freeze({
-  width: 420,
-  height: 220,
+  width: 380,
+  height: 132,
 });
 
 export const COMPANION_EXPANDED_DIMENSIONS: ScreenDimension = Object.freeze({

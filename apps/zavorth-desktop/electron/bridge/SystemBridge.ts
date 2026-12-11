@@ -2582,6 +2582,70 @@ export function registerSystemBridge(
     return gatewayFetch<T>(endpointPath, init);
   }
 
+  // Templates go through the main process because the renderer is loaded from
+  // file:// (Origin "null"), which the gateway CORS policy rejects; main-process
+  // fetch carries the connection-profile token and is not subject to CORS.
+  // Returns the parsed JSON body even for business-error statuses (e.g. apply
+  // answering 400 with a result payload); throws only on transport failure.
+  async function templatesFetch<T>(endpointPath: string, init?: RequestInit): Promise<T> {
+    const profile = resolveGatewayConnectionProfile();
+    const base = gatewayHttpBaseUrl(profile);
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (profile.token) {
+      headers['Authorization'] = `Bearer ${profile.token}`;
+    }
+    const res = await fetch(`${base}${endpointPath}`, {
+      ...init,
+      headers: {
+        ...headers,
+        ...(init?.headers as Record<string, string> | undefined),
+      },
+    });
+    const text = await res.text();
+    try {
+      return (text ? JSON.parse(text) : {}) as T;
+    } catch {
+      throw new Error(`Gateway API ${endpointPath} failed (${res.status}): ${text.slice(0, 200)}`);
+    }
+  }
+
+  const handleTemplatesCatalog = async (): Promise<unknown> =>
+    templatesFetch('/api/templates/catalog');
+
+  const handleTemplatesDetail = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload?: { readonly id?: string },
+  ): Promise<unknown> =>
+    templatesFetch(`/api/templates/detail?id=${encodeURIComponent(String(payload?.id ?? ''))}`);
+
+  const handleTemplatesPlan = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload?: { readonly id?: string },
+  ): Promise<unknown> =>
+    templatesFetch('/api/templates/add/plan', {
+      method: 'POST',
+      body: JSON.stringify({ id: String(payload?.id ?? '') }),
+    });
+
+  const handleTemplatesApply = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload?: {
+      readonly id?: string;
+      readonly agentName?: string;
+      readonly planIntegrity?: string;
+      readonly confirmRisk?: boolean;
+    },
+  ): Promise<unknown> =>
+    templatesFetch('/api/templates/add/apply', {
+      method: 'POST',
+      body: JSON.stringify({
+        id: String(payload?.id ?? ''),
+        agentName: payload?.agentName,
+        planIntegrity: payload?.planIntegrity,
+        confirmRisk: payload?.confirmRisk === true,
+      }),
+    });
+
   const handleMarketplaceListPlugins = async (): Promise<readonly MarketplaceItemPayload[]> => {
     try {
       const data = await gatewayFetch<{
@@ -3534,6 +3598,10 @@ export function registerSystemBridge(
     handleMarketplaceListToolPermissions,
   );
   registerHandler(IPC_CHANNELS.MARKETPLACE_SET_TOOL_PERMISSION, handleMarketplaceSetToolPermission);
+  registerHandler(IPC_CHANNELS.TEMPLATES_CATALOG, handleTemplatesCatalog);
+  registerHandler(IPC_CHANNELS.TEMPLATES_DETAIL, handleTemplatesDetail);
+  registerHandler(IPC_CHANNELS.TEMPLATES_PLAN, handleTemplatesPlan);
+  registerHandler(IPC_CHANNELS.TEMPLATES_APPLY, handleTemplatesApply);
   registerHandler(IPC_CHANNELS.PROVIDERS_SYNC, handleProvidersSync);
   registerHandler(IPC_CHANNELS.PROVIDERS_SAVE, handleProvidersSave);
   registerHandler(IPC_CHANNELS.PROVIDERS_DELETE, handleProvidersDelete);

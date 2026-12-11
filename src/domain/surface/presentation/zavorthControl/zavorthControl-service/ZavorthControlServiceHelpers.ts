@@ -690,7 +690,9 @@ export function routeRequest(
       pathname === '/favicon.svg' ||
       pathname === '/icons.svg' ||
       pathname.startsWith('/api/v1') ||
+      pathname.startsWith('/api/value-hub') ||
       pathname.startsWith('/api/auth') ||
+      pathname.startsWith('/api/templates') ||
       pathname.startsWith('/api/surface') ||
       pathname.startsWith('/api/sessions') ||
       pathname.startsWith('/api/memory') ||

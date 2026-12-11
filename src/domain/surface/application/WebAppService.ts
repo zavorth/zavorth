@@ -395,13 +395,18 @@ export class WebAppService {
       return true;
     }
 
-    if (pathname.startsWith('/api/v1') || isControlSessionRoutePath(pathname)) {
+    if (
+      pathname.startsWith('/api/v1') ||
+      pathname.startsWith('/api/value-hub') ||
+      isControlSessionRoutePath(pathname)
+    ) {
       await this.composition.publicApiRouter.route(req, res);
       return true;
     }
 
     const isDesktopCanonicalPrefix =
       pathname.startsWith('/api/web') ||
+      pathname.startsWith('/api/templates') ||
       pathname.startsWith('/api/surface') ||
       pathname.startsWith('/api/sessions') ||
       pathname.startsWith('/api/memory') ||

@@ -18,6 +18,7 @@ export const DEEP_LINK_KINDS = [
   'artifacts',
   'scheduled',
   'bots',
+  'mcp-install',
 ] as const;
 
 export type DeepLinkKind = (typeof DEEP_LINK_KINDS)[number];
@@ -30,6 +31,12 @@ export interface DeepLinkTarget {
 }
 
 const MAX_LINK_LENGTH = 2048;
+/**
+ * MCP install links carry a base64url-encoded config (capped at 32 KiB decoded
+ * by the renderer-side parser), so this one kind gets a larger transport cap.
+ * The smaller cap still applies to every other link shape.
+ */
+const MAX_MCP_LINK_LENGTH = 64 * 1024;
 const SAFE_SEGMENT = /^[a-z0-9][a-z0-9._-]*$/i;
 
 /**
@@ -45,7 +52,13 @@ export function extractDeepLinkFromArgv(
   for (const argument of argv) {
     if (typeof argument !== 'string') continue;
     const candidate = argument.trim();
-    if (!candidate || candidate.length > MAX_LINK_LENGTH) continue;
+    if (!candidate) continue;
+    // MCP install links legitimately exceed the generic cap; the parser applies
+    // its own larger bound to that one shape.
+    const isMcpInstall = schemes.some((scheme) =>
+      candidate.toLowerCase().startsWith(`${scheme.toLowerCase()}://mcp/install`),
+    );
+    if (candidate.length > (isMcpInstall ? MAX_MCP_LINK_LENGTH : MAX_LINK_LENGTH)) continue;
     const lower = candidate.toLowerCase();
     if (schemes.some((scheme) => lower.startsWith(`${scheme.toLowerCase()}://`))) {
       return candidate;
@@ -61,6 +74,7 @@ export function extractDeepLinkFromArgv(
  * - `zavorth://settings/providers?pview=keys`
  * - `zavorth://onboarding`
  * - `zavorth://desktop?settings=mcp` (legacy desktop shape)
+ * - `zavorth://mcp/install?name=…&config=…` (MCP install, larger length cap)
  *
  * Anything else — another scheme, an unknown kind, a nested path, a control
  * character or a traversal segment — is not a link and returns null.
@@ -69,7 +83,7 @@ export function parseDeepLink(raw: string): DeepLinkTarget | null {
   if (typeof raw !== 'string') return null;
 
   const candidate = raw.trim();
-  if (!candidate || candidate.length > MAX_LINK_LENGTH) return null;
+  if (!candidate) return null;
   if (/[\u0000-\u001f\u007f]/.test(candidate)) return null;
   if (/(?:^|\/)\.\.(?:\/|$|\?)/.test(candidate)) return null;
   if (/%2e%2e|%252e%252e/i.test(candidate)) return null;
@@ -89,6 +103,19 @@ export function parseDeepLink(raw: string): DeepLinkTarget | null {
   url.searchParams.forEach((value, key) => {
     params[key] = value;
   });
+
+  if (host === 'mcp') {
+    // `zavorth://mcp/install?name=…&config=…` — the config is validated and
+    // classified by the renderer-side MCP parser; this layer only routes it.
+    if (candidate.length > MAX_MCP_LINK_LENGTH) return null;
+    if (url.pathname !== '/install') return null;
+    const installName = params.name?.trim() ?? '';
+    const installConfig = params.config ?? '';
+    if (!installName || !installConfig) return null;
+    return { kind: 'mcp-install', name: installName, params, raw: candidate };
+  }
+
+  if (candidate.length > MAX_LINK_LENGTH) return null;
 
   if (host === 'desktop') {
     const settingsName = params.settings?.trim().toLowerCase();

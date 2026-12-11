@@ -182,10 +182,11 @@ export class FedNowPaymentClient {
       if (!validation.valid) {
         errors.push(...validation.errors.map(e => ({ field: 'payload', code: 'MISSING_FIELD', message: e })));
       }
-      if (action.payload.amount <= 0) {
+      const amount = Number(action.payload.amount);
+      if (amount <= 0) {
         errors.push({ field: 'payload', code: 'INVALID_AMOUNT', message: 'Amount must be positive' });
       }
-      if (action.payload.amount > 500000) {
+      if (amount > 500000) {
         warnings.push({ field: 'payload', code: 'HIGH_VALUE', message: 'Amount exceeds typical FedNow limit of $500,000' });
       }
     }
@@ -271,7 +272,7 @@ export class FedNowPaymentClient {
   async compensate(action: ConnectorAction, result: ConnectorExecutionResult): Promise<ConnectorExecutionResult> {
     if (action.actionKind === 'pay' && result.data?.transactionId) {
       try {
-        const refund = await this.processRefund({ originalTransactionId: result.data.transactionId, amount: action.payload.amount, reason: 'compensation' });
+        const refund = await this.processRefund({ originalTransactionId: result.data.transactionId, amount: Number(action.payload.amount), reason: 'compensation' });
         return {
           success: true,
           actionId: action.metadata?.id ?? 'unknown',

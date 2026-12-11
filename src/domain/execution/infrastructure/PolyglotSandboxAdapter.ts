@@ -1,5 +1,6 @@
 import * as vm from 'node:vm';
 import { spawn } from 'node:child_process';
+import { logger } from '../../../logger.js';
 
 export interface SandboxExecutionPolicy {
   timeoutMs: number;

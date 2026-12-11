@@ -16,6 +16,7 @@ import { getChannelPairingService } from '../../../../channels/infrastructure/se
 import { defaultChannelGatewayRegistry } from '../../../../channels/infrastructure/gateway/ChannelGatewayRegistry.js';
 import { McpManifestWriterService } from '../../../../ecosystem/mcp/McpManifestWriterService.js';
 import { McpSecurityGuard } from '../../../../ecosystem/mcp/McpSecurityGuard.js';
+import { TemplatesService } from '../../../../templates/TemplatesService.js';
 import { McpToolPolicyFileService } from '../../../../workspace/application/McpToolPolicyFileService.js';
 import { SkillWebScraper } from '../../../../ecosystem/skills/marketplace/SkillWebScraper.js';
 import {
@@ -48,6 +49,7 @@ import {
   normalizeExternalAgentIsolation,
   normalizeExternalAgentNetwork,
 } from '../WebAppRuntimeStateRouteService.js';
+import { logger } from '../../../../../logger.js';
 
 export async function handleRuntimeRoutes(
   service: WebAppRuntimeStateRouteService,
@@ -131,9 +133,7 @@ export async function handleRuntimeRoutes(
               deps.writeJson(res, { ok: false, error: 'Skill is locked. Unlock it before editing.' }, 423);
               return true;
             }
-          } catch {
-            // ignore corrupt lock file
-          }
+          } catch (error) { logger.debug('ignore corrupt lock file', error); }
         }
         const slug = skillId.replace(/^skill:/i, '').replace(/[^a-zA-Z0-9_-]+/g, '-');
         const candidates = [
@@ -449,9 +449,7 @@ export async function handleRuntimeRoutes(
                   readSkillFile(nestedSkill, sub.name, root.group);
                 }
               }
-            } catch {
-              // skip unreadable subfolder
-            }
+            } catch (error) { logger.debug('skip unreadable subfolder', error); }
           }
         }
 
@@ -662,6 +660,51 @@ export async function handleRuntimeRoutes(
         const updated = [...existingPlugins.filter((p) => p.id !== record.id), record];
         fs.writeFileSync(customPluginsPath, JSON.stringify(updated, null, 2), 'utf8');
         deps.writeJson(res, { ok: true, id: record.id }, 200);
+        return true;
+      }
+
+      if (pathname === '/api/templates/catalog' && req.method === 'GET') {
+        const templates = new TemplatesService({ env: process.env });
+        deps.writeJson(res, { ok: true, entries: templates.listCatalog() }, 200);
+        return true;
+      }
+
+      if (pathname === '/api/templates/detail' && req.method === 'GET') {
+        const id = new URL(req.url || '/', 'http://127.0.0.1').searchParams.get('id') ?? '';
+        const templates = new TemplatesService({ env: process.env });
+        const def = templates.getTemplate(id);
+        if (!def) {
+          deps.writeJson(res, { ok: false, error: 'Template not found.' }, 404);
+          return true;
+        }
+        deps.writeJson(res, { ok: true, template: def }, 200);
+        return true;
+      }
+
+      if (pathname === '/api/templates/add/plan' && req.method === 'POST') {
+        const body = asRecord(await deps.readJsonBody(req));
+        const id = typeof body?.id === 'string' ? body.id.trim() : '';
+        const templates = new TemplatesService({ env: process.env });
+        const plan = await templates.buildPlan(id);
+        if (!plan) {
+          deps.writeJson(res, { ok: false, error: 'Template not found.' }, 404);
+          return true;
+        }
+        deps.writeJson(res, { ok: true, plan }, 200);
+        return true;
+      }
+
+      if (pathname === '/api/templates/add/apply' && req.method === 'POST') {
+        const body = asRecord(await deps.readJsonBody(req));
+        const id = typeof body?.id === 'string' ? body.id.trim() : '';
+        const templates = new TemplatesService({ env: process.env });
+        const result = await templates.apply({
+          id,
+          agentName: typeof body?.agentName === 'string' ? body.agentName : undefined,
+          planIntegrity: typeof body?.planIntegrity === 'string' ? body.planIntegrity : undefined,
+          confirmRisk: body?.confirmRisk === true,
+        });
+        deps.writeJson(res, { ok: result.ok, result }, result.ok ? 200 : 400);
         return true;
       }
 

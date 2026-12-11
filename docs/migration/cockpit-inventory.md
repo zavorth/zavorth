@@ -136,3 +136,44 @@ migração; remoção física continua dependendo de sign-off do operador
 Pendências registradas desta parte: auditoria de paridade pacote-a-pacote
 não foi executada por amostragem; se o operador quiser, qualquer pacote
 específico pode ser reclassificado para (B) antes da remoção.
+
+## Análise profunda — além das telas (2026-12-10)
+
+Mapeamento por cluster/diretório entre Cockpit (`apps/zavorth-cockpit/src/`,
+69 diretórios) e Legacy (`apps/zavorth-desktop-legacy/`) contra o runtime e
+o desktop novos. Paridade é avaliada por cluster com evidência de diretório
+sucessor; paridade arquivo-a-arquivo **não** foi auditada.
+
+### Clusters de backend do Cockpit → runtime novo
+
+| Cluster do Cockpit | Destino | Evidência |
+|---|---|---|
+| Agentes & execução (`agents`, `acp`, `system-agent`, `worker`, `process`, `cli`, `commands`, `flows`, `decisions`) | (A) sucessor canônico | `src/domain/execution` (agentes/orquestrador/flows), `src/infrastructure/acp` (servidor/cliente/fila de aprovação ACP), `src/domain/decisions`, CLI em `src/presentation/cli` |
+| Gateway & protocolo (`gateway`, `infra`, `state`, `config`, `secrets`, `security`) | (A) sucessor canônico | `src/domain/gateway` (control socket completo), `src/shared/config`, `src/domain/security` e cofre de credenciais de provedores |
+| Sessões & conversa (`sessions`, `transcripts`, `chat`, `talk`, `auto-reply`, `boards`, `session-cards`) | (A)/(B) | Sessões/transcripts/chat canônicos; `talk` → `src/domain/channels/voice` (bridges duplex/STT); `auto-reply` → `ChannelAutoReplyPolicyService`; `boards` → portado (B); `session-cards` → `ExecutionTrajectoryService.listSessionCards` + exposição em rota web-app |
+| Canais & superfícies (`channels`, `meeting-bot`, `tts`, `voicewake`, `realtime-transcription`) | (A) sucessor canônico | Plugins de canal completos; Meeting em `src/domain/meeting`; TTS/STT em adapters de provedores; `VoiceWakeRuntimeService`; bridges de voz em tempo real |
+| Modelos & provedores (`llm`, `model-catalog`, `model-picker`, `provider-runtime`, `routing`) | (A) sucessor canônico | `src/domain/providers` (catálogo dinâmico, factory, interceptors de negociação, roteamento) |
+| MCP & tools (`mcp`, `tools`, `plugins`, `plugin-sdk`, `plugin-state`) | (A) com lacuna pontual | Plugin OS + MCP sidecar canônicos; **lacuna:** deeplink `zavorth://mcp/install` (ver Lacunas) |
+| Memória (`memory`, `memory-host-sdk`, `snapshot`) | (A) sucessor canônico | `src/domain/memory` completo (learning loop, wiki, snapshots de contexto) |
+| Agendamento (`cron`, `daemon`, `poll`) | (A) sucessor canônico | Scheduler de execução + superfície Schedule |
+| UI/TUI (`tui`, `canvas`, `wizard`, `status`, `pairing`) | (A) sucessor canônico | CLI/TUI em `src/presentation/cli`, Studio canvas, wizard de onboarding, statusbar, pareamento de dispositivos portado |
+| Mídia (`media`, `media-generation`, `media-understanding`, `image-generation`, `music-generation`, `video-generation`) | (A) sucessor por cluster | Serviços de mídia/understanding/generation em `src/domain/media` e adapters de provedores |
+| Web (`web`, `web-fetch`, `web-search`, `node-host`, `proxy-capture`) | (A) sucessor canônico | Tools web-fetch/web-search, `src/domain/nodes` (node-host completo), captura de proxy em observabilidade |
+| Infra & Gov. (`audit`, `logging`, `bootstrap`, `context-engine`, `compat`, `docker-healthcheck`, `entry.*`, `global-state`, `interactive`, `link-understanding`, `projects`, `runtime-artifacts`, `scripts`, `shared`, `storage`, `templates`, `trajectory`, arquivos raiz) | (A)/(C) misto | Observabilidade (audit/logging/trajectory), bootstrap, context-engine de memória, `LinkUnderstandingService`, projetos de workspace; (C) shims específicos do corpo antigo (`compat`, `docker-healthcheck`, `entry.*`); `templates` com paridade parcial — ver Lacunas |
+
+### Superfícies do Legacy desktop → desktop novo
+
+| Superfície legada (`src/app/`) | Destino no desktop novo |
+|---|---|
+| `codex`, `companion`, `island`, `pet-overlay`, `quick-entry`, `starmap`, `wake-indicator` | Transferência fiel em `src/app/` + `electron/surfaces/` (Codex exposto na sidebar em 2026-12-10) |
+| `agents`, `bots`, `capabilities`, `skills`, `artifacts`, `profiles`, `settings`, `cron`, `session-import`, `studio` (via codex) | Zonas de `src/presentation/zones/` correspondentes |
+| `chat`, `messaging`, `gateway`, `session`, `shell`, `right-sidebar`, `workbench`, `ide` (parcial) | `zones/conversations|composer|workspace|ide`, `core/gateway`, `core/session`, `presentation/shell` |
+| `bot-screen`, `hud`, `pet-generate`, `learning`, `webhooks`, `overlays`, `command-palette` | `zones/workspace/BotScreenPane`, `presentation/surfaces/DesktopHudSurface`, criador de pet (onboarding/PetDex), plano de memória, webhooks de schedule/canais, `FloatingSurfacesHost`, `CommandPaletteModal` |
+| `command-center`, `context-menu`, `contrib`, `hooks` | Parcial: palette e layout/handoff do shell existem; centro de comando dedicado e `contrib` sem mapeamento 1:1 localizado — ver Lacunas |
+| `electron/backend-*`, `electron/companion/*`, `electron/wire-protocol`, fixtures | Gerência de backend reescrita (perfis/pool de backends + bridge de gateway); companion nativo portado; fixtures são harness de teste do legado |
+
+### Lacunas reais identificadas (não portadas)
+
+1. **Deeplink `zavorth://mcp/install`** (`legacy/src/app/contrib/mcp-install-deeplink-dialog.tsx`): fluxo de instalação de servidor MCP via link externo com dialog de confirmação mostrando a configuração completa antes de escrever. Nenhum sucessor localizado no desktop novo nem no root (busca por `mcp/install` = 0). Portar exige handler de protocolo no Electron + dialog de confirmação + store, mantendo o gate de segurança.
+2. **Templates de zavorths** (telas `templates` do Cockpit, classificadas (C) na Parte 1): nenhuma superfície de templates localizada na sidebar/zonas do desktop novo; paridade não auditada. Decisão do operador.
+3. **`command-center` legado**: a paleta de comandos existe, mas uma superfície dedicada de centro de comando não foi localizada como equivalente 1:1.
