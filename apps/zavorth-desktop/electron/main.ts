@@ -4,7 +4,7 @@ import { fileURLToPath } from 'url';
 import { readWindowBounds, writeWindowBounds } from './window-bounds.js';
 import { getWindowCloseGuardState, registerSystemBridge } from './bridge/SystemBridge.js';
 import { handleExternalWindowOpen } from './bridge/SystemFileBridge.js';
-import { IPC_CHANNELS } from './bridge/IpcContracts.js';
+import { IPC_CHANNELS, SURFACE_IPC_CHANNELS } from './bridge/IpcContracts.js';
 import { APP_LIFECYCLE_IPC_CHANNELS } from './bridge/AppLifecycleIpc.js';
 import { installAppLifecycle } from './app-lifecycle.js';
 import { installTray, type TrayHandle } from './tray.js';
@@ -197,6 +197,13 @@ async function createMainWindow(): Promise<BrowserWindow> {
     isMac: process.platform === 'darwin',
     preloadPath,
     distHtmlPath,
+    // Same lifecycle channel SurfaceWindowManager uses, so FloatingSurfacesHost
+    // marks 'island' native-owned and suppresses the embedded pill.
+    onLifecycleEvent: (evt) => {
+      if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
+        window.webContents.send(SURFACE_IPC_CHANNELS.LIFECYCLE, evt);
+      }
+    },
   });
   cleanupIslandIpc = registerIslandIpc({
     getMainWindow: () => mainWindow,

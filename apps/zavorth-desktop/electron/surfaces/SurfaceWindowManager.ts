@@ -13,6 +13,7 @@ import {
   type SurfaceActionResult,
 } from '../bridge/IpcContracts.js';
 import { quickEntryWindowBounds } from './quick-entry.js';
+import { getCenteredIslandOverlayBounds, type IslandWindowBounds } from './island-geometry.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -99,11 +100,38 @@ export class SurfaceWindowManager {
     }
 
     try {
+      const width = Math.max(44, Math.round(spec.width));
+      const height = Math.max(32, Math.round(spec.height));
+      // Island only: callers (e.g. zavorth-ui factory) omit x/y; without a default
+      // Electron places the window at the OS-default position. Center on the
+      // primary display (origin-aware) instead. Other surfaces keep OS default.
+      let islandCenteredBounds: IslandWindowBounds | null = null;
+      if (surfaceType === 'island' && (typeof spec.x !== 'number' || typeof spec.y !== 'number')) {
+        try {
+          if (typeof screen.getPrimaryDisplay === 'function') {
+            islandCenteredBounds = getCenteredIslandOverlayBounds(
+              screen.getPrimaryDisplay().bounds,
+              width,
+              height,
+            );
+          }
+        } catch {
+          islandCenteredBounds = null;
+        }
+      }
       const win = this.#deps.createWindow({
-        width: Math.max(44, Math.round(spec.width)),
-        height: Math.max(32, Math.round(spec.height)),
-        ...(typeof spec.x === 'number' ? { x: Math.round(spec.x) } : {}),
-        ...(typeof spec.y === 'number' ? { y: Math.round(spec.y) } : {}),
+        width,
+        height,
+        ...(typeof spec.x === 'number'
+          ? { x: Math.round(spec.x) }
+          : islandCenteredBounds
+            ? { x: islandCenteredBounds.x }
+            : {}),
+        ...(typeof spec.y === 'number'
+          ? { y: Math.round(spec.y) }
+          : islandCenteredBounds
+            ? { y: islandCenteredBounds.y }
+            : {}),
         frame: false,
         transparent: spec.transparent ?? true,
         ...(spec.transparent ?? true ? { backgroundColor: '#00000000' } : {}),

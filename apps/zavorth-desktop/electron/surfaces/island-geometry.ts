@@ -14,6 +14,10 @@ export interface IslandRect {
 export interface ScreenSize {
   width: number;
   height: number;
+  /** Display origin (Electron `Display.bounds.x`); defaults to 0 for back-compat with size-only callers. */
+  x?: number;
+  /** Display origin (Electron `Display.bounds.y`); defaults to 0 for back-compat with size-only callers. */
+  y?: number;
 }
 
 export interface IslandWindowBounds {
@@ -43,8 +47,10 @@ export function getCenteredIslandOverlayBounds(
   overlayWidth: number = ISLAND_OVERLAY_METRICS.WIDTH,
   overlayHeight: number = ISLAND_OVERLAY_METRICS.HEIGHT,
 ): IslandWindowBounds {
-  const x = Math.round((screenSize.width - overlayWidth) / 2);
-  const y = ISLAND_OVERLAY_METRICS.TOP_OFFSET;
+  const originX = screenSize.x ?? 0;
+  const originY = screenSize.y ?? 0;
+  const x = originX + Math.round((screenSize.width - overlayWidth) / 2);
+  const y = originY + ISLAND_OVERLAY_METRICS.TOP_OFFSET;
   return { x, y, width: overlayWidth, height: overlayHeight };
 }
 
@@ -55,11 +61,13 @@ export function getEdgeIslandOverlayBounds(
   overlayWidth: number = ISLAND_OVERLAY_METRICS.WIDTH,
   overlayHeight: number = ISLAND_OVERLAY_METRICS.HEIGHT,
 ): IslandWindowBounds {
+  const originX = screenSize.x ?? 0;
+  const originY = screenSize.y ?? 0;
   switch (edge) {
     case 'bottom':
       return {
-        x: Math.round((screenSize.width - overlayWidth) / 2),
-        y: Math.max(0, screenSize.height - overlayHeight),
+        x: originX + Math.round((screenSize.width - overlayWidth) / 2),
+        y: originY + Math.max(0, screenSize.height - overlayHeight),
         width: overlayWidth,
         height: overlayHeight,
       };
@@ -67,8 +75,8 @@ export function getEdgeIslandOverlayBounds(
       const sideW = Math.min(overlayWidth, 360);
       const sideH = Math.min(screenSize.height, 420);
       return {
-        x: 0,
-        y: Math.round((screenSize.height - sideH) / 2),
+        x: originX,
+        y: originY + Math.round((screenSize.height - sideH) / 2),
         width: sideW,
         height: sideH,
       };
@@ -77,8 +85,8 @@ export function getEdgeIslandOverlayBounds(
       const sideW = Math.min(overlayWidth, 360);
       const sideH = Math.min(screenSize.height, 420);
       return {
-        x: Math.max(0, screenSize.width - sideW),
-        y: Math.round((screenSize.height - sideH) / 2),
+        x: originX + Math.max(0, screenSize.width - sideW),
+        y: originY + Math.round((screenSize.height - sideH) / 2),
         width: sideW,
         height: sideH,
       };
@@ -102,7 +110,8 @@ export function computeEdgeProximityScale(
 export function getIdleCollapsedIslandRect(
   overlayWidth: number = ISLAND_OVERLAY_METRICS.WIDTH,
 ): IslandRect {
-  const pillW = 184;
+  // 288 aligns with DockGeometry COMPACT_STAGE_WIDTH — the actual compact shell width (not the 184 collapsed slot).
+  const pillW = 288;
   return {
     x: Math.round((overlayWidth - pillW) / 2),
     y: 0,

@@ -20,6 +20,8 @@ export interface IslandControllerOptions {
   readonly distHtmlPath: string;
   readonly onDictateRequested?: () => void;
   readonly onDidFocusMain?: () => void;
+  /** Forwarded by main.ts over SURFACE_IPC_CHANNELS.LIFECYCLE (same channel SurfaceWindowManager uses). */
+  readonly onLifecycleEvent?: (event: { id: string; phase: string }) => void;
 }
 
 export function createIslandWindowController(options: IslandControllerOptions) {
@@ -33,6 +35,7 @@ export function createIslandWindowController(options: IslandControllerOptions) {
     height: ISLAND_OVERLAY_METRICS.HEIGHT,
   };
   let pointerInterval: NodeJS.Timeout | null = null;
+  let displayListenersRegistered = false;
   let isCurrentlyHovering = false;
   let hotkeyOverrides: IslandHotkeyOverrides = {};
   const registeredByAction: Partial<Record<IslandHotkeyAction, string[]>> = {};
@@ -140,9 +143,40 @@ export function createIslandWindowController(options: IslandControllerOptions) {
     syncAlwaysOnTop();
   };
 
+  const onDisplayChanged = () => {
+    try {
+      ensureVisibleOnDisplay(screen.getPrimaryDisplay());
+    } catch {}
+  };
+
+  const ensureDisplayListeners = () => {
+    if (displayListenersRegistered) return;
+    displayListenersRegistered = true;
+    try {
+      screen.on('display-added', onDisplayChanged);
+      screen.on('display-metrics-changed', onDisplayChanged);
+      screen.on('display-removed', onDisplayChanged);
+    } catch {}
+  };
+
+  const removeDisplayListeners = () => {
+    if (!displayListenersRegistered) return;
+    displayListenersRegistered = false;
+    try {
+      const removable = screen as unknown as {
+        removeListener?: (event: string, listener: () => void) => void;
+      };
+      removable.removeListener?.('display-added', onDisplayChanged);
+      removable.removeListener?.('display-metrics-changed', onDisplayChanged);
+      removable.removeListener?.('display-removed', onDisplayChanged);
+    } catch {}
+  };
+
   const open = () => {
+    ensureDisplayListeners();
     if (islandWindow && !islandWindow.isDestroyed()) {
       islandWindow.showInactive();
+      options.onLifecycleEvent?.({ id: 'surface-island', phase: 'shown' });
       return;
     }
 
@@ -184,6 +218,7 @@ export function createIslandWindowController(options: IslandControllerOptions) {
       revealed = true;
       islandWindow.showInactive();
       syncAlwaysOnTop();
+      options.onLifecycleEvent?.({ id: 'surface-island', phase: 'shown' });
     };
 
     islandWindow.once('ready-to-show', reveal);
@@ -196,6 +231,7 @@ export function createIslandWindowController(options: IslandControllerOptions) {
         clearInterval(pointerInterval);
         pointerInterval = null;
       }
+      options.onLifecycleEvent?.({ id: 'surface-island', phase: 'closed' });
     });
 
     if (options.isDev && options.devServerUrl) {
@@ -208,6 +244,7 @@ export function createIslandWindowController(options: IslandControllerOptions) {
   };
 
   const destroy = () => {
+    removeDisplayListeners();
     if (pointerInterval) {
       clearInterval(pointerInterval);
       pointerInterval = null;

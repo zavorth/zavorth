@@ -38,7 +38,13 @@ describe('Native Dynamic Island faithful transfer', () => {
     expect(bounds.x).toBe(600);
     expect(bounds.y).toBe(0);
 
+    // Display origin (secondary display) must offset the centered position.
+    const offsetBounds = getCenteredIslandOverlayBounds({ x: 100, y: 50, width: 1920, height: 1080 });
+    expect(offsetBounds.x).toBe(700);
+    expect(offsetBounds.y).toBe(50);
+
     const collapsed = getIdleCollapsedIslandRect();
+    expect(collapsed.w).toBe(288);
     const expanded = getExpandedDefaultIslandRect();
     expect(expanded.w).toBeGreaterThan(collapsed.w);
 
