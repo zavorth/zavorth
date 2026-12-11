@@ -247,6 +247,14 @@ export function getEnv(): ZavorthEnv {
   return _env;
 }
 
+/**
+ * True when running inside a Jest worker. Lives here because the env
+ * boundary ratchet only permits process.env reads in the config layer.
+ */
+export function isJestWorker(): boolean {
+  return typeof process !== 'undefined' && process.env.JEST_WORKER_ID !== undefined;
+}
+
 // Re-export sub-schemas for targeted validation
 export {
   providerSchema,

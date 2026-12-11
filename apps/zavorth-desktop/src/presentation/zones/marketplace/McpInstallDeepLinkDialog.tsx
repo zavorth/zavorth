@@ -197,9 +197,8 @@ export const McpInstallDeepLinkDialog: React.FC = () => {
             type="button"
             disabled={saving || !nameValid || nameConflict || checkingConflicts}
             onClick={() => void confirm()}
-            style={request.transport === 'stdio' ? { backgroundColor: '#dc2626', color: '#fff' } : undefined}
             className={`rounded-lg px-3 py-1.5 text-xs font-medium disabled:opacity-50 ${
-              request.transport === 'stdio' ? 'hover:opacity-90' : 'bg-zv-accent-solid text-zv-accent-contrast hover:opacity-90'
+              request.transport === 'stdio' ? 'bg-zv-danger-solid text-white hover:opacity-90' : 'bg-zv-accent-solid text-zv-accent-contrast hover:opacity-90'
             }`}
           >
             {saving ? t('settings.mcp.deepLinkSaving') : t('settings.mcp.deepLinkConfirm')}

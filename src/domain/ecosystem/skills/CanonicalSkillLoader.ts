@@ -2,7 +2,7 @@ import { logger } from '../../../logger.js';
 import fs from 'fs';
 import path from 'path';
 import yaml from 'js-yaml';
-import { config } from '../../../shared/config/index.js';
+import { config, isJestWorker } from '../../../shared/config/index.js';
 import {
   SkillBundleService,
 } from './SkillBundleService.js';
@@ -165,7 +165,7 @@ export class CanonicalSkillLoader {
     const quiet = options.quiet === true;
     const searchSources = this.getSearchSources();
     const cacheKey = !this.hasCustomRuntime ? this.buildDefaultCacheKey(searchSources, includeSupportFiles) : null;
-    const cacheTtlMs = process.env.JEST_WORKER_ID ? 30_000 : 5_000;
+    const cacheTtlMs = isJestWorker() ? 30_000 : 5_000;
 
     if (cacheKey) {
       const cached = CanonicalSkillLoader.loadCache.get(cacheKey);

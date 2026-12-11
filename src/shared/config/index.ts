@@ -23,7 +23,7 @@ export {
 } from './zavorthYaml';
 export type { ProviderSettings, ZavorthYamlConfig } from './zavorthYaml';
 
-export { getEnv, parseEnv } from './env.js';
+export { getEnv, isJestWorker, parseEnv } from './env.js';
 export type { ZavorthEnv } from './env.js';
 
 export { loadYamlFile, loadYamlFileSync } from './yamlLoader.js';

@@ -94,26 +94,20 @@ function humanizeIdentifier(rawId: string): string {
   return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
 
-function formatCronHuman(cron: string): string {
+function formatCronHuman(cron: string, locale: string): string {
   const parts = cron.trim().split(/\s+/);
   if (parts.length !== 5) return cron;
   const [min, hour, dom, mon, dow] = parts;
   if (dom !== '*' || mon !== '*') return cron;
   const hh = hour.padStart(2, '0');
   const mm = min.padStart(2, '0');
-  if (dow === '*') return `${hh}:${mm} (diário)`;
-  if (dow === '1-5') return `${hh}:${mm} (seg–sex)`;
-  const weekdayMap: Readonly<Record<string, string>> = {
-    '0': 'domingos',
-    '1': 'segundas',
-    '2': 'terças',
-    '3': 'quartas',
-    '4': 'quintas',
-    '5': 'sextas',
-    '6': 'sábados',
-  };
-  const day = weekdayMap[dow];
-  return day ? `${day}, ${hh}:${mm}` : cron;
+  if (dow === '*') return `${hh}:${mm}`;
+  const weekdayName = (dayIndex: number): string =>
+    new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(new Date(2024, 0, 7 + dayIndex));
+  if (dow === '1-5') return `${weekdayName(1)}–${weekdayName(5)}, ${hh}:${mm}`;
+  const dayIndex = Number(dow);
+  if (!Number.isInteger(dayIndex) || dayIndex < 0 || dayIndex > 6) return cron;
+  return `${weekdayName(dayIndex)}, ${hh}:${mm}`;
 }
 
 // Prefer main-process IPC bridge in Electron (no CORS), fall back to HTTP in browser contexts.
@@ -525,7 +519,7 @@ export const TemplateCatalogSection: React.FC = () => {
                                   className="flex items-center justify-between gap-2 text-[11.5px] text-zv-muted"
                                 >
                                   <span className="text-zv-secondary">{auto.name}</span>
-                                  <span className="text-[11px]">{formatCronHuman(auto.cron)}</span>
+                                  <span className="text-[11px]">{formatCronHuman(auto.cron, t.locale)}</span>
                                 </div>
                               ))
                             : selected.contents.automations.map((name) => (
