@@ -3,7 +3,10 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider, RootErrorBoundary } from '@zavorth/ui';
-import { inferErrorSurface } from '../src/core/failure/errorSurfaceInference';
+import {
+  inferErrorSurface,
+  userFacingErrorMessage,
+} from '../src/core/failure/errorSurfaceInference';
 import { TurnFailureCard } from '../src/presentation/zones/workspace/TurnFailureCard';
 import { SidebarConnectionStatus } from '../src/presentation/zones/sidebar/SidebarConnectionStatus';
 import { RewindPickerModal } from '../src/presentation/zones/workspace/RewindPickerModal';
@@ -69,6 +72,39 @@ describe('Phase 6: Resilience, Recovery Cards, Sensory Audio/Haptics & Microinte
       model: 'gpt-4.1',
     });
     expect(ctxSurface.code).toBe('context_overflow');
+
+    // Gemini/HTTP provider failures must classify to a known (non-unknown)
+    // code so raw technical text is suppressed behind the failure card.
+    const badRequestSurface = inferErrorSurface({
+      errorText: '400 INVALID_ARGUMENT: request payload malformed',
+    });
+    expect(badRequestSurface.code).toBe('format_error');
+    expect(badRequestSurface.retryable).toBe(false);
+
+    const permissionSurface = inferErrorSurface({
+      errorText: '403 PERMISSION_DENIED: caller does not have permission',
+    });
+    expect(permissionSurface.code).toBe('provider_policy_blocked');
+    expect(permissionSurface.retryable).toBe(false);
+
+    const quotaSurface = inferErrorSurface({
+      errorText: 'RESOURCE_EXHAUSTED: quota exceeded for quota metric',
+    });
+    expect(quotaSurface.code).toBe('rate_limit');
+
+    // Sanitized bubble copy must never leak raw codes/messages.
+    for (const surface of [badRequestSurface, permissionSurface, quotaSurface]) {
+      const copy = userFacingErrorMessage(surface);
+      expect(copy).not.toContain('INVALID_ARGUMENT');
+      expect(copy).not.toContain('PERMISSION_DENIED');
+      expect(copy).not.toContain('RESOURCE_EXHAUSTED');
+      expect(copy).not.toContain('403');
+      expect(copy.length).toBeGreaterThan(0);
+    }
+    const unknownCopy = userFacingErrorMessage(
+      inferErrorSurface({ errorText: 'kaboom trace 0xDEAD' }),
+    );
+    expect(unknownCopy).not.toContain('kaboom');
 
     const onCompress = vi.fn();
     const container = mountPt(
