@@ -1,0 +1,88 @@
+import { atom } from 'nanostores';
+
+import type { ContextMenuDomTarget } from './target';
+
+/** Spell-check facts for the open editable menu. They arrive AFTER the menu
+ *  opens: Chromium reports them on the main-process `context-menu` event,
+ *  which fires after the DOM gesture that opened the menu. */
+export interface SpellcheckContext {
+  misspelledWord: string;
+  suggestions: string[];
+}
+
+/** What the guest page reported for the click, straight off the webview's
+ *  `context-menu` event. Unlike the DOM shape, spell-check facts ride along
+ *  immediately — the guest event IS the Chromium report. */
+export interface GuestMenuParams {
+  /** Chromium's own availability verdict for the edit verbs at the click
+   *  point. This is what grays out cut/copy/paste/select-all — the same
+   *  source the native menu used. */
+  editFlags: {
+    canCopy: boolean;
+    canCut: boolean;
+    canPaste: boolean;
+    canSelectAll: boolean;
+  };
+  dictionarySuggestions: string[];
+  hasImageContents: boolean;
+  isEditable: boolean;
+  linkURL: string;
+  misspelledWord: string;
+  selectionText: string;
+  srcURL: string;
+}
+
+/** Verbs the preview pane binds over its webview element (and the guest IPC
+ *  for the two things the tag cannot do: image bytes and the dictionary). */
+export interface GuestMenuHandle {
+  addToDictionary: (word: string) => void;
+  copyImage: () => void;
+  editCommand: (command: 'copy' | 'cut' | 'paste' | 'selectAll') => void;
+  inspectElement: () => void;
+  replaceMisspelling: (word: string) => void;
+}
+
+export type OpenContextMenu =
+  | {
+      kind: 'dom';
+      x: number;
+      y: number;
+      target: ContextMenuDomTarget;
+      spellcheck: SpellcheckContext | null;
+    }
+  | {
+      kind: 'guest';
+      x: number;
+      y: number;
+      params: GuestMenuParams;
+      guest: GuestMenuHandle;
+    };
+
+/** The one open context menu, or null. A single atom because two context
+ *  menus can never be open at once. */
+export const $contextMenu = atom<OpenContextMenu | null>(null);
+
+export function openDomContextMenu(x: number, y: number, target: ContextMenuDomTarget): void {
+  $contextMenu.set({ kind: 'dom', x, y, target, spellcheck: null });
+}
+
+export function openGuestContextMenu(x: number, y: number, params: GuestMenuParams, guest: GuestMenuHandle): void {
+  $contextMenu.set({ kind: 'guest', x, y, params, guest });
+}
+
+export function closeContextMenu(): void {
+  $contextMenu.set(null);
+}
+
+/** Attach late-arriving spell-check facts to the open editable menu. Ignored
+ *  when the menu already closed or the click was not in an editable — the
+ *  forward always belongs to the gesture that opened the current menu. */
+export function augmentSpellcheck(payload: SpellcheckContext): void {
+  const open = $contextMenu.get();
+
+  if (!open || open.kind !== 'dom' || !open.target.editable || !payload.misspelledWord) {
+    return;
+  }
+
+  $contextMenu.set({ ...open, spellcheck: payload });
+}
