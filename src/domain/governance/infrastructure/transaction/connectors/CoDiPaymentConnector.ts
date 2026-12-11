@@ -270,11 +270,11 @@ export class CoDiPaymentConnector {
     };
   }
 
-  public getStoredIntent(intentId: string): any {
+  public getStoredIntent(intentId: string): StoredCoDiIntent | undefined {
     return this.intents.get(intentId);
   }
 
-  public async preview(intentId: string): Promise<any> {
+  public async preview(intentId: string): Promise<PaymentPreviewResult> {
     const intent = this.intents.get(intentId);
     if (!intent) {
       return {
@@ -307,7 +307,7 @@ export class CoDiPaymentConnector {
     };
   }
 
-  public async execute(input: any): Promise<any> {
+  public async execute(input: PaymentExecutionInput): Promise<PaymentExecutionResult> {
     const intent = this.intents.get(input.intentId);
     if (!intent) {
       return {
@@ -427,7 +427,7 @@ export class CoDiPaymentConnector {
     };
   }
 
-  public async reconcile(executionId: string, refundAuditTest = false): Promise<any> {
+  public async reconcile(executionId: string, refundAuditTest = false): Promise<PaymentReconciliationResult> {
     const execution = this.executions.get(executionId);
     if (!execution) {
       return {
@@ -544,7 +544,7 @@ export class CoDiPaymentConnector {
     };
   }
 
-  public handleWebhook(payload: any): { reconciled: boolean; count: number } {
+  public handleWebhook(payload: { codi?: unknown[] }): { reconciled: boolean; count: number } {
     const count = payload.codi?.length || 0;
     logger.info(`[CoDiConnector] Received Banxico webhook notification for ${count} transaction(s)`);
     return { reconciled: true, count };

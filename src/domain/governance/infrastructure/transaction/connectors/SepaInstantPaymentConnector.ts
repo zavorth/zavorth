@@ -167,11 +167,11 @@ export class SepaInstantPaymentConnector {
     };
   }
 
-  public getStoredIntent(intentId: string): any {
+  public getStoredIntent(intentId: string): StoredSepaIntent | undefined {
     return this.intents.get(intentId);
   }
 
-  public async preview(intentId: string): Promise<any> {
+  public async preview(intentId: string): Promise<PaymentPreviewResult> {
     const intent = this.intents.get(intentId);
     if (!intent) {
       return {
@@ -300,7 +300,7 @@ export class SepaInstantPaymentConnector {
     return this.parsePacs002Status(responseXml);
   }
 
-  public async execute(input: any): Promise<any> {
+  public async execute(input: PaymentExecutionInput): Promise<PaymentExecutionResult> {
     const intent = this.intents.get(input.intentId);
     if (!intent) {
       return {
@@ -431,7 +431,7 @@ export class SepaInstantPaymentConnector {
     };
   }
 
-  public async reconcile(executionId: string, refundAuditTest = false): Promise<any> {
+  public async reconcile(executionId: string, refundAuditTest = false): Promise<PaymentReconciliationResult> {
     const execution = this.executions.get(executionId);
     if (!execution) {
       return {
@@ -549,7 +549,7 @@ export class SepaInstantPaymentConnector {
     };
   }
 
-  public handleWebhook(payload: any): { reconciled: boolean; eventType: string } {
+  public handleWebhook(payload: { eventType?: string }): { reconciled: boolean; eventType: string } {
     logger.info(`[SEPAInstantConnector] Received webhook: ${payload.eventType || 'unknown'}`);
     return { reconciled: true, eventType: payload.eventType || 'unknown' };
   }
