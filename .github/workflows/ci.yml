@@ -536,6 +536,13 @@ jobs:
           npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers --silent \
             || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers
 
+      # dist/ is gitignored, so a fresh checkout has no compiled output.
+      # verify:full includes dist:freshness, which deliberately fails closed
+      # without a build; compile in this job instead of reading the build job's
+      # workspace.
+      - name: Build runtime artifacts
+        run: npm run runtime:build --silent
+
       - name: Run Full Invariants and Ratchets Gate
         run: npm run verify:full
         env:
