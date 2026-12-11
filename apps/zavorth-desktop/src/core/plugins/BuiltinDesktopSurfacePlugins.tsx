@@ -78,6 +78,11 @@ const KanbanBoardView = lazy(() =>
     default: m.KanbanBoardView,
   })),
 );
+const CommandCenterView = lazy(() =>
+  import('@/presentation/zones/command-center/CommandCenterView').then((m) => ({
+    default: m.CommandCenterView,
+  })),
+);
 const SwarmRoomsView = lazy(() =>
   import('@/presentation/zones/rooms/SwarmRoomsView').then((m) => ({
     default: m.SwarmRoomsView,
@@ -229,6 +234,15 @@ const BUILTIN_SURFACE_SPECS: readonly BuiltinSurfaceSpec[] = [
     title: 'Kanban Board',
     order: 60,
     render: (onNavigateBack) => <KanbanBoardView onNavigateBack={onNavigateBack} />,
+  },
+  {
+    surfaceId: 'command-center',
+    pluginId: 'zavorth.surface.command-center',
+    title: tSurface('statusbar.item.commandCenter'),
+    order: 65,
+    render: (onNavigateBack, className) => (
+      <CommandCenterView onClose={onNavigateBack} className={className} />
+    ),
   },
   {
     surfaceId: 'rooms',

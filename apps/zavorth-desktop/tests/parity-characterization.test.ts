@@ -31,17 +31,19 @@ afterEach(() => {
   resetBuiltinDesktopSurfacePluginsForTests();
 });
 
-describe('parity characterization: command-center gap (legacy partial)', () => {
-  it('has no dedicated command-center surface registered', () => {
+describe('parity characterization: command-center surface (legacy partial → ported)', () => {
+  it('registers a dedicated command-center surface', () => {
     registerBuiltinDesktopSurfacePlugins();
 
-    expect(getDesktopSurface('command-center')).toBeNull();
+    const surface = getDesktopSurface('command-center');
+    expect(surface).not.toBeNull();
+    expect(surface?.pluginId).toBe('zavorth.surface.command-center');
     expect(
-      listDesktopSurfaces().some((surface) => surface.id.includes('command-center')),
-    ).toBe(false);
+      listDesktopSurfaces().some((entry) => entry.id === 'command-center'),
+    ).toBe(true);
   });
 
-  it('keeps the command palette as the current successor surface', () => {
+  it('keeps the command palette available as the quick-action surface', () => {
     expect(CommandPaletteModal).toBeDefined();
   });
 });
