@@ -196,6 +196,8 @@ export class GatewayConversationApprovalService {
   readonly #requestActors = new Map<string, ConversationAuthContext>();
   readonly #actionExecutor?: ApprovalActionExecutor;
   readonly #decisions: DecisionService;
+  readonly #ownsDecisionStore: boolean;
+  #decisionStoreClosed = false;
 
   constructor(
     conversations: GatewayConversationService,
@@ -230,7 +232,12 @@ export class GatewayConversationApprovalService {
     }
     if (customDecisions) {
       this.#decisions = customDecisions;
+      this.#ownsDecisionStore = false;
     } else {
+      // Only a store created from dbPath belongs to this service. An injected
+      // store (or DecisionService) stays owned by its caller, whose lifecycle
+      // shutdown must close it; closing it here would break shared hosts.
+      this.#ownsDecisionStore = !customStore && Boolean(customDbPath);
       const store: DecisionStorePort =
         customStore ??
         (customDbPath ? new SqliteDecisionStore(customDbPath) : new InMemoryDecisionStore());
@@ -327,6 +334,21 @@ export class GatewayConversationApprovalService {
 
   get decisions(): DecisionService {
     return this.#decisions;
+  }
+
+  /**
+   * Releases the decision store this service created from `dbPath`.
+   *
+   * Idempotent. Stores injected by the caller (custom store or custom
+   * DecisionService) are deliberately not closed here: their owner controls
+   * the lifecycle and may share them with other services.
+   */
+  public shutdown(): void {
+    if (!this.#ownsDecisionStore || this.#decisionStoreClosed) {
+      return;
+    }
+    this.#decisionStoreClosed = true;
+    this.#decisions.store.close();
   }
 
   #assertApprovalIdAvailable(approvalId: string): void {

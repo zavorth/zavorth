@@ -257,6 +257,10 @@ export class WebAppRouteDepsFactoryService {
     }
     const graph = this.conversationGraph;
     this.conversationGraph = null;
+    // The approval service owns the decisions.sqlite handle it created from
+    // dbPath; release it before the conversation store so no SQLite file in
+    // the graph directory stays locked on Windows.
+    graph.conversationApprovalService.shutdown();
     graph.store.close();
   }
 
