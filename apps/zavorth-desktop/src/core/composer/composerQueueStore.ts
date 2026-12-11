@@ -1,4 +1,5 @@
 import { atom, computed } from 'nanostores';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export const MAX_AUTO_DRAIN_ATTEMPTS = 4;
 
@@ -646,7 +647,7 @@ function loadPersistedQueueState(): ComposerQueueRootState {
     }
     return { queuesByScope: sanitized };
   } catch (err) {
-    console.warn('[composerQueueStore] Failed to load persisted queue:', err);
+    rendererLogger.warn('[composerQueueStore] Failed to load persisted queue:', err);
     return createInitialComposerQueueRootState();
   }
 }
@@ -672,7 +673,7 @@ function persistQueueState(state: ComposerQueueRootState): void {
     }
     window.localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify({ queuesByScope: serializable }));
   } catch (err) {
-    console.warn('[composerQueueStore] Failed to persist queue:', err);
+    rendererLogger.warn('[composerQueueStore] Failed to persist queue:', err);
   }
 }
 

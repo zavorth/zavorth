@@ -41,6 +41,7 @@ import {
 } from '@/core/workspace/terminalScrollbackStore';
 import { TerminalFailureBanner } from './TerminalFailureBanner';
 import { reportTerminalFailure } from '@/core/workspace/terminalFailureStore';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 /**
  * The terminal's ANSI palette.
@@ -194,9 +195,7 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
               appendTerminalScrollback(tabId, payload.chunk);
               term.write(payload.chunk);
             }
-          } catch {
-            // ignore malformed event frames
-          }
+          } catch (error) { rendererLogger.debug('ignore malformed event frames', error); }
         };
 
         es.onerror = () => {
@@ -223,9 +222,7 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
             headers,
             body: JSON.stringify(body),
           });
-        } catch {
-          // surface handled by SSE error state
-        }
+        } catch (error) { rendererLogger.debug('surface handled by SSE error state', error); }
       },
       [],
     );
@@ -307,9 +304,7 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
           termRef.current.options.fontFamily = terminalFontFamily;
           try {
             fitAddonRef.current?.fit();
-          } catch {
-            // ignore fit error when hidden
-          }
+          } catch (error) { rendererLogger.debug('ignore fit error when hidden', error); }
         }
       }, [terminalFontFamily]);
 
@@ -331,9 +326,7 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
       term.open(containerRef.current);
       try {
         fitAddon.fit();
-      } catch {
-        // container may start hidden
-      }
+      } catch (error) { rendererLogger.debug('container may start hidden', error); }
 
       termRef.current = term;
       fitAddonRef.current = fitAddon;
@@ -372,9 +365,7 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
           } else {
             void postRemoteInput({ sessionId: sid, action: 'resize', cols: term.cols, rows: term.rows });
           }
-        } catch {
-          // ignore transient resize error
-        }
+        } catch (error) { rendererLogger.debug('ignore transient resize error', error); }
       });
 
       resizeObserver.observe(containerRef.current);
@@ -413,9 +404,7 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
         if (containerRef.current.clientWidth > 0 && containerRef.current.clientHeight > 0) {
           try {
             fitAddonRef.current.fit();
-          } catch {
-            // ignore
-          }
+          } catch (error) { rendererLogger.debug('ignore', error); }
         }
       }
     }, [isActive, isVisible]);

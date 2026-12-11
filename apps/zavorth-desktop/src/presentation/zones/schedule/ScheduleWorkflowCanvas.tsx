@@ -20,6 +20,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import type { CronJob } from '../../../../electron/bridge/IpcContracts';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export interface ScheduleWorkflowCanvasProps {
   readonly jobs: readonly CronJob[];
@@ -60,9 +61,7 @@ function loadExtraNodesMap(): Record<string, ExtraWorkflowNode[]> {
 function saveExtraNodesMap(map: Record<string, ExtraWorkflowNode[]>): void {
   try {
     localStorage.setItem(WORKFLOW_NODES_STORAGE_KEY, JSON.stringify(map));
-  } catch {
-    // Ignore storage quota errors cleanly
-  }
+  } catch (error) { rendererLogger.debug('Ignore storage quota errors cleanly', error); }
 }
 
 const MIN_ZOOM = 0.6;

@@ -24,6 +24,7 @@ import {
   setCredentialSubView,
   type CredentialSubView,
 } from '@/core/settings/SettingsBus';
+import { rendererLogger } from '../../../../core/logging/rendererLogger.js';
 
 export function classifyVaultKey(key: string): CredentialSubView {
   const normalized = key.trim().toLowerCase();
@@ -142,9 +143,7 @@ export const VaultSettingsPanel: React.FC = () => {
       const next = { ...prev, [botId]: policy };
       try {
         localStorage.setItem(VAULT_AGENT_POLICY_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage errors
-      }
+      } catch (error) { rendererLogger.debug('Ignore storage errors', error); }
       return next;
     });
     void fetchGatewayHttpJson('/api/vault/agent-policies', {
@@ -157,9 +156,7 @@ export const VaultSettingsPanel: React.FC = () => {
     setAllowedHosts(next);
     try {
       localStorage.setItem(VAULT_ALLOWED_HOSTS_KEY, JSON.stringify(next));
-    } catch {
-      // Ignore storage write errors.
-    }
+    } catch (error) { rendererLogger.debug('Ignore storage write errors.', error); }
     void fetchGatewayHttpJson('/api/vault/allowed-hosts', {
       method: 'PUT',
       body: JSON.stringify({ hosts: next }),
@@ -214,7 +211,7 @@ export const VaultSettingsPanel: React.FC = () => {
       if (list.ok) {
         setKeys(list.keys);
       } else {
-        console.error('[VaultSettingsPanel] Failed to list vault keys:', list.error);
+        rendererLogger.error('[VaultSettingsPanel] Failed to list vault keys:', list.error);
         setErrorKey('statusbar.state.unavailable');
       }
     } else {
@@ -233,9 +230,7 @@ export const VaultSettingsPanel: React.FC = () => {
         const merged = { ...prev, ...res.data?.policies };
         try {
           localStorage.setItem(VAULT_AGENT_POLICY_KEY, JSON.stringify(merged));
-        } catch {
-          // Ignore storage errors
-        }
+        } catch (error) { rendererLogger.debug('Ignore storage errors', error); }
         return merged;
       });
     });
@@ -254,7 +249,7 @@ export const VaultSettingsPanel: React.FC = () => {
     }
     const res = await setVaultSecret(secretKey.trim(), secretValue);
     if (!res.ok) {
-      console.error('[VaultSettingsPanel] Failed to save vault secret:', res.error);
+      rendererLogger.error('[VaultSettingsPanel] Failed to save vault secret:', res.error);
       setErrorKey('vault.mutationFailed');
       return;
     }
@@ -268,7 +263,7 @@ export const VaultSettingsPanel: React.FC = () => {
     setErrorKey(null);
     const res = await deleteVaultSecret(key);
     if (!res.ok) {
-      console.error('[VaultSettingsPanel] Failed to delete vault secret:', res.error);
+      rendererLogger.error('[VaultSettingsPanel] Failed to delete vault secret:', res.error);
       setErrorKey('vault.mutationFailed');
       return;
     }

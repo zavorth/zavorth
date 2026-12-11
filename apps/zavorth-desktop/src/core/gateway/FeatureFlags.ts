@@ -1,3 +1,4 @@
+import { rendererLogger } from '../logging/rendererLogger.js';
 // Feature Flags
 // Controls gradual rollout of real gateway functionality.
 
@@ -25,9 +26,7 @@ if (typeof window !== 'undefined') {
     if (stored) {
       flags = { ...DEFAULT_FLAGS, ...JSON.parse(stored) };
     }
-  } catch {
-    // Ignore parse errors
-  }
+  } catch (error) { rendererLogger.debug('Ignore parse errors', error); }
 }
 
 export function isFeatureEnabled(flag: FeatureFlag): boolean {

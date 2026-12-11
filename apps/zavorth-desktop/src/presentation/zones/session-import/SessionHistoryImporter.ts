@@ -1,3 +1,4 @@
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 export type ExternalChatSource = 'chatgpt' | 'claude' | 'codex' | 'unknown';
 
 export interface ImportedTurn {
@@ -96,9 +97,7 @@ function parseCodexJsonl(raw: string): readonly ImportedSessionPreview[] {
       if (role && content) {
         turns.push({ role, content });
       }
-    } catch {
-      // skip malformed JSONL line
-    }
+    } catch (error) { rendererLogger.debug('skip malformed JSONL line', error); }
   }
 
   if (turns.length === 0) return [];
@@ -171,9 +170,7 @@ export function parseExternalChatExport(rawText: string): readonly ImportedSessi
       });
 
       if (sessions.length > 0) return sessions;
-    } catch {
-      // Fallback to JSONL parser below
-    }
+    } catch (error) { rendererLogger.debug('Fallback to JSONL parser below', error); }
   }
 
   return parseCodexJsonl(trimmed);

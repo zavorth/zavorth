@@ -8,6 +8,7 @@ import {
   PERSONAL_ORG_ID,
   selectedConversationStore,
 } from './ConversationStore.js';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 const persistenceQueues = new Map<string, Promise<void>>();
 const ensuredChannels = new Set<string>();
@@ -29,7 +30,7 @@ export function queueWorkspaceMessagePersistence(
   });
   persistenceQueues.set(session.id, operation);
   void operation.catch((error: unknown) => {
-    console.error(`[SessionPersistence] Failed to persist a message for "${session.id}":`, error);
+    rendererLogger.error(`[SessionPersistence] Failed to persist a message for "${session.id}":`, error);
   });
   return operation;
 }

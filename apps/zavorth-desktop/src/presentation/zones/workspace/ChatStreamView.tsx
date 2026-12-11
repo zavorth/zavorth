@@ -140,6 +140,7 @@ import {
   resolveFaviconDataUrl,
   setComposerQuote,
 } from '../../../core/workspace/surfaceNavigationStore';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export interface ChatStreamViewProps {
   readonly sessionId?: string;
@@ -509,9 +510,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         const raw = localStorage.getItem('zavorth:message-reactions');
         if (raw) return JSON.parse(raw) as Record<string, 'up' | 'down'>;
       }
-    } catch {
-      // ignore storage failure
-    }
+    } catch (error) { rendererLogger.debug('ignore storage failure', error); }
     return {};
   });
   const [isTranscriptSearchOpen, setIsTranscriptSearchOpen] = useState(false);
@@ -855,9 +854,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           if (typeof localStorage !== 'undefined') {
             localStorage.setItem('zavorth:message-reactions', JSON.stringify(next));
           }
-        } catch {
-          // ignore storage failure
-        }
+        } catch (error) { rendererLogger.debug('ignore storage failure', error); }
         return next;
       });
     },
@@ -1025,7 +1022,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         toast.success(t('toast.success.sessionDuplicated'));
       } catch (error) {
         const errorMsg = error instanceof Error ? error.message : 'Failed to fork session';
-        console.error('[ChatStreamView] Failed to fork session:', error);
+        rendererLogger.error('[ChatStreamView] Failed to fork session:', error);
         toast.error(errorMsg);
       }
     },
@@ -1037,9 +1034,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
       if (!targetSessionId) return;
       try {
         await resolveGatewayApproval(approvalId, decision, targetSessionId);
-      } catch {
-        // Fallback to local session bus
-      }
+      } catch (error) { rendererLogger.debug('Fallback to local session bus', error); }
       if (decision === 'approve') {
         triggerHaptic('success');
         approvePendingRequest(targetSessionId, approvalId);
@@ -2374,7 +2369,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                             onAnswer={(id, answers) => {
                               void resolveGatewayApproval(id, 'approve', targetSessionId, { answers }).catch(
                                 (err: unknown) => {
-                                  console.error('[ChatStreamView] Failed to submit approval answers:', err);
+                                  rendererLogger.error('[ChatStreamView] Failed to submit approval answers:', err);
                                 },
                               );
                             }}
@@ -2387,7 +2382,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                                   backend: unifiedChat.isUsingGateway ? 'gateway' : 'local',
                                 }),
                               }).catch((err: unknown) => {
-                                console.error('[ChatStreamView] Failed to send approval feedback:', err);
+                                rendererLogger.error('[ChatStreamView] Failed to send approval feedback:', err);
                               });
                             }}
                           />

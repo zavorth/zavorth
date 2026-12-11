@@ -19,6 +19,7 @@ import {
   type PluginSdkHostAdapters,
   type PluginSdkThemeSnapshot,
 } from '@/core/plugins/PluginSdkRpcBridge';
+import { rendererLogger } from '../../core/logging/rendererLogger.js';
 
 export interface PluginIframeHostProps {
   readonly pluginId: string;
@@ -108,9 +109,7 @@ export const PluginIframeHost: React.FC<PluginIframeHostProps> = ({
       storageSet: (pid: string, key: string, value: unknown) => {
         try {
           localStorage.setItem(`${PLUGIN_STORAGE_PREFIX}${pid}:${key}`, JSON.stringify(value));
-        } catch {
-          // Ignore storage errors.
-        }
+        } catch (error) { rendererLogger.debug('Ignore storage errors.', error); }
       },
     };
 

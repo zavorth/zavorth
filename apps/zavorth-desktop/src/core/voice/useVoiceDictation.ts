@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
 import { audioMimeType, toWavBlob } from '@/app/companion/companion-audio';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export interface UseVoiceDictationOptions {
   readonly onTranscript: (text: string) => void;
@@ -86,7 +87,7 @@ export function useVoiceDictation(options: UseVoiceDictationOptions): VoiceDicta
       try {
         speechRecRef.current.stop();
       } catch (err: unknown) {
-        console.warn('[useVoiceDictation] Failed to stop Web Speech recognition:', err);
+        rendererLogger.warn('[useVoiceDictation] Failed to stop Web Speech recognition:', err);
       }
       speechRecRef.current = null;
     }
@@ -94,7 +95,7 @@ export function useVoiceDictation(options: UseVoiceDictationOptions): VoiceDicta
       try {
         mediaRecorderRef.current.stop();
       } catch (err: unknown) {
-        console.warn('[useVoiceDictation] Failed to stop MediaRecorder:', err);
+        rendererLogger.warn('[useVoiceDictation] Failed to stop MediaRecorder:', err);
         cleanupMedia();
       }
     }
@@ -198,7 +199,7 @@ export function useVoiceDictation(options: UseVoiceDictationOptions): VoiceDicta
               payloadBlob = await toWavBlob(rawBlob);
               payloadMime = 'audio/wav';
             } catch (convErr: unknown) {
-              console.warn('[useVoiceDictation] WAV conversion skipped, sending raw recording:', convErr);
+              rendererLogger.warn('[useVoiceDictation] WAV conversion skipped, sending raw recording:', convErr);
             }
             const audioBase64 = await blobToBase64(payloadBlob);
             const activeClient = getRendererGatewayClient();

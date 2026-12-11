@@ -1,3 +1,4 @@
+import { rendererLogger } from '../logging/rendererLogger.js';
 import {
   IPC_CHANNELS,
   CRON_IPC_CHANNELS,
@@ -595,7 +596,7 @@ class SovereignDesktopBridge implements DesktopBridge {
       if (!res.ok) return null;
       return (await res.json()) as T;
     } catch (error: unknown) {
-      console.warn(`[DesktopBridge] Browser cron fallback failed for ${endpointPath}:`, error);
+      rendererLogger.warn(`[DesktopBridge] Browser cron fallback failed for ${endpointPath}:`, error);
       return null;
     } finally {
       clearTimeout(timer);
@@ -981,9 +982,7 @@ class SovereignDesktopBridge implements DesktopBridge {
         IPC_CHANNELS.SYSTEM_WINDOW_INDICATOR_SET,
         payload,
       );
-    } catch {
-      // Ignore outside Electron window lifecycle
-    }
+    } catch (error) { rendererLogger.debug('Ignore outside Electron window lifecycle', error); }
   }
 }
 

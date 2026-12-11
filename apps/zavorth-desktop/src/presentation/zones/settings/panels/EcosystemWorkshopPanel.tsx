@@ -10,6 +10,7 @@ import {
 import { Badge, useTranslator } from '@zavorth/ui';
 import { activeSessionIdStore } from '@/core/session/SessionBus';
 import { useStore } from '@nanostores/react';
+import { rendererLogger } from '../../../../core/logging/rendererLogger.js';
 
 export interface SandboxedPortalEntry {
   readonly id: string;
@@ -87,9 +88,7 @@ export const EcosystemWorkshopPanel: React.FC = () => {
     setSkills(next);
     try {
       localStorage.setItem(SKILLS_TELEMETRY_KEY, JSON.stringify(next));
-    } catch {
-      // ignore storage errors
-    }
+    } catch (error) { rendererLogger.debug('ignore storage errors', error); }
   };
 
   const handleAddPortal = (event: React.FormEvent): void => {
@@ -110,9 +109,7 @@ export const EcosystemWorkshopPanel: React.FC = () => {
     setPortalUrl('');
     try {
       localStorage.setItem(PORTALS_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // ignore storage errors
-    }
+    } catch (error) { rendererLogger.debug('ignore storage errors', error); }
   };
 
   const handleRemovePortal = (id: string): void => {
@@ -121,9 +118,7 @@ export const EcosystemWorkshopPanel: React.FC = () => {
     if (activePortalId === id) setActivePortalId(null);
     try {
       localStorage.setItem(PORTALS_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // ignore storage errors
-    }
+    } catch (error) { rendererLogger.debug('ignore storage errors', error); }
   };
 
   const handleSendContextHandoff = (): void => {

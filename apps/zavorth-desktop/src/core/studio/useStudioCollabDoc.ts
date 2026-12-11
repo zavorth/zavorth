@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Y from 'yjs';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export interface StudioCollabDocState {
   readonly doc: Y.Doc;
@@ -62,9 +63,7 @@ export function useStudioCollabDoc(
       if (origin !== 'remote-ws' && ws && ws.readyState === WebSocket.OPEN) {
         try {
           ws.send(update);
-        } catch {
-          // Ignore transient socket send failures.
-        }
+        } catch (error) { rendererLogger.debug('Ignore transient socket send failures.', error); }
       }
     };
     doc.on('update', onUpdate);
@@ -75,9 +74,7 @@ export function useStudioCollabDoc(
       if (ws) {
         try {
           ws.close();
-        } catch {
-          // Ignore close failures.
-        }
+        } catch (error) { rendererLogger.debug('Ignore close failures.', error); }
       }
     };
   }, [doc, tenantId, documentId, initialText]);

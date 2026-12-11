@@ -1,6 +1,7 @@
 import { atom } from 'nanostores';
 import { createDefaultTranslator } from '@zavorth/ui';
 import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 const tChannels = createDefaultTranslator();
 
@@ -132,7 +133,7 @@ function writeStoredJson<T>(key: string, value: T): void {
       localStorage.setItem(key, JSON.stringify(value));
     }
   } catch (err) {
-    console.warn(`[ChannelsRuntimeService] Failed to persist ${key}:`, err);
+    rendererLogger.warn(`[ChannelsRuntimeService] Failed to persist ${key}:`, err);
   }
 }
 

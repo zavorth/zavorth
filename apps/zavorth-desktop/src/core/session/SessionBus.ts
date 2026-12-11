@@ -103,6 +103,7 @@ import {
   activeSessionIdStore,
   selectedConversationStore,
 } from '../conversation/ConversationStore.js';
+import { rendererLogger } from '../logging/rendererLogger.js';
 export { activeSessionIdStore };
 export const splitSessionIdStore = atom<string | null>(null);
 
@@ -152,9 +153,7 @@ function writeStorageJson(key: string, value: unknown): void {
   if (typeof window === 'undefined' || !window.localStorage) return;
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Restricted storage environment
-  }
+  } catch (error) { rendererLogger.debug('Restricted storage environment', error); }
 }
 
 function readStoredGroupBy(): SessionGroupByMode {
@@ -171,9 +170,7 @@ function readStoredGroupBy(): SessionGroupByMode {
       ) {
         return parsed;
       }
-    } catch {
-      // Ignore invalid JSON
-    }
+    } catch (error) { rendererLogger.debug('Ignore invalid JSON', error); }
   }
   return 'project';
 }
@@ -186,9 +183,7 @@ function readStoredSortOrder(): SessionSortOrder {
       if (parsed === 'updated' || parsed === 'last-prompt' || parsed === 'custom') {
         return parsed;
       }
-    } catch {
-      // Ignore invalid JSON
-    }
+    } catch (error) { rendererLogger.debug('Ignore invalid JSON', error); }
   }
   return 'updated';
 }
@@ -201,9 +196,7 @@ function readStoredProjectSortOrder(): ProjectSortOrder {
       if (parsed === 'updated' || parsed === 'last-prompt' || parsed === 'custom') {
         return parsed;
       }
-    } catch {
-      // Ignore invalid JSON
-    }
+    } catch (error) { rendererLogger.debug('Ignore invalid JSON', error); }
   }
   return 'updated';
 }
@@ -216,9 +209,7 @@ function readStoredStringArray(key: string): readonly string[] {
     if (Array.isArray(parsed) && parsed.every((item) => typeof item === 'string')) {
       return parsed;
     }
-  } catch {
-    // Ignore invalid JSON
-  }
+  } catch (error) { rendererLogger.debug('Ignore invalid JSON', error); }
   return [];
 }
 
@@ -228,9 +219,7 @@ function readStoredBoolean(key: string, fallback: boolean): boolean {
   try {
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed === 'boolean') return parsed;
-  } catch {
-    // Ignore invalid JSON
-  }
+  } catch (error) { rendererLogger.debug('Ignore invalid JSON', error); }
   return fallback;
 }
 
@@ -249,9 +238,7 @@ function readStoredSidebarFilters(): SidebarFilterState {
         environment: env === 'local' || env === 'remote' ? env : 'all',
       };
     }
-  } catch {
-    // Ignore invalid JSON
-  }
+  } catch (error) { rendererLogger.debug('Ignore invalid JSON', error); }
   return DEFAULT_SIDEBAR_FILTERS;
 }
 
@@ -267,9 +254,7 @@ function readStoredDisplayFlags(): SidebarDisplayFlags {
         showDecorations: typeof record.showDecorations === 'boolean' ? record.showDecorations : true,
       };
     }
-  } catch {
-    // Ignore invalid JSON
-  }
+  } catch (error) { rendererLogger.debug('Ignore invalid JSON', error); }
   return DEFAULT_DISPLAY_FLAGS;
 }
 
@@ -348,7 +333,7 @@ function mapRecordToSession(record: SavedSessionRecord): WorkspaceSession {
       try {
         parsedToolCalls = JSON.parse(m.toolCallsJson) as readonly ToolCallExecution[];
       } catch (error) {
-        console.warn('[SessionBus] Failed to parse saved toolCallsJson:', error);
+        rendererLogger.warn('[SessionBus] Failed to parse saved toolCallsJson:', error);
       }
     }
     return {
@@ -570,7 +555,7 @@ export async function initializeSessionsFromDatabase(): Promise<void> {
       $activeSliceSessionId.set(fallbackId || null);
     }
   } catch (err) {
-    console.warn('[SessionBus] Failed to load gateway sessions:', err);
+    rendererLogger.warn('[SessionBus] Failed to load gateway sessions:', err);
   }
 }
 
@@ -886,7 +871,7 @@ function readStoredBotProfiles(): StoredBotProfileMap {
       ? (parsed as StoredBotProfileMap)
       : {};
   } catch (error: unknown) {
-    console.warn('[SessionBus] Failed to read stored bot profiles:', error);
+    rendererLogger.warn('[SessionBus] Failed to read stored bot profiles:', error);
     return {};
   }
 }
@@ -896,7 +881,7 @@ function writeStoredBotProfiles(profiles: StoredBotProfileMap): void {
     if (typeof localStorage === 'undefined') return;
     localStorage.setItem(BOT_PROFILES_STORAGE_KEY, JSON.stringify(profiles));
   } catch (error: unknown) {
-    console.warn('[SessionBus] Failed to persist bot profiles:', error);
+    rendererLogger.warn('[SessionBus] Failed to persist bot profiles:', error);
   }
 }
 
@@ -968,7 +953,7 @@ export function saveBot(bot: BotSummary): void {
         });
     if (syncPromise) {
       void syncPromise.catch((error: unknown) => {
-        console.warn('[SessionBus] Failed to sync bot with gateway:', error);
+        rendererLogger.warn('[SessionBus] Failed to sync bot with gateway:', error);
       });
     }
     if (typeof gwClient.call === 'function') {
@@ -1002,7 +987,7 @@ export function deleteBot(botId: string): void {
       gwClient.call?.('agents.delete', { agentId: botId });
     if (deletePromise) {
       void deletePromise.catch((error: unknown) => {
-        console.warn('[SessionBus] Failed to delete bot on gateway:', error);
+        rendererLogger.warn('[SessionBus] Failed to delete bot on gateway:', error);
       });
     }
   }
@@ -1349,7 +1334,7 @@ export async function addWorkspaceProject(
   try {
     await desktopBridge.sendIpc(IPC_CHANNELS.WORKSPACE_ADD_PROJECT, { name, path: projectPath });
   } catch (err) {
-    console.error('[SessionBus] Failed to persist project via IPC:', err);
+    rendererLogger.error('[SessionBus] Failed to persist project via IPC:', err);
   }
 
   await createNewSessionInWorkspace(newProject.id, newProject.name, `Work in ${newProject.name}`);
@@ -1371,7 +1356,7 @@ export async function deleteWorkspaceProject(id: string): Promise<void> {
   try {
     await desktopBridge.sendIpc(IPC_CHANNELS.WORKSPACE_DELETE_PROJECT, { id });
   } catch (err) {
-    console.error('[SessionBus] Failed to delete project via IPC:', err);
+    rendererLogger.error('[SessionBus] Failed to delete project via IPC:', err);
   }
 }
 
@@ -1387,7 +1372,7 @@ export async function openWorkspaceInExplorer(folderPath: string): Promise<boole
       path: folderPath,
     });
   } catch (err) {
-    console.error('[SessionBus] Failed to open workspace in explorer:', err);
+    rendererLogger.error('[SessionBus] Failed to open workspace in explorer:', err);
     return false;
   }
 }
@@ -1404,7 +1389,7 @@ export async function promptOpenProjectFolder(title?: string): Promise<Workspace
     const name = result.name || result.path.split(/[\\/]/).filter(Boolean).pop() || 'Workspace';
     return await addWorkspaceProject(name, result.path);
   } catch (err) {
-    console.error('[SessionBus] Failed to open directory dialog:', err);
+    rendererLogger.error('[SessionBus] Failed to open directory dialog:', err);
     return null;
   }
 }
@@ -1752,7 +1737,7 @@ export async function loadProjects(): Promise<void> {
       : undefined;
     activeWorkspaceStore.set(stillPresent ?? projects[0] ?? null);
   } catch (err: unknown) {
-    console.warn('[SessionBus] Failed to load workspace projects:', err);
+    rendererLogger.warn('[SessionBus] Failed to load workspace projects:', err);
   }
 }
 
@@ -1808,7 +1793,7 @@ export async function initRuntimeSync(): Promise<void> {
       await loadApprovalsFromGateway();
     }
   } catch (err) {
-    console.warn('[SessionBus] Failed to load runtime state from backend:', err);
+    rendererLogger.warn('[SessionBus] Failed to load runtime state from backend:', err);
   }
 }
 
@@ -1822,7 +1807,7 @@ export async function updateSelectedModel(model: ActiveModelConfig): Promise<voi
       sessionKey: activeSessionIdStore.get(),
     });
   } catch (err) {
-    console.error('[SessionBus] Failed to sync model with backend:', err);
+    rendererLogger.error('[SessionBus] Failed to sync model with backend:', err);
   }
 }
 
@@ -1840,7 +1825,7 @@ export async function updateEffortLevel(effort: string): Promise<boolean> {
       return false;
     } catch (err) {
       effortLevelStore.set(previous);
-      console.error('[SessionBus] Failed to sync effort with backend:', err);
+      rendererLogger.error('[SessionBus] Failed to sync effort with backend:', err);
       return false;
     }
   }
@@ -1854,7 +1839,7 @@ export async function updateEffortLevel(effort: string): Promise<boolean> {
       }),
     });
   } catch (err) {
-    console.warn('[SessionBus] Effort persisted locally; Gateway sync deferred:', err);
+    rendererLogger.warn('[SessionBus] Effort persisted locally; Gateway sync deferred:', err);
   }
   return true;
 }
@@ -1873,7 +1858,7 @@ export async function updatePermissionMode(mode: string): Promise<boolean> {
       return false;
     } catch (err) {
       permissionModeStore.set(previous);
-      console.error('[SessionBus] Failed to sync permission with backend:', err);
+      rendererLogger.error('[SessionBus] Failed to sync permission with backend:', err);
       return false;
     }
   }
@@ -1886,7 +1871,7 @@ export async function updatePermissionMode(mode: string): Promise<boolean> {
       }),
     });
   } catch (err) {
-    console.warn('[SessionBus] Permission mode persisted locally; Gateway sync deferred:', err);
+    rendererLogger.warn('[SessionBus] Permission mode persisted locally; Gateway sync deferred:', err);
   }
   return true;
 }
@@ -1901,7 +1886,7 @@ export async function updateActiveWorkspace(project: WorkspaceProject): Promise<
       sessionKey: activeSessionIdStore.get(),
     });
   } catch (err) {
-    console.error('[SessionBus] Failed to sync workspace with backend:', err);
+    rendererLogger.error('[SessionBus] Failed to sync workspace with backend:', err);
   }
 }
 
@@ -2247,7 +2232,7 @@ export async function dispatchPromptToSession(
       await sendMessageToGateway(sessionId, gatewayPayloadContent, attachments);
       markUserMessageDeliveryStatus(sessionId, 'sent', dispatchedMessageId);
     } catch (err) {
-      console.error('[SessionBus] Gateway sendSessionMessage failed:', err);
+      rendererLogger.error('[SessionBus] Gateway sendSessionMessage failed:', err);
       markUserMessageDeliveryStatus(sessionId, 'failed', dispatchedMessageId);
       setSessionStreaming(sessionId, false);
       const failureKey = roomSendFailureKey(err);
@@ -2300,7 +2285,7 @@ export async function dispatchPromptToSession(
     try {
       await desktopBridge.sendIpc(IPC_CHANNELS.AGENT_DISPATCH_PROMPT, payload);
     } catch (err) {
-      console.error('[SessionBus] Failed to dispatch prompt via IPC:', err);
+      rendererLogger.error('[SessionBus] Failed to dispatch prompt via IPC:', err);
       handleIncomingStreamChunk({
         sessionId,
         type: 'error',
@@ -2408,7 +2393,7 @@ export function cancelActiveStream(): void {
 
   if (getWorkspaceGatewayPort().isLive()) {
     void getWorkspaceGatewayPort().interruptSession(activeSessionId).catch((err: unknown) => {
-      console.error('[SessionBus] Failed to interrupt gateway session:', err);
+      rendererLogger.error('[SessionBus] Failed to interrupt gateway session:', err);
     });
   }
 
@@ -2469,7 +2454,7 @@ export function approvePendingRequest(sessionId: string, approvalId: string): vo
 
   if (getWorkspaceGatewayPort().isLive()) {
     void resolveGatewayApproval(approvalId, 'approve', sessionId).catch((err: unknown) => {
-      console.error('[SessionBus] Failed to resolve approval:', err);
+      rendererLogger.error('[SessionBus] Failed to resolve approval:', err);
     });
   }
 }
@@ -2488,7 +2473,7 @@ export function rejectPendingRequest(sessionId: string, approvalId: string, reas
 
   if (getWorkspaceGatewayPort().isLive()) {
     void resolveGatewayApproval(approvalId, 'reject', sessionId).catch((err: unknown) => {
-      console.error('[SessionBus] Failed to reject approval:', err);
+      rendererLogger.error('[SessionBus] Failed to reject approval:', err);
     });
   }
 }

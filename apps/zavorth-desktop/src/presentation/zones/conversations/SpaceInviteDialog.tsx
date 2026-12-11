@@ -24,6 +24,7 @@ import type {
   SpaceMember,
 } from '@zavorth/gateway-client-core';
 import { IconColorPickerTrigger } from './IconColorPickerPopover';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export interface SpaceSettingsModalProps {
   readonly space: ConversationSpace;
@@ -778,9 +779,7 @@ export const SpaceInviteDialog: React.FC<SpaceInviteDialogProps> = ({
     const text = formatInviteLink(invite);
     try {
       await navigator.clipboard?.writeText(text);
-    } catch {
-      // Ignore clipboard restrictions in headless contexts.
-    }
+    } catch (error) { rendererLogger.debug('Ignore clipboard restrictions in headless contexts.', error); }
     setCopiedCode(invite.code);
     window.setTimeout(() => setCopiedCode((c) => (c === invite.code ? null : c)), 1800);
   };

@@ -14,6 +14,7 @@ import {
   usesWindowControlsOverlay,
 } from '../../../electron/bridge/WindowChrome.js';
 import { desktopBridge } from './DesktopBridge';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 /**
  * Keeps the native window controls overlay in step with the active theme.
@@ -49,7 +50,7 @@ async function pushOverlay(): Promise<void> {
       payload,
     );
   } catch (error) {
-    console.error('Failed to sync the native window controls overlay', error);
+    rendererLogger.error('Failed to sync the native window controls overlay', error);
   }
 }
 

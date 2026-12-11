@@ -13,6 +13,7 @@ import {
   type ReadFileResult,
   type WorkspaceReadFilePayload,
 } from '../../../../../electron/bridge/IpcContracts.js';
+import { rendererLogger } from '../../../../core/logging/rendererLogger.js';
 
 export interface InstructionsMemoryFile {
   readonly name: string;
@@ -83,7 +84,7 @@ export const InstructionsPanel: React.FC = () => {
         }
       }
     } catch (rpcErr) {
-      console.warn('[InstructionsPanel] Gateway instructions.inspect call failed:', rpcErr);
+      rendererLogger.warn('[InstructionsPanel] Gateway instructions.inspect call failed:', rpcErr);
     }
 
     // 2. Fallback read of workspace root AGENTS.md / MEMORY.md via desktop IPC when in Electron
@@ -107,9 +108,7 @@ export const InstructionsPanel: React.FC = () => {
               content: res.content,
             });
           }
-        } catch {
-          // File does not exist or cannot be read; ignore silently
-        }
+        } catch (error) { rendererLogger.debug('File does not exist or cannot be read; ignore silently', error); }
       }
     }
 

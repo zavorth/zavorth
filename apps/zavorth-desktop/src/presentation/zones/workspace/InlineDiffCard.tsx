@@ -9,6 +9,7 @@ import {
 import { useTranslator } from '@zavorth/ui';
 import type { ToolCallExecution } from '../../../core/session/types';
 import { openInStudio, requestFileRollback } from '../../../core/studio/StudioGateway';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export interface InlineDiffLine {
   readonly type: 'add' | 'del' | 'same';
@@ -191,11 +192,11 @@ const InlineDiffRow: React.FC<{ readonly entry: InlineDiffEntry }> = ({ entry })
         if (res.ok) {
           setReverted(true);
         } else {
-          console.warn('[InlineDiffCard] File rollback returned error:', res.error);
+          rendererLogger.warn('[InlineDiffCard] File rollback returned error:', res.error);
         }
       })
       .catch((error: unknown) => {
-        console.warn('[InlineDiffCard] File rollback failed:', error);
+        rendererLogger.warn('[InlineDiffCard] File rollback failed:', error);
       })
       .finally(() => {
         setReverting(false);

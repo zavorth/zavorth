@@ -52,6 +52,7 @@ import { ConversationAvatar } from './ConversationAvatar';
 import { useConversationText } from './conversationsI18n';
 import { PresenceBadge } from './PresenceBadge';
 import { UnreadCounter } from './UnreadCounter';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export interface FollowedThreadSummary {
   readonly conversationId: ConversationId;
@@ -211,9 +212,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
     setSpaceRailCollapsed(next);
     try {
       localStorage.setItem('zavorth:space-rail-collapsed', next ? '1' : '0');
-    } catch {
-      // Ignore storage restrictions.
-    }
+    } catch (error) { rendererLogger.debug('Ignore storage restrictions.', error); }
   };
   const [inviteDialogState, setInviteDialogState] = useState<
     | { readonly open: false }
@@ -247,9 +246,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
       else next.add(id);
       try {
         localStorage.setItem('zavorth:favorite-channels', JSON.stringify(Array.from(next)));
-      } catch {
-        // Ignore storage quota issues in restricted environments.
-      }
+      } catch (error) { rendererLogger.debug('Ignore storage quota issues in restricted environments.', error); }
       return next;
     });
   };

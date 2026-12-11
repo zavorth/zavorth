@@ -58,6 +58,7 @@ import {
   type DockDropZoneViewHost,
   type DockIngestingViewHost,
 } from './DockDropZoneView';
+import { rendererLogger } from '../../../../core/logging/rendererLogger.js';
 
 export interface DockViewActionDelegates {
   switchView(targetView: DockViewType): void;
@@ -1042,15 +1043,11 @@ export function buildDockSettingsView(
   async function commitHotkey(action: string, accelerator: string | null): Promise<void> {
     try {
       await Promise.resolve(actions.setIslandHotkey(action, accelerator));
-    } catch {
-      // The authoritative refetch below is the verdict either way.
-    }
+    } catch (error) { rendererLogger.debug('The authoritative refetch below is the verdict either way.', error); }
     if (!hotkeyBridge) return;
     try {
       hotkeysState = await hotkeyBridge.getHotkeys();
-    } catch {
-      // Keep the last known truth when the refetch fails.
-    }
+    } catch (error) { rendererLogger.debug('Keep the last known truth when the refetch fails.', error); }
     renderHotkeyRows();
   }
 

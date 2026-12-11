@@ -1,5 +1,6 @@
 import { atom } from 'nanostores';
 import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export type ProfileAvatarShape = 'circle' | 'rounded' | 'pill' | 'hex';
 export type ProfileLayoutStyle = 'centered' | 'compact' | 'editorial';
@@ -144,9 +145,7 @@ export function updateUserProfile(next: UserProfileState): void {
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
-    } catch {
-      // Ignore storage quota errors.
-    }
+    } catch (error) { rendererLogger.debug('Ignore storage quota errors.', error); }
   }
   void fetchGatewayHttpJson<unknown>('/api/profile', {
     method: 'PUT',
@@ -166,12 +165,8 @@ export async function syncUserProfileFromHost(): Promise<void> {
       if (typeof window !== 'undefined') {
         try {
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-        } catch {
-          // Ignore storage quota errors.
-        }
+        } catch (error) { rendererLogger.debug('Ignore storage quota errors.', error); }
       }
     }
-  } catch {
-    // Offline local-first degradation.
-  }
+  } catch (error) { rendererLogger.debug('Offline local-first degradation.', error); }
 }

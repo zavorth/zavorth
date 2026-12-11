@@ -1,4 +1,5 @@
 import { parseErrorSurface, type ErrorSurface } from '@zavorth/core';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export interface InferErrorSurfaceInput {
   readonly errorText?: string | null;
@@ -29,9 +30,7 @@ export function inferErrorSurface(input: InferErrorSurfaceInput): ErrorSurface {
       const candidate = JSON.parse(rawText.slice(jsonStart)) as unknown;
       const nested = parseErrorSurface(candidate);
       if (nested) return nested;
-    } catch {
-      // Not valid JSON; continue protocol signal inference
-    }
+    } catch (error) { rendererLogger.debug('Not valid JSON; continue protocol signal inference', error); }
   }
 
   if (normalized.includes('free_tier_')) {

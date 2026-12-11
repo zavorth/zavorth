@@ -23,6 +23,7 @@ import type {
 } from '@zavorth/gateway-client-core';
 import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
 import { Codecs, persistentAtom } from '@/lib/persisted';
+import { rendererLogger } from '../core/logging/rendererLogger.js';
 
 export type CodexScopeMode = CodexWireScopeMode;
 export type CodexTone = CodexWireTone;
@@ -265,9 +266,7 @@ function mapArtifact(art: CodexArtifactRecord): CodexStudioArtifactItem {
           personality: s.personality,
         }));
       }
-    } catch {
-      // Plain text / non-JSON audio overview content
-    }
+    } catch (error) { rendererLogger.debug('Plain text / non-JSON audio overview content', error); }
   }
 
   return {

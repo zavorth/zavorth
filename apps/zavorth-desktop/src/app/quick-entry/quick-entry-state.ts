@@ -1,6 +1,7 @@
 import { atom } from 'nanostores';
 import type { QuickEntryHostStatus } from '../../../electron/bridge/IpcContracts.js';
 import { getSurfaceDesktopApi } from '../surface-bridge';
+import { rendererLogger } from '../../core/logging/rendererLogger.js';
 
 export interface QuickEntryState {
   enabled: boolean;
@@ -57,9 +58,7 @@ export async function loadQuickEntrySettings(): Promise<void> {
 
   try {
     applyStatus(await getSurfaceDesktopApi()?.quickEntry?.getSettings?.());
-  } catch {
-    // Keep last known store snapshot when IPC read fails.
-  }
+  } catch (error) { rendererLogger.debug('Keep last known store snapshot when IPC read fails.', error); }
 }
 
 export async function saveQuickEntrySettings(patch: {

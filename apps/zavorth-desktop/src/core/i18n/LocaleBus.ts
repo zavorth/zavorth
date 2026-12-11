@@ -14,6 +14,7 @@ import type {
 } from '../../../electron/bridge/IpcContracts.js';
 import { IPC_CHANNELS } from '../../../electron/bridge/IpcContracts.js';
 import { desktopBridge } from '../bridge/DesktopBridge';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 /**
  * The desktop's locale.
@@ -66,7 +67,7 @@ export async function initializeLocale(): Promise<ZavorthLocale> {
   try {
     preference = await desktopBridge.sendIpc<LocalePreferencePayload>(IPC_CHANNELS.LOCALE_GET);
   } catch (error) {
-    console.error('Failed to read the locale preference:', error);
+    rendererLogger.error('Failed to read the locale preference:', error);
   }
 
   localePreferenceStore.set(preference);
@@ -104,7 +105,7 @@ export async function setLocale(locale: ZavorthLocale | null): Promise<ZavorthLo
   try {
     await desktopBridge.sendIpc<void, LocalePreferencePayload>(IPC_CHANNELS.LOCALE_SET, locale);
   } catch (error) {
-    console.error('Failed to persist the locale preference:', error);
+    rendererLogger.error('Failed to persist the locale preference:', error);
     persisted = false;
   }
 
@@ -184,7 +185,7 @@ export async function requestMissingTranslations(): Promise<number> {
     }
     return count;
   } catch (error) {
-    console.error('The runtime could not translate the missing entries:', error);
+    rendererLogger.error('The runtime could not translate the missing entries:', error);
     return 0;
   } finally {
     if (inFlightTranslationKey === flightKey) {

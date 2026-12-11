@@ -1,5 +1,6 @@
 import { desktopBridge } from '../bridge/DesktopBridge';
 import { SECRET_IPC_CHANNELS } from '../../../electron/bridge/IpcContracts.js';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export interface VaultCapability {
   readonly available: boolean;
@@ -22,9 +23,7 @@ export async function getVaultCapability(): Promise<VaultCapability> {
     if (res && typeof res.available === 'boolean') {
       return res;
     }
-  } catch {
-    // Fall through to unavailable
-  }
+  } catch (error) { rendererLogger.debug('Fall through to unavailable', error); }
   return { available: false, backend: 'unavailable' };
 }
 

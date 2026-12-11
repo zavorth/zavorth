@@ -29,6 +29,7 @@ import {
 } from '@/core/workspace/previewOverlayStore';
 import { $activeSliceSessionId } from '@/core/session/sessionSliceStore';
 import { chatSessionIdStore, chatMessagesStore } from '@/core/gateway/GatewayStores';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export type RewindScope = 'conversation' | 'files' | 'both';
 
@@ -122,7 +123,7 @@ export const RewindModal: React.FC<RewindModalProps> = ({
 
       handleClose();
     } catch (error) {
-      console.error('[RewindModal] Rollback failed:', error);
+      rendererLogger.error('[RewindModal] Rollback failed:', error);
     } finally {
       setIsBusy(false);
     }
@@ -162,7 +163,7 @@ export const RewindModal: React.FC<RewindModalProps> = ({
       const packed = await packSessionBundle(input);
       downloadSessionBundleFile(packed);
     } catch (error) {
-      console.error('[RewindModal] Export bundle failed:', error);
+      rendererLogger.error('[RewindModal] Export bundle failed:', error);
     } finally {
       setIsBusy(false);
     }

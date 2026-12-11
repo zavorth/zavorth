@@ -31,6 +31,7 @@ import {
 } from '@/core/session/SessionBus';
 import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
 import type { CronJob } from '../../../../electron/bridge/IpcContracts';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 interface CronSuggestionItem {
   readonly id: string;
@@ -191,7 +192,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       const remote = await listCronJobs();
       setJobs(Array.isArray(remote) ? remote : []);
     } catch (err) {
-      console.error('[ScheduleView] Failed to fetch cron jobs:', err);
+      rendererLogger.error('[ScheduleView] Failed to fetch cron jobs:', err);
       setJobs([]);
       setConnectionError(t('schedule.error.unavailable'));
     } finally {
@@ -294,7 +295,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       const updated = job.enabled ? await pauseCronJob(job.id) : await resumeCronJob(job.id);
       setJobs((prev) => prev.map((j) => (j.id === job.id ? updated : j)));
     } catch (err) {
-      console.error('[ScheduleView] Failed to toggle cron job:', err);
+      rendererLogger.error('[ScheduleView] Failed to toggle cron job:', err);
       showToast(t('schedule.error.toggleFailed'));
     } finally {
       markBusy(job.id, false);
@@ -308,7 +309,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       setJobs((prev) => prev.map((j) => (j.id === job.id ? updated : j)));
       showToast(t('schedule.toast.triggered'));
     } catch (err) {
-      console.error('[ScheduleView] Failed to trigger cron job:', err);
+      rendererLogger.error('[ScheduleView] Failed to trigger cron job:', err);
       showToast(t('schedule.error.triggerFailed'));
     } finally {
       markBusy(job.id, false);
@@ -327,7 +328,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       setJobs((prev) => prev.filter((j) => j.id !== job.id));
       showToast(t('schedule.toast.deleted'));
     } catch (err) {
-      console.error('[ScheduleView] Failed to delete cron job:', err);
+      rendererLogger.error('[ScheduleView] Failed to delete cron job:', err);
       showToast(t('schedule.error.deleteFailed'));
     } finally {
       markBusy(job.id, false);
@@ -354,7 +355,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       setIsCreateOpen(false);
       showToast(t('schedule.toast.created'));
     } catch (err) {
-      console.error('[ScheduleView] Failed to create cron job:', err);
+      rendererLogger.error('[ScheduleView] Failed to create cron job:', err);
       showToast(t('schedule.error.createFailed'));
     } finally {
       setIsCreating(false);

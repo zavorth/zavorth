@@ -1,4 +1,5 @@
 import { atom } from 'nanostores';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export type AmbientRadioStationId = 'lofi-focus' | 'deep-space' | 'soft-rain';
 
@@ -32,9 +33,7 @@ function broadcastRadioState(state: AmbientRadioState): void {
     const channel = new BroadcastChannel(RADIO_BROADCAST_CHANNEL);
     channel.postMessage(state);
     channel.close();
-  } catch {
-    // Ignore restricted frame broadcast errors.
-  }
+  } catch (error) { rendererLogger.debug('Ignore restricted frame broadcast errors.', error); }
 }
 
 function teardownAudioGraph(): void {
@@ -42,25 +41,19 @@ function teardownAudioGraph(): void {
     try {
       osc.stop();
       osc.disconnect();
-    } catch {
-      // ignore already stopped oscillator
-    }
+    } catch (error) { rendererLogger.debug('ignore already stopped oscillator', error); }
   }
   activeOscillators = [];
   if (activeAnalyser) {
     try {
       activeAnalyser.disconnect();
-    } catch {
-      // ignore
-    }
+    } catch (error) { rendererLogger.debug('ignore', error); }
     activeAnalyser = null;
   }
   if (activeGain) {
     try {
       activeGain.disconnect();
-    } catch {
-      // ignore
-    }
+    } catch (error) { rendererLogger.debug('ignore', error); }
     activeGain = null;
   }
   if (activeCtx) {

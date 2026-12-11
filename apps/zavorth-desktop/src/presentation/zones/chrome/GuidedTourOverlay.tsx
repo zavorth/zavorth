@@ -10,6 +10,7 @@ import {
   nextGuidedTourStep,
   prevGuidedTourStep,
 } from '@/core/shell/guidedTourStore';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 interface AnchorRect {
   readonly top: number;
@@ -45,9 +46,7 @@ function measureStepTarget(selector: string): AnchorRect | null {
     if (computed && computed !== '0px') {
       borderRadius = computed;
     }
-  } catch {
-    // fallback default radius
-  }
+  } catch (error) { rendererLogger.debug('fallback default radius', error); }
 
   return {
     top,

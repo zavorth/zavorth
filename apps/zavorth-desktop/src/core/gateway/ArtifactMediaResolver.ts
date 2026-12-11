@@ -1,6 +1,7 @@
 import type { ChatAttachment } from '@zavorth/ui';
 import type { DesktopBridge } from '../bridge/DesktopBridge.js';
 import type { IWorkspaceGatewayPort } from './IWorkspaceGatewayPort.js';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 const mediaSourceCache = new Map<string, Promise<string | null>>();
 
@@ -122,7 +123,7 @@ async function resolveMediaSourceUncached(
         );
       }
     } catch (error) {
-      console.warn(
+      rendererLogger.warn(
         '[ArtifactMediaResolver] Failed to read workspace-relative media file:',
         error instanceof Error ? error.message : String(error),
       );

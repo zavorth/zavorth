@@ -1,4 +1,5 @@
 import { atom } from 'nanostores';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export interface ConversationAllowance {
   readonly id: string;
@@ -26,9 +27,7 @@ function persistAllowances(state: Record<string, readonly ConversationAllowance[
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Ignore storage quota errors
-  }
+  } catch (error) { rendererLogger.debug('Ignore storage quota errors', error); }
 }
 
 export const $conversationAllowances = atom<Record<string, readonly ConversationAllowance[]>>(

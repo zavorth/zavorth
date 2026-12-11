@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { IconGauge, IconRefresh } from '@tabler/icons-react';
 import { useLocale } from '@zavorth/ui';
 import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export interface SidebarQuotaEntry {
   readonly id: string;
@@ -98,9 +99,7 @@ export const SidebarQuotaWidget: React.FC<SidebarQuotaWidgetProps> = ({
       if (!signal?.aborted) {
         setEntries(parseQuotaEntries(payload));
       }
-    } catch {
-      // Graceful degradation when host is offline or quota endpoint is unavailable.
-    } finally {
+    } catch (error) { rendererLogger.debug('Graceful degradation when host is offline or quota endpoint is unavailable.', error); } finally {
       if (!signal?.aborted) {
         setRefreshing(false);
       }

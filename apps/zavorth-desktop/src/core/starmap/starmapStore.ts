@@ -2,6 +2,7 @@ import { atom, computed } from 'nanostores';
 import { getRendererGatewayClient } from '../gateway/RendererGatewayClient.js';
 import { fetchGatewayHttpJson } from '../gateway/gatewayHttpClient.js';
 import { desktopBridge } from '../bridge/DesktopBridge.js';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export type StarmapLifecycle = 'active' | 'stale' | 'archived';
 export type StarmapFilter = 'all' | StarmapLifecycle;
@@ -161,7 +162,7 @@ export async function fetchPendingProposals(): Promise<readonly PendingLearningP
     $pendingProposals.set([]);
     return [];
   } catch (error) {
-    console.warn('[StarmapStore] Failed to fetch learning proposals:', error);
+    rendererLogger.warn('[StarmapStore] Failed to fetch learning proposals:', error);
     $pendingProposals.set([]);
     return [];
   }

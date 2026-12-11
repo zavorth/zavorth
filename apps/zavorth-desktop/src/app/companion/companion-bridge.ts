@@ -25,6 +25,7 @@ import {
   companionStreamingStore,
 } from '@/core/surfaces/FloatingSurfaceBus';
 import { getSurfaceDesktopApi } from '../surface-bridge';
+import { rendererLogger } from '../../core/logging/rendererLogger.js';
 
 type CompanionStreamEvent =
   | { readonly type: 'thinking' }
@@ -175,7 +176,7 @@ export async function dispatchCompanionPrompt(
 
     return await runCompanionSubmit(clean, attachments, target);
   } catch (error) {
-    console.error('[CompanionBridge] Prompt dispatch failed:', error);
+    rendererLogger.error('[CompanionBridge] Prompt dispatch failed:', error);
     companionStreamingStore.set(false);
     companionPhaseStore.set('composer');
     const raw = error instanceof Error ? error.message.trim() : '';

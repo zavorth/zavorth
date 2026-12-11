@@ -65,6 +65,7 @@ import { ReactionBar, ReactionPickerButton, type ReactionEntry } from './Message
 import { PinButton } from './PinButton';
 import { SideQuestionPanel } from './SideQuestionPanel';
 import { TypingIndicator } from './TypingIndicator';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export function extractMessageWidgets(metadata: Readonly<Record<string, unknown>> | undefined): readonly string[] | undefined {
   if (!metadata || !Array.isArray(metadata.widgetIds)) return undefined;
@@ -218,9 +219,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
     try {
       const saved = typeof window !== 'undefined' ? window.localStorage.getItem('zavorth.conversations.look') : null;
       if (saved === 'compact' || saved === 'bubbles' || saved === 'comfortable') return saved;
-    } catch {
-      // Ignore storage read failure in restricted environments.
-    }
+    } catch (error) { rendererLogger.debug('Ignore storage read failure in restricted environments.', error); }
     return 'comfortable';
   });
 
@@ -230,9 +229,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
       if (typeof window !== 'undefined') {
         window.localStorage.setItem('zavorth.conversations.look', mode);
       }
-    } catch {
-      // Ignore storage write failure.
-    }
+    } catch (error) { rendererLogger.debug('Ignore storage write failure.', error); }
   };
   const [quotedMessage, setQuotedMessage] = useState<QuotedComposerMessage | null>(null);
   const [sideQuestionsOpen, setSideQuestionsOpen] = useState(false);

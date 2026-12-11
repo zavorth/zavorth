@@ -78,6 +78,7 @@ import {
   type BrowserReaderResult,
   type OpenExternalResult,
 } from '../../../../electron/bridge/IpcContracts';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export type RightRailTab =
   | 'feed'
@@ -294,7 +295,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
         }
       })
       .catch((err: unknown) => {
-        console.warn('[RealBrowserView] Failed to load browser downloads:', err);
+        rendererLogger.warn('[RealBrowserView] Failed to load browser downloads:', err);
       });
     return () => {
       active = false;
@@ -363,7 +364,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
       setScreenshotCapturedToast(true);
       setTimeout(() => setScreenshotCapturedToast(false), 1800);
     } catch (err: unknown) {
-      console.warn('[RealBrowserView] Browser screenshot capture failed:', err);
+      rendererLogger.warn('[RealBrowserView] Browser screenshot capture failed:', err);
     } finally {
       setIsCapturingScreenshot(false);
     }
@@ -772,9 +773,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
             fullText = snap.text.trim();
             excerpt = fullText.slice(0, 1200);
           }
-        } catch {
-          // Keep readerData fallback when webview DOM is unavailable.
-        }
+        } catch (error) { rendererLogger.debug('Keep readerData fallback when webview DOM is unavailable.', error); }
       }
 
       return {
@@ -853,9 +852,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
           if (snapshot?.title) pageTitle = snapshot.title.trim();
           if (snapshot?.url) pageUrl = snapshot.url.trim();
           if (snapshot?.text) excerpt = snapshot.text.trim();
-        } catch {
-          // Fall back to reader extraction below when webview JS is unavailable.
-        }
+        } catch (error) { rendererLogger.debug('Fall back to reader extraction below when webview JS is unavailable.', error); }
       }
 
       if (!excerpt && readerData?.paragraphs?.length) {
@@ -871,9 +868,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
           } else if (fetched.description) {
             excerpt = fetched.description.trim().slice(0, 450);
           }
-        } catch {
-          // Inject URL & title even when page body cannot be fetched.
-        }
+        } catch (error) { rendererLogger.debug('Inject URL & title even when page body cannot be fetched.', error); }
       }
 
       const cleanTitle = pageTitle || (() => {

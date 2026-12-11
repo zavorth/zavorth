@@ -51,6 +51,7 @@ import type {
   VoiceStatusResult,
   WorkboardSnapshotResult,
 } from '@zavorth/gateway-client-core';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export const reasoningDisplayStore = atom<boolean>(true);
 
@@ -96,9 +97,7 @@ function persistCustomPets(entries: readonly CustomCompanionEntry[]): void {
   if (typeof localStorage === 'undefined') return;
   try {
     localStorage.setItem(CUSTOM_PETS_STORAGE_KEY, JSON.stringify(entries));
-  } catch {
-    // Ignore storage quota failures.
-  }
+  } catch (error) { rendererLogger.debug('Ignore storage quota failures.', error); }
 }
 
 export const customPetsStore = atom<readonly CustomCompanionEntry[]>(readCustomPetsFromStorage());
@@ -1298,9 +1297,7 @@ export function setChatMascotSkin(skin: ChatMascotSkin): void {
   if (typeof localStorage !== 'undefined') {
     try {
       localStorage.setItem(CHAT_MASCOT_SKIN_KEY, skin);
-    } catch {
-      // Ignore storage quota failures.
-    }
+    } catch (error) { rendererLogger.debug('Ignore storage quota failures.', error); }
   }
 }
 
@@ -1309,8 +1306,6 @@ export function setChatDensity(density: ChatDensityMode): void {
   if (typeof localStorage !== 'undefined') {
     try {
       localStorage.setItem(CHAT_DENSITY_KEY, density);
-    } catch {
-      // Ignore storage quota failures.
-    }
+    } catch (error) { rendererLogger.debug('Ignore storage quota failures.', error); }
   }
 }

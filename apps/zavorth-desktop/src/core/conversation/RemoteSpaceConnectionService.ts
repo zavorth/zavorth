@@ -1,3 +1,4 @@
+import { rendererLogger } from '../logging/rendererLogger.js';
 import {
   createGatewayClient,
   WsTransport,
@@ -84,9 +85,7 @@ export function saveStoredRemoteSpace(record: RemoteSpaceConnectionRecord): read
   if (typeof localStorage !== 'undefined') {
     try {
       localStorage.setItem(REMOTE_SPACES_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // Ignore storage quota errors.
-    }
+    } catch (error) { rendererLogger.debug('Ignore storage quota errors.', error); }
   }
   return next;
 }
@@ -96,9 +95,7 @@ export function removeStoredRemoteSpace(spaceId: OrgId): readonly RemoteSpaceCon
   if (typeof localStorage !== 'undefined') {
     try {
       localStorage.setItem(REMOTE_SPACES_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // Ignore storage quota errors.
-    }
+    } catch (error) { rendererLogger.debug('Ignore storage quota errors.', error); }
   }
   return next;
 }
@@ -161,9 +158,7 @@ export async function connectRemoteSpaceClient(
   activeRemoteClients.set(record.space.id, client);
   try {
     await client.connect();
-  } catch {
-    // Keep client registered so transport auto-reconnect handles transient drops.
-  }
+  } catch (error) { rendererLogger.debug('Keep client registered so transport auto-reconnect handles transient drops.', error); }
   return client;
 }
 
@@ -178,7 +173,5 @@ export async function disconnectRemoteSpaceClient(spaceId: string): Promise<void
   activeRemoteClients.delete(spaceId);
   try {
     await client.disconnect();
-  } catch {
-    // Ignore close errors.
-  }
+  } catch (error) { rendererLogger.debug('Ignore close errors.', error); }
 }

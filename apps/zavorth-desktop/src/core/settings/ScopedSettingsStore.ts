@@ -1,4 +1,5 @@
 import { atom } from 'nanostores';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export type SettingsScope = 'global' | 'profile';
 
@@ -147,7 +148,7 @@ export function readScopedSetting<T>(
       }
     }
   } catch (err: unknown) {
-    console.warn(`[ScopedSettingsStore] Error reading setting ${canonicalKey}:`, err);
+    rendererLogger.warn(`[ScopedSettingsStore] Error reading setting ${canonicalKey}:`, err);
   }
 
   return defaultValue;
@@ -183,7 +184,7 @@ export function writeScopedSetting<T>(
 
     settingsVersionStore.set(settingsVersionStore.get() + 1);
   } catch (err: unknown) {
-    console.warn(`[ScopedSettingsStore] Error writing setting ${canonicalKey}:`, err);
+    rendererLogger.warn(`[ScopedSettingsStore] Error writing setting ${canonicalKey}:`, err);
     if (options?.throwOnError) {
       throw err;
     }
@@ -211,7 +212,7 @@ export function removeScopedSetting(
     }
     settingsVersionStore.set(settingsVersionStore.get() + 1);
   } catch (err: unknown) {
-    console.warn(`[ScopedSettingsStore] Error removing setting ${canonicalKey}:`, err);
+    rendererLogger.warn(`[ScopedSettingsStore] Error removing setting ${canonicalKey}:`, err);
   }
 }
 
@@ -249,7 +250,7 @@ export function listScopedSettings(
       }
     }
   } catch (err: unknown) {
-    console.warn('[ScopedSettingsStore] Error listing settings:', err);
+    rendererLogger.warn('[ScopedSettingsStore] Error listing settings:', err);
   }
 
   return result;
@@ -296,7 +297,7 @@ export function getAllScopedSettings(): {
       }
     }
   } catch (err: unknown) {
-    console.warn('[ScopedSettingsStore] Error scanning all settings:', err);
+    rendererLogger.warn('[ScopedSettingsStore] Error scanning all settings:', err);
   }
 
   return {

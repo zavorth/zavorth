@@ -165,6 +165,7 @@ import { startDesktopOnboardingAutoOpen } from '@/core/shell/DesktopOnboardingAu
 import { startDesktopShellOutboxRecovery } from '@/core/conversation/DesktopConversationRuntime';
 import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
 import { workspaceConnectionStatusStore } from '@/core/gateway/IWorkspaceGatewayPort';
+import { rendererLogger } from '../../core/logging/rendererLogger.js';
 
 /** Returns whether the current URL explicitly targets a desktop surface. */
 export function hasExplicitDesktopSurfaceDeepLink(search: string): boolean {
@@ -216,9 +217,7 @@ export const WorkspaceShell: React.FC = () => {
     if (typeof window === 'undefined') return false;
     try {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-    } catch {
-      // Ignore matchMedia errors in headless environments.
-    }
+    } catch (error) { rendererLogger.debug('Ignore matchMedia errors in headless environments.', error); }
     return true;
   });
 
@@ -392,7 +391,7 @@ export const WorkspaceShell: React.FC = () => {
         commandPaletteOpenStore.set(false);
         openSurface('workspace');
         void createNewSession().catch((error: unknown) => {
-          console.error('[WorkspaceShell] Failed to create new session via shortcut:', error);
+          rendererLogger.error('[WorkspaceShell] Failed to create new session via shortcut:', error);
         });
       } else if ((event.ctrlKey || event.metaKey) && (event.key === '=' || event.key === '+')) {
         event.preventDefault();

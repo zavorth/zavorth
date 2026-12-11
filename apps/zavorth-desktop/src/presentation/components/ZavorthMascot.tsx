@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { rendererLogger } from '../../core/logging/rendererLogger.js';
 
 export interface ZavorthMascotProps {
   readonly size?: number;
@@ -29,9 +30,7 @@ function playMascotChirp(): void {
     osc.start(now);
     osc.stop(now + 0.15);
     window.setTimeout(() => void ctx.close().catch(() => undefined), 220);
-  } catch {
-    // Web Audio unavailable in sandboxed or headless contexts.
-  }
+  } catch (error) { rendererLogger.debug('Web Audio unavailable in sandboxed or headless contexts.', error); }
 }
 
 export const ZavorthMascot: React.FC<ZavorthMascotProps> = ({

@@ -20,6 +20,7 @@ import {
 } from './island-tools';
 import { generateTransientSkinFromColor, isValidOrbSkinShape, parseColorLiteral, rgbToHex } from './skin-generator';
 import type { DockViewType, SentinelMood } from './types';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export interface HitlApprovalRequest {
   requestId: string;
@@ -136,9 +137,7 @@ function persistDockSettings(settings: DockSettings): void {
       autoCloseInterval: settings.autoCloseInterval,
     };
     window.localStorage.setItem(DOCK_SETTINGS_STORAGE_KEY, JSON.stringify(payload));
-  } catch {
-    // Best-effort: a restricted storage context must not break the island.
-  }
+  } catch (error) { rendererLogger.debug('Best-effort: a restricted storage context must not break the island.', error); }
 }
 
 export function readStoredSkinDeck(): OrbSkin {
@@ -157,9 +156,7 @@ function persistSkinDeck(skin: OrbSkin): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(SKIN_DECK_STORAGE_KEY, JSON.stringify(skin));
-  } catch {
-    // Best-effort: a restricted storage context must not break the island.
-  }
+  } catch (error) { rendererLogger.debug('Best-effort: a restricted storage context must not break the island.', error); }
 }
 
 /** Per-entry validation: a corrupted binding is dropped, its siblings survive. */
@@ -201,9 +198,7 @@ function persistContextBindings(bindings: readonly ContextColorBinding[]): void 
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(CONTEXT_BINDINGS_STORAGE_KEY, JSON.stringify(bindings));
-  } catch {
-    // Best-effort: a restricted storage context must not break the island.
-  }
+  } catch (error) { rendererLogger.debug('Best-effort: a restricted storage context must not break the island.', error); }
 }
 
 /**
@@ -284,7 +279,7 @@ export class DockStateStore {
       try {
         listener();
       } catch (err) {
-        console.error('DockStateStore listener error:', err);
+        rendererLogger.error('DockStateStore listener error:', err);
       }
     }
   }

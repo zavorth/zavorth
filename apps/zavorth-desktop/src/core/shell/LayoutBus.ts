@@ -30,6 +30,7 @@ import {
   type ProfileSwitchResult,
   type ProfileUpsertRequest,
 } from '../../../electron/bridge/IpcContracts.js';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 const SIDEBAR_OPEN_KEY = 'zavorth.presentation.sidebar_open';
 const SIDEBAR_WIDTH_KEY = 'zavorth.presentation.sidebar_width';
@@ -254,7 +255,7 @@ export async function loadGatewayEndpointsRegistry(): Promise<readonly GatewayEn
       return list;
     }
   } catch (err) {
-    console.warn('[LayoutBus] Failed to load gateway endpoints registry:', err);
+    rendererLogger.warn('[LayoutBus] Failed to load gateway endpoints registry:', err);
   }
   return gatewayEndpointsRegistryStore.get();
 }
@@ -272,7 +273,7 @@ export async function loadProfilesRegistry(): Promise<readonly ProfileDescriptor
       return list;
     }
   } catch (err) {
-    console.warn('[LayoutBus] Failed to load profiles registry:', err);
+    rendererLogger.warn('[LayoutBus] Failed to load profiles registry:', err);
   }
   return profilesRegistryStore.get();
 }
@@ -414,7 +415,7 @@ export async function switchGatewayEndpoint(
       status: rollbackStatus,
     };
   } catch (err) {
-    console.error('[LayoutBus] Gateway endpoint switch failed:', err);
+    rendererLogger.error('[LayoutBus] Gateway endpoint switch failed:', err);
     if (operation !== gatewaySwitchSequence) {
       return {
         ok: false,
@@ -476,7 +477,7 @@ export async function switchActiveProfile(profileId: string): Promise<ProfileSwi
       { profileId: normalized },
     );
   } catch (error) {
-    console.error('[LayoutBus] Profile switch failed:', error);
+    rendererLogger.error('[LayoutBus] Profile switch failed:', error);
     if (operation !== profileSwitchSequence) return superseded();
     gatewayStatusStore.set(previous);
     profileSwitchStateStore.set({
@@ -520,7 +521,7 @@ export async function switchActiveProfile(profileId: string): Promise<ProfileSwi
   try {
     await reloadGatewayStoresAfterConnectionSwitch();
   } catch (error) {
-    console.error('[LayoutBus] Profile stores could not be re-homed:', error);
+    rendererLogger.error('[LayoutBus] Profile stores could not be re-homed:', error);
     if (operation !== profileSwitchSequence) return superseded();
     profileSwitchStateStore.set({
       status: 'error',

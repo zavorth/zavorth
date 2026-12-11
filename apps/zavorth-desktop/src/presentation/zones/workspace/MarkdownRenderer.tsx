@@ -28,6 +28,7 @@ import { openSurface } from '@/core/shell/SurfaceBus';
 import { $desktopWidgets } from '@/core/prism/widgetsStore';
 import { CodeSyntaxView } from './CodeSyntaxView';
 import { PrismWidgetCard } from './prism/PrismWidgetCard';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 const linkPreviewCache = new Map<string, Promise<RichLinkPreviewMetadata | null>>();
 
@@ -170,9 +171,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
           createdRoomId = created.conversation.id;
           createdMembers = created.conversation.memberSessionIds ?? createdMembers;
         }
-      } catch {
-        // Fallback to gateway group creation if conversation.create is unavailable
-      }
+      } catch (error) { rendererLogger.debug('Fallback to gateway group creation if conversation.create is unavailable', error); }
       if (!createdRoomId) {
         const group = await createGatewayGroup(spec.title, spec.members ?? []);
         createdRoomId = group.id;

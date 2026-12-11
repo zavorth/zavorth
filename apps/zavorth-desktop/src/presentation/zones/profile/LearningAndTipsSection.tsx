@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { IconCheck, IconSparkles } from '@tabler/icons-react';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 interface LearningTipItem {
   readonly id: string;
@@ -65,9 +66,7 @@ export const LearningAndTipsSection: React.FC = () => {
       if (typeof window !== 'undefined') {
         try {
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(next)));
-        } catch {
-          // storage quota ignored
-        }
+        } catch (error) { rendererLogger.debug('storage quota ignored', error); }
       }
       return next;
     });

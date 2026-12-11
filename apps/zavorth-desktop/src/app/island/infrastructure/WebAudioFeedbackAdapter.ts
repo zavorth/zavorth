@@ -1,3 +1,4 @@
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 // Deliberately orphan cues — no dock state transition maps to them today, so
 // they stay reserved for direct emote invocations: slap, annoyed, love, wink,
 // yawn (plus work and pop, which no presenter currently triggers).
@@ -62,9 +63,7 @@ export class WebAudioFeedbackAdapter {
       this.masterGainNode = this.audioContext.createGain();
       this.masterGainNode.gain.value = this.masterGainLevel;
       this.masterGainNode.connect(this.audioContext.destination);
-    } catch {
-      // AudioContext unavailable or autoplay policy restricted
-    }
+    } catch (error) { rendererLogger.debug('AudioContext unavailable or autoplay policy restricted', error); }
   }
 
   private resumeContext(): void {

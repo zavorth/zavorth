@@ -8,6 +8,7 @@ import {
   IconTable,
   IconTrash,
 } from '@tabler/icons-react';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export interface SharedTableColumn {
   readonly id: string;
@@ -48,9 +49,7 @@ function loadTables(channelId: string): readonly SharedTableRecord[] {
 function saveTables(channelId: string, tables: readonly SharedTableRecord[]): void {
   try {
     localStorage.setItem(`${STORAGE_PREFIX}${channelId}`, JSON.stringify(tables));
-  } catch {
-    // Storage quota unavailable in restricted contexts
-  }
+  } catch (error) { rendererLogger.debug('Storage quota unavailable in restricted contexts', error); }
 }
 
 function createId(prefix: string): string {

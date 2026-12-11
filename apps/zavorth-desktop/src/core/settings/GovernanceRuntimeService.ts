@@ -6,6 +6,7 @@ import {
   fetchPairedDevices,
   fetchTerminalPoolStatus,
 } from './DomainRuntimeConsumers';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export type ApprovalRecordStatus = 'pending' | 'approved' | 'denied';
 
@@ -104,7 +105,7 @@ export async function fetchApprovalsHistory(): Promise<readonly ApprovalHistoryE
       };
     });
   } catch (err) {
-    console.warn('[GovernanceRuntimeService] Failed to fetch approvals:', err);
+    rendererLogger.warn('[GovernanceRuntimeService] Failed to fetch approvals:', err);
     return [];
   }
 }
@@ -123,7 +124,7 @@ export async function resolveApprovalDecision(
     });
     return true;
   } catch (err) {
-    console.warn('[GovernanceRuntimeService] Failed to resolve approval:', err);
+    rendererLogger.warn('[GovernanceRuntimeService] Failed to resolve approval:', err);
     return false;
   }
 }

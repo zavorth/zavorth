@@ -16,6 +16,7 @@ import {
 import { ProceduralAvatar, useTranslator } from '@zavorth/ui';
 import { stableSubagentHash } from '@zavorth/core';
 import { openInStudio, rollbackFileChange } from '../../../../core/studio/StudioGateway';
+import { rendererLogger } from '../../../../core/logging/rendererLogger.js';
 
 const SUBAGENT_GLYPH_TONES = [
   'bg-zv-accent-solid',
@@ -173,7 +174,7 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({
         setTimeout(() => setIsRollbackDone(false), 2000);
       }
     } catch (err) {
-      console.error('[ThinkingStepNode] Rollback failed:', err);
+      rendererLogger.error('[ThinkingStepNode] Rollback failed:', err);
     }
   };
 

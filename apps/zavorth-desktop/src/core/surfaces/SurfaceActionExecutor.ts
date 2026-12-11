@@ -44,6 +44,7 @@ import {
 import type { ConversationAttachment } from '../conversation/ConversationService';
 import { createDirectConversationTarget } from '../conversation/ConversationStore';
 import type { ConversationTarget, SessionId } from '@zavorth/gateway-client-core';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 let lastFailedDispatch: SurfaceActionDispatch | null = null;
 let activeUploadAbort: AbortController | null = null;
@@ -239,7 +240,7 @@ async function deliverSurfaceMessage(
     ...(attachments && attachments.length > 0 ? { attachments } : {}),
   });
   if (result.status === 'rejected') {
-    console.error('[SurfaceActionExecutor] Gateway rejected surface message delivery.', {
+    rendererLogger.error('[SurfaceActionExecutor] Gateway rejected surface message delivery.', {
       sessionId: result.conversationId,
       status: result.status,
       raw: result.raw,
@@ -889,7 +890,7 @@ export async function executeSurfaceAction(dispatch: SurfaceActionDispatch): Pro
 
     return rejected(id, 'surface.domain_port_unavailable', dispatch);
   } catch (error: unknown) {
-    console.error(`[SurfaceActionExecutor] Surface action "${action}" failed:`, error);
+    rendererLogger.error(`[SurfaceActionExecutor] Surface action "${action}" failed:`, error);
     return rejected(id, 'surface.domain_action_failed', dispatch);
   }
 }

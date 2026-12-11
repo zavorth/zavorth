@@ -18,6 +18,7 @@ import {
   registerBackendKernelTransport,
   type BackendKernelSnapshot,
 } from './BackendKernelSyncBridge';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 const mountedExternalPluginIds = new Set<string>();
 
@@ -167,7 +168,7 @@ export async function loadDesktopRuntimePlugins(): Promise<readonly DiscoveredDe
     mountDiscoveredDesktopPlugins(discovered);
     return discovered;
   } catch (err) {
-    console.warn('[DesktopPluginRuntimeLoader] Failed to discover desktop plugins:', err);
+    rendererLogger.warn('[DesktopPluginRuntimeLoader] Failed to discover desktop plugins:', err);
     return [];
   }
 }

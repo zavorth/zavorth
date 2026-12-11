@@ -10,6 +10,7 @@ import {
   getWorkspaceGatewayPort,
   type WorkspaceWriteResult,
 } from '../gateway/IWorkspaceGatewayPort.js';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 /** Hard byte ceiling above which renderer skips loading full file contents into memory. */
 export const LARGE_FILE_BYTE_LIMIT = 1024 * 1024;
@@ -158,7 +159,7 @@ export async function loadWorkspaceFileTree(rootPath?: string): Promise<void> {
     fileTreeStore.set(Array.isArray(tree) ? tree : []);
   } catch (error) {
     const message = formatErrorMessage(error, 'Failed to read workspace file tree');
-    console.error('[WorkspaceFilesBus] loadWorkspaceFileTree failed:', error);
+    rendererLogger.error('[WorkspaceFilesBus] loadWorkspaceFileTree failed:', error);
     fileTreeStore.set([]);
     fileTreeErrorStore.set(message);
   } finally {
@@ -213,7 +214,7 @@ export async function openFileInEditor(
     const base = formatErrorMessage(error, `Failed to open ${file.relativePath ?? file.path}`);
     const label = file.relativePath ?? file.path;
     const message = base.includes(label) ? base : `${base} (${label})`;
-    console.error('[WorkspaceFilesBus] openFileInEditor failed:', error);
+    rendererLogger.error('[WorkspaceFilesBus] openFileInEditor failed:', error);
     fileOpenErrorStore.set(message);
     return null;
   }
@@ -280,7 +281,7 @@ export async function reloadFileFromDisk(
     return doc;
   } catch (error) {
     const message = formatErrorMessage(error, `Failed to reload ${filePath}`);
-    console.error('[WorkspaceFilesBus] reloadFileFromDisk failed:', error);
+    rendererLogger.error('[WorkspaceFilesBus] reloadFileFromDisk failed:', error);
     fileOpenErrorStore.set(message);
     return null;
   }
@@ -355,7 +356,7 @@ export async function saveFileWithConflictCheck(
       diskFile = await readFileFromDiskOrPort(filePath, rootPath);
     } catch (error) {
       const message = formatErrorMessage(error, `Failed to verify ${filePath} before saving`);
-      console.error('[WorkspaceFilesBus] saveFileWithConflictCheck stat failed:', error);
+      rendererLogger.error('[WorkspaceFilesBus] saveFileWithConflictCheck stat failed:', error);
       fileSaveErrorStore.set(message);
       return { ok: false, error: message };
     }
@@ -389,7 +390,7 @@ export async function saveFileWithConflictCheck(
       const refreshed = await desktopBridge.readWorkspaceFile({ filePath, rootPath });
       refreshedMtimeMs = refreshed.mtimeMs;
     } catch (error: unknown) {
-      console.warn('[WorkspaceFilesBus] Post-save mtime refresh failed:', error);
+      rendererLogger.warn('[WorkspaceFilesBus] Post-save mtime refresh failed:', error);
     }
   }
 
@@ -439,7 +440,7 @@ export async function searchWorkspaceGrep(
     return matches;
   } catch (error) {
     const message = formatErrorMessage(error, 'Failed to search workspace content');
-    console.error('[WorkspaceFilesBus] searchWorkspaceGrep failed:', error);
+    rendererLogger.error('[WorkspaceFilesBus] searchWorkspaceGrep failed:', error);
     workspaceGrepResultsStore.set([]);
     workspaceGrepErrorStore.set(message);
     return [];
@@ -487,7 +488,7 @@ export async function loadWorkspaceDiff(cwd?: string): Promise<void> {
     workspaceDiffStore.set(diff);
   } catch (error) {
     const message = formatErrorMessage(error, 'Failed to load workspace diff');
-    console.error('[WorkspaceFilesBus] loadWorkspaceDiff failed:', error);
+    rendererLogger.error('[WorkspaceFilesBus] loadWorkspaceDiff failed:', error);
     workspaceDiffStore.set(null);
     workspaceDiffErrorStore.set(message);
   } finally {

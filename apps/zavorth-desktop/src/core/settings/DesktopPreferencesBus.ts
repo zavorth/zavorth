@@ -8,6 +8,7 @@ import {
 } from '@zavorth/core';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export type WindowMaterialOption = 'none' | 'mica' | 'acrylic';
 export type InterfaceModeOption = 'simple' | 'advanced';
@@ -76,7 +77,7 @@ export function readStoredDesktopPreferences(): DesktopPreferences {
         DEFAULT_DESKTOP_PREFERENCES.audienceProfile,
     };
   } catch (error) {
-    console.warn('[DesktopPreferencesBus] Failed to read stored desktop preferences:', error);
+    rendererLogger.warn('[DesktopPreferencesBus] Failed to read stored desktop preferences:', error);
     return DEFAULT_DESKTOP_PREFERENCES;
   }
 }
@@ -88,7 +89,7 @@ function persistDesktopPreferences(prefs: DesktopPreferences): void {
   try {
     window.localStorage.setItem(DESKTOP_PREFERENCES_STORAGE_KEY, JSON.stringify(prefs));
   } catch (error) {
-    console.warn('[DesktopPreferencesBus] Failed to persist desktop preferences:', error);
+    rendererLogger.warn('[DesktopPreferencesBus] Failed to persist desktop preferences:', error);
   }
 }
 
@@ -99,7 +100,7 @@ export async function applyWindowMaterial(material: WindowMaterialOption): Promi
   try {
     await desktopBridge.ipcInvoke(WINDOW_SET_MATERIAL_CHANNEL, material);
   } catch (error) {
-    console.warn('[DesktopPreferencesBus] Failed to apply window material:', error);
+    rendererLogger.warn('[DesktopPreferencesBus] Failed to apply window material:', error);
   }
 }
 
@@ -114,7 +115,7 @@ export async function syncCloseGuardState(hasActiveTasks: boolean): Promise<void
       confirmOnClose: confirmCloseWithActiveTasks,
     });
   } catch (error) {
-    console.warn('[DesktopPreferencesBus] Failed to sync close guard state:', error);
+    rendererLogger.warn('[DesktopPreferencesBus] Failed to sync close guard state:', error);
   }
 }
 

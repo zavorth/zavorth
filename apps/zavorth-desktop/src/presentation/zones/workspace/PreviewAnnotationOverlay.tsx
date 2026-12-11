@@ -19,6 +19,7 @@ import {
   type AnnotatePin,
   type AnnotateRect,
 } from '@/core/workspace/previewOverlayStore';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export interface PreviewAnnotationOverlayProps {
   readonly isActive?: boolean;
@@ -63,7 +64,7 @@ export const PreviewAnnotationOverlay: React.FC<PreviewAnnotationOverlayProps> =
             identity = resolved;
           }
         } catch (err) {
-          console.warn('[PreviewAnnotationOverlay] Failed to resolve DOM element at point:', err);
+          rendererLogger.warn('[PreviewAnnotationOverlay] Failed to resolve DOM element at point:', err);
         }
       }
 
@@ -72,7 +73,7 @@ export const PreviewAnnotationOverlay: React.FC<PreviewAnnotationOverlayProps> =
         try {
           imageDataUrl = await captureElementCrop(identity.elementBounds);
         } catch (err) {
-          console.warn('[PreviewAnnotationOverlay] Failed to capture element crop:', err);
+          rendererLogger.warn('[PreviewAnnotationOverlay] Failed to capture element crop:', err);
         }
       }
 

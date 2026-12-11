@@ -37,6 +37,7 @@ import {
 import { botsStore } from '@/core/gateway/GatewayStores';
 import { openSurface } from '@/core/shell/SurfaceBus';
 import './kanban.css';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 const COLUMNS: readonly {
   readonly id: KanbanColumnId;
@@ -255,7 +256,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({ onNavigateBack
       setActiveSession(sessionId);
     } else {
       void createNewSession().catch((err: unknown) => {
-        console.warn('[KanbanBoardView] Failed to create linked session:', err);
+        rendererLogger.warn('[KanbanBoardView] Failed to create linked session:', err);
       });
     }
     openSurface('workspace');

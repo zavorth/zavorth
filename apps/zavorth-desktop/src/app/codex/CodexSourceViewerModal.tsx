@@ -19,6 +19,7 @@ import { Codicon } from '@/components/ui/codicon';
 import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
 import { type CodexSourceItem } from '@/store/codex';
 import { cn } from '@/lib/utils';
+import { rendererLogger } from '../../core/logging/rendererLogger.js';
 
 export interface CodexSourceViewerModalProps {
   readonly codexId: string;
@@ -103,9 +104,7 @@ export function CodexSourceViewerModal({
       await navigator.clipboard.writeText(fullText);
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2000);
-    } catch {
-      // Clipboard unavailable in restricted context
-    }
+    } catch (error) { rendererLogger.debug('Clipboard unavailable in restricted context', error); }
   };
 
   const handleDownload = () => {

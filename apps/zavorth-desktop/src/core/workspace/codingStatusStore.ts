@@ -6,6 +6,7 @@ import {
   type WorkspaceGitOpResult,
   type WorkspaceGitWorktreeInfo,
 } from '../../../electron/bridge/IpcContracts.js';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export type { WorkspaceGitWorktreeInfo };
 
@@ -69,7 +70,7 @@ export async function refreshWorktrees(cwd: string): Promise<readonly WorkspaceG
     });
     return worktrees;
   } catch (error) {
-    console.error(`[codingStatusStore] Failed to refresh worktrees for ${normalized}:`, error);
+    rendererLogger.error(`[codingStatusStore] Failed to refresh worktrees for ${normalized}:`, error);
     return $worktreesByCwd.get()[normalized] ?? [];
   }
 }
@@ -92,7 +93,7 @@ export async function createWorktree(
     });
 
     if (!result.ok) {
-      console.warn(`[codingStatusStore] createWorktree returned error:`, result.error);
+      rendererLogger.warn(`[codingStatusStore] createWorktree returned error:`, result.error);
       return null;
     }
 
@@ -111,7 +112,7 @@ export async function createWorktree(
 
     return created;
   } catch (error) {
-    console.error(`[codingStatusStore] Failed to create worktree for ${normalized}:`, error);
+    rendererLogger.error(`[codingStatusStore] Failed to create worktree for ${normalized}:`, error);
     return null;
   }
 }
@@ -141,7 +142,7 @@ export async function removeWorktree(
     }
     return false;
   } catch (error) {
-    console.error(`[codingStatusStore] Failed to remove worktree ${targetPath}:`, error);
+    rendererLogger.error(`[codingStatusStore] Failed to remove worktree ${targetPath}:`, error);
     return false;
   }
 }

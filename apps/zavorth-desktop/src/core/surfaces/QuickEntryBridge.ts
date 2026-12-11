@@ -7,6 +7,7 @@ import {
   setQuickEntrySubmitHandler,
 } from './FloatingSurfaceBus';
 import { runQuickEntrySubmit } from './SurfaceActionExecutor';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 const QUICK_ENTRY_SESSION_OPTIONS = 5;
 
@@ -30,11 +31,11 @@ export function startQuickEntryBridge(): () => void {
     try {
       const delivered = await runQuickEntrySubmit(text, target);
       if (!delivered) {
-        console.error('[QuickEntryBridge] The Gateway rejected the Quick Entry prompt.');
+        rendererLogger.error('[QuickEntryBridge] The Gateway rejected the Quick Entry prompt.');
       }
       return delivered;
     } catch (error: unknown) {
-      console.error('[QuickEntryBridge] Failed to deliver the Quick Entry prompt:', error);
+      rendererLogger.error('[QuickEntryBridge] Failed to deliver the Quick Entry prompt:', error);
       return false;
     }
   });

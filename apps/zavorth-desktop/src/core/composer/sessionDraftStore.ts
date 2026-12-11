@@ -1,4 +1,5 @@
 import { atom } from 'nanostores';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 const STORAGE_KEY = 'zavorth.composer.sessionDrafts.v1';
 const MAX_STORED_SESSIONS = 120;
@@ -34,9 +35,7 @@ function persistDrafts(map: SessionDraftMap): void {
       return;
     }
     window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(map));
-  } catch {
-    // Ignore storage quota errors; in-memory map remains authoritative.
-  }
+  } catch (error) { rendererLogger.debug('Ignore storage quota errors; in-memory map remains authoritative.', error); }
 }
 
 export const $sessionDrafts = atom<SessionDraftMap>(loadInitialDrafts());
@@ -86,7 +85,5 @@ export function resetSessionDraftStoreForTests(): void {
     if (typeof window !== 'undefined' && window.sessionStorage) {
       window.sessionStorage.removeItem(STORAGE_KEY);
     }
-  } catch {
-    // ignore
-  }
+  } catch (error) { rendererLogger.debug('ignore', error); }
 }

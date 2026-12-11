@@ -109,6 +109,7 @@ import { StudioSpreadsheetViewer } from '../studio/viewers/StudioSpreadsheetView
 import { StudioOfficeViewer } from '../studio/viewers/StudioOfficeViewer';
 import { IdeSplitDiffViewer } from './IdeSplitDiffViewer';
 import './ide-cursor-theme.css';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export interface IdeWorkspaceViewProps {
   readonly onExitIdeMode: () => void;
@@ -884,9 +885,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
           })),
         );
       }
-    } catch {
-      // ignore offline diagnostics errors
-    } finally {
+    } catch (error) { rendererLogger.debug('ignore offline diagnostics errors', error); } finally {
       setRunningDiagnostics(false);
     }
   }, [activeWorkspace?.path]);
@@ -1032,9 +1031,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
         if (parsed?.scripts && typeof parsed.scripts === 'object') {
           source = parsed.scripts;
         }
-      } catch {
-        // ignore invalid in-progress package.json edits
-      }
+      } catch (error) { rendererLogger.debug('ignore invalid in-progress package.json edits', error); }
     }
     return Object.entries(source)
       .filter(([, v]) => typeof v === 'string' && v.trim().length > 0)
@@ -1296,9 +1293,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
           try {
             const formatted = JSON.stringify(JSON.parse(activeFile.content), null, 2);
             updateOpenFileContent(activeFile.path, formatted);
-          } catch {
-            // ignore non-JSON buffers
-          }
+          } catch (error) { rendererLogger.debug('ignore non-JSON buffers', error); }
         },
       },
       {
@@ -3008,9 +3003,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                     setProjectRules(val);
                     try {
                       localStorage.setItem('zavorth.ide.projectRules', val);
-                    } catch {
-                      // ignore storage errors
-                    }
+                    } catch (error) { rendererLogger.debug('ignore storage errors', error); }
                   }}
                   placeholder="Add persistent project rules (e.g. strict TypeScript, i18n keys)..."
                   className="w-full resize-none rounded-md border border-[#26262C] bg-[#121215] px-2.5 py-1.5 text-[11.5px] leading-relaxed text-[#E4E4E7] placeholder:text-[#5A5A62] focus:border-[#3B82F6]/60 focus:outline-none"

@@ -5,6 +5,7 @@ import {
   PLATFORM_KEYS,
   type ChannelIdValue,
 } from '../../../../../src/domain/channels/catalog/ChannelIdentifiers';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 const CHANNELS_STORAGE_KEY = 'zavorth:desktop:channels:v1';
 
@@ -163,7 +164,7 @@ export function initChannels(): void {
       }
     }
   } catch (err) {
-    console.warn('[ChannelsBus] Could not read channels from localStorage:', err);
+    rendererLogger.warn('[ChannelsBus] Could not read channels from localStorage:', err);
   }
 
   $channelsStore.set(buildInitialChannels());
@@ -176,7 +177,7 @@ function persistChannels(current: Record<ChannelIdValue, ChannelRecord>): void {
       window.localStorage.setItem(CHANNELS_STORAGE_KEY, JSON.stringify(current));
     }
   } catch (err) {
-    console.warn('[ChannelsBus] Could not persist channels to localStorage:', err);
+    rendererLogger.warn('[ChannelsBus] Could not persist channels to localStorage:', err);
   }
 }
 

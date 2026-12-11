@@ -10,6 +10,7 @@ import {
 } from '@tabler/icons-react';
 import { listCronJobRuns, type CronRunHistoryEntry } from '@/core/session/SessionBus';
 import type { CronJob } from '../../../../electron/bridge/IpcContracts';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export interface HydratedRunRecord {
   readonly id: string;
@@ -66,9 +67,7 @@ export const ScheduleHistoryPanel: React.FC<ScheduleHistoryPanelProps> = ({
                 error: entry.error ?? null,
               }));
             }
-          } catch {
-            // Fall through to real last_run_at metadata on the job itself
-          }
+          } catch (error) { rendererLogger.debug('Fall through to real last_run_at metadata on the job itself', error); }
           if (job.last_run_at) {
             const parsedTs = Date.parse(job.last_run_at);
             return [

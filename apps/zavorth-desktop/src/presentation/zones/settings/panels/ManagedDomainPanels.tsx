@@ -44,6 +44,7 @@ import { DomainInteractiveWidgets } from './DomainInteractiveWidgets';
 import { ProviderRadarAndFoldersSection } from './CockpitOpsSection';
 import { SessionImportPanel } from '../../session-import/SessionImportPanel';
 import { CompanionSettingsPanel } from './CompanionSettingsPanel';
+import { rendererLogger } from '../../../../core/logging/rendererLogger.js';
 
 export interface DomainSettingField {
   readonly key: string;
@@ -790,12 +791,12 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({
           throwOnError: true,
         });
       } catch (err) {
-        console.error(`[ManagedDomainPanel] Failed to apply setting '${field.key}':`, err);
+        rendererLogger.error(`[ManagedDomainPanel] Failed to apply setting '${field.key}':`, err);
         if (domainApplied && field.onApply) {
           try {
             await field.onApply(previousValue);
           } catch (rollbackError) {
-            console.error(`[ManagedDomainPanel] Failed to roll back setting '${field.key}':`, rollbackError);
+            rendererLogger.error(`[ManagedDomainPanel] Failed to roll back setting '${field.key}':`, rollbackError);
           }
         }
         setValues((prev) => ({ ...prev, [field.key]: previousValue }));

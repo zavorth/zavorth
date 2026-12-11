@@ -15,6 +15,7 @@ import {
 } from '@zavorth/ui';
 import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
 import { upsertDesktopWidget } from '@/core/prism/widgetsStore';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export interface NewDashboardWidgetModalProps {
   readonly open: boolean;
@@ -146,9 +147,7 @@ export const NewDashboardWidgetModal: React.FC<NewDashboardWidgetModalProps> = (
       if (res.ok && res.data?.spec) {
         setTestedSpec(res.data.spec);
       }
-    } catch {
-      // Gateway offline: leave preview honest without inventing fake data
-    } finally {
+    } catch (error) { rendererLogger.debug('Gateway offline: leave preview honest without inventing fake data', error); } finally {
       setTesting(false);
     }
   };
@@ -174,9 +173,7 @@ export const NewDashboardWidgetModal: React.FC<NewDashboardWidgetModalProps> = (
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(record),
       });
-    } catch {
-      // Gateway offline: local store already updated
-    }
+    } catch (error) { rendererLogger.debug('Gateway offline: local store already updated', error); }
     onClose();
   };
 

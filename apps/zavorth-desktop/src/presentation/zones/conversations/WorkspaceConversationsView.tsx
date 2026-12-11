@@ -95,6 +95,7 @@ import type { CreateChannelInput, CreateDmInput } from './ConversationList';
 import type { SaveCategoryInput } from './CategorySettingsDialog';
 import type { ReactionEntry } from './MessageReactions';
 import { useConversationText } from './conversationsI18n';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 const GATEWAY_POLL_INTERVAL_MS = 250;
 const MAX_GATEWAY_POLL_ATTEMPTS = 20;
@@ -863,9 +864,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
             });
             setActiveSpaceId((prev) => prev ?? nextSpaces[0].id);
           }
-        } catch {
-          // Older hosts without space.list degrade cleanly.
-        }
+        } catch (error) { rendererLogger.debug('Older hosts without space.list degrade cleanly.', error); }
 
         const spaceParam = activeSpaceId ? { spaceId: activeSpaceId } : undefined;
         const listed = client.listConversations
@@ -901,9 +900,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
               return nextCats;
             });
           }
-        } catch {
-          // Older hosts without category.list degrade cleanly to uncategorized channels.
-        }
+        } catch (error) { rendererLogger.debug('Older hosts without category.list degrade cleanly to uncategorized channels.', error); }
 
         const hostChannels = listed?.conversations ?? [];
         setRemoteChannels((prev) => {
@@ -955,7 +952,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
         }
       } catch (error: unknown) {
         if (!cancelled) {
-          console.warn('[WorkspaceConversationsView] Host conversation sync failed:', error);
+          rendererLogger.warn('[WorkspaceConversationsView] Host conversation sync failed:', error);
         }
       }
     })();
@@ -1072,7 +1069,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
               });
             }
           } catch (msgErr: unknown) {
-            console.warn('[WorkspaceConversationsView] Failed to load host messages:', msgErr);
+            rendererLogger.warn('[WorkspaceConversationsView] Failed to load host messages:', msgErr);
           }
         }
 
@@ -1165,12 +1162,12 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
             });
           }
           if ('error' in decisionLoad) {
-            console.warn('[WorkspaceConversationsView] Failed to load decisions:', decisionLoad.error);
+            rendererLogger.warn('[WorkspaceConversationsView] Failed to load decisions:', decisionLoad.error);
             setErrorMessage(formatErrorRef.current(decisionLoad.error));
           }
         }
       } catch (error: unknown) {
-        console.warn('[WorkspaceConversationsView] Failed to load conversation context:', error);
+        rendererLogger.warn('[WorkspaceConversationsView] Failed to load conversation context:', error);
         if (!cancelled) {
           setErrorMessage(formatErrorRef.current(error));
         }
@@ -1423,7 +1420,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
         setErrorMessage(t('conversations.stateLabel.uncertain'));
       }
     } catch (error: unknown) {
-      console.warn('[WorkspaceConversationsView] Failed to decide approval:', error);
+      rendererLogger.warn('[WorkspaceConversationsView] Failed to decide approval:', error);
       setErrorMessage(formatError(error));
       const hostId = hostChannelIdsRef.current.get(activeChannel.id) ?? activeChannel.id;
       try {
@@ -1449,7 +1446,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
           });
         }
       } catch (refreshError: unknown) {
-        console.warn('[WorkspaceConversationsView] Failed to reload approvals after decision error:', refreshError);
+        rendererLogger.warn('[WorkspaceConversationsView] Failed to reload approvals after decision error:', refreshError);
       }
     } finally {
       approvalDecisionsInFlightRef.current.delete(approvalId);
@@ -1525,7 +1522,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
         return next;
       });
     } catch (error: unknown) {
-      console.warn('[WorkspaceConversationsView] Failed to answer decision:', error);
+      rendererLogger.warn('[WorkspaceConversationsView] Failed to answer decision:', error);
       setErrorMessage(formatError(error));
       // The server rejected the answer (for example a stale revision): reload
       // the authoritative decision state so the operator can retry.
@@ -1623,7 +1620,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
         return next;
       });
     } catch (error: unknown) {
-      console.warn('[WorkspaceConversationsView] Failed to reconcile approval:', error);
+      rendererLogger.warn('[WorkspaceConversationsView] Failed to reconcile approval:', error);
       setErrorMessage(formatError(error));
     } finally {
       approvalDecisionsInFlightRef.current.delete(approvalId);
@@ -1823,9 +1820,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       setActiveSpaceId(spaceId);
       try {
         localStorage.setItem('zavorth:active-space-id', spaceId);
-      } catch {
-        // Ignore storage quota issues.
-      }
+      } catch (error) { rendererLogger.debug('Ignore storage quota issues.', error); }
       const client = resolveClient();
       if (!client) return;
       try {
@@ -2844,7 +2839,7 @@ export class TokenAwareWebSocketRealtimeTransport implements RealtimeTransportPo
         }
       });
       ws.addEventListener('error', (error) => {
-        console.warn('[WorkspaceConversationsView] Realtime WebSocket error:', error);
+        rendererLogger.warn('[WorkspaceConversationsView] Realtime WebSocket error:', error);
       });
       ws.addEventListener('message', (msg) => {
         try {
@@ -2866,7 +2861,7 @@ export class TokenAwareWebSocketRealtimeTransport implements RealtimeTransportPo
             );
           }
         } catch (error: unknown) {
-          console.warn('[WorkspaceConversationsView] Ignored malformed realtime frame:', error);
+          rendererLogger.warn('[WorkspaceConversationsView] Ignored malformed realtime frame:', error);
         }
       });
     }).catch(() => {
@@ -2933,7 +2928,7 @@ async function resolveAuthenticatedRealtimeUrl(baseUrl: string, token: string): 
         ? appendRealtimeTicket(targetBase, result.ticket)
         : targetBase;
     } catch (error: unknown) {
-      console.warn('[WorkspaceConversationsView] Realtime upgrade ticket IPC failed:', error);
+      rendererLogger.warn('[WorkspaceConversationsView] Realtime upgrade ticket IPC failed:', error);
       throw error;
     }
   }
@@ -2949,7 +2944,7 @@ async function resolveAuthenticatedRealtimeUrl(baseUrl: string, token: string): 
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!response.ok) {
-      console.warn(
+      rendererLogger.warn(
         `[WorkspaceConversationsView] Realtime upgrade ticket rejected (${response.status})`,
       );
       return baseUrl;
@@ -2957,7 +2952,7 @@ async function resolveAuthenticatedRealtimeUrl(baseUrl: string, token: string): 
     const body = (await response.json()) as { readonly ticket?: string };
     return body.ticket ? appendRealtimeTicket(baseUrl, body.ticket) : baseUrl;
   } catch (error: unknown) {
-    console.warn('[WorkspaceConversationsView] Realtime upgrade ticket request failed:', error);
+    rendererLogger.warn('[WorkspaceConversationsView] Realtime upgrade ticket request failed:', error);
     return baseUrl;
   }
 }

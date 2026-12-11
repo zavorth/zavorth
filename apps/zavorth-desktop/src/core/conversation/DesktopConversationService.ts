@@ -37,6 +37,7 @@ import {
   PERSONAL_ORG_ID,
   selectedConversationStore,
 } from './ConversationStore.js';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export type OutboxNeedsReconciliationSubscriber = (key: ConversationSubmissionKey) => void;
 
@@ -116,7 +117,7 @@ export async function uploadAttachmentToGateway(
     try {
       await client.cancelUpload({ uploadId: start.uploadId });
     } catch (cancelError: unknown) {
-      console.warn('[DesktopConversationService] Failed to cancel aborted upload:', cancelError);
+      rendererLogger.warn('[DesktopConversationService] Failed to cancel aborted upload:', cancelError);
     }
     throw error;
   }

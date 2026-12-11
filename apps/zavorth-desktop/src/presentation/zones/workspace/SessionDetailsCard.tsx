@@ -45,6 +45,7 @@ import {
   botSessionsStore,
 } from '@/core/session/SessionBus';
 import type { WorkspaceMessage } from '@/core/session/types';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 interface SessionOutputItem {
   readonly filePath: string;
@@ -147,7 +148,7 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({
       })
       .catch((error: unknown) => {
         if (!active) return;
-        console.warn('[SessionDetailsCard] Failed to load MCP catalog:', error);
+        rendererLogger.warn('[SessionDetailsCard] Failed to load MCP catalog:', error);
         setMcpLoaded(true);
       });
     return () => {

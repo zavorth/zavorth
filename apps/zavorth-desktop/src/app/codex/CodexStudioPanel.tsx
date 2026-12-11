@@ -51,6 +51,7 @@ import {
   CodexQuizViewer,
 } from './CodexStudyArtifactViewers';
 import { cn } from '@/lib/utils';
+import { rendererLogger } from '../../core/logging/rendererLogger.js';
 
 export interface CodexStudioPanelProps {
   readonly codexId: string;
@@ -100,9 +101,7 @@ function parsePodcastDialogue(artifact: CodexStudioArtifactItem | null): readonl
         };
       });
     }
-  } catch {
-    // Non-JSON audio content
-  }
+  } catch (error) { rendererLogger.debug('Non-JSON audio content', error); }
   return [];
 }
 

@@ -13,6 +13,7 @@ import {
   type RoomRuleState,
 } from '@/core/gateway/roomRules';
 import { useRoomMembers } from '@/core/gateway/useRoomMembers';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 /**
  * The rules of the room, editable where the room lives: in its header.
@@ -63,7 +64,7 @@ export const RoomRuleControls: React.FC<RoomRuleControlsProps> = ({
     try {
       await updateGatewayGroupRules(roomId, change.patch);
     } catch (error: unknown) {
-      console.error('[RoomRuleControls] Failed to change the room rules:', error);
+      rendererLogger.error('[RoomRuleControls] Failed to change the room rules:', error);
       // Surface a localized explanation; the technical text stays in the log.
       setNotice('room.rules.error.failed');
       setMembersOpen(true);

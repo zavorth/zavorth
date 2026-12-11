@@ -25,6 +25,7 @@ import {
   KNOWN_SETTINGS,
   type SettingsScope,
 } from '@/core/settings/ScopedSettingsStore';
+import { rendererLogger } from '../../../../core/logging/rendererLogger.js';
 
 export const HapticsSettingsPanel: React.FC = () => {
   const t = useTranslator();
@@ -55,7 +56,7 @@ export const HapticsSettingsPanel: React.FC = () => {
     try {
       toggleDesktopHapticsMuted();
     } catch (error: unknown) {
-      console.error('[HapticsSettingsPanel] Failed to persist master haptics preference:', error);
+      rendererLogger.error('[HapticsSettingsPanel] Failed to persist master haptics preference:', error);
       setMutationFailed(true);
     }
   };
@@ -68,7 +69,7 @@ export const HapticsSettingsPanel: React.FC = () => {
     try {
       writeScopedSetting(KNOWN_SETTINGS.HAPTICS_SOUND, next, { scope, throwOnError: true });
     } catch (error: unknown) {
-      console.error('[HapticsSettingsPanel] Failed to persist sound preference:', error);
+      rendererLogger.error('[HapticsSettingsPanel] Failed to persist sound preference:', error);
       setSoundEnabled(previous);
       setMutationFailed(true);
     }
@@ -82,7 +83,7 @@ export const HapticsSettingsPanel: React.FC = () => {
     try {
       writeScopedSetting(KNOWN_SETTINGS.HAPTICS_VIBRATION, next, { scope, throwOnError: true });
     } catch (error: unknown) {
-      console.error('[HapticsSettingsPanel] Failed to persist vibration preference:', error);
+      rendererLogger.error('[HapticsSettingsPanel] Failed to persist vibration preference:', error);
       setVibrationEnabled(previous);
       setMutationFailed(true);
     }

@@ -73,6 +73,7 @@ import {
   type SurfaceManagedDescriptor,
   type SurfaceOperationResult,
 } from '../../../electron/bridge/IpcContracts.js';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export const islandViewPayloadStore = atom<IslandViewPayload>({});
 export const nativeOwnedSurfacesStore = atom<readonly FloatingSurfaceType[]>([]);
@@ -106,9 +107,7 @@ export function markMailItemRead(mailId: string): void {
     if (typeof localStorage !== 'undefined') {
       try {
         localStorage.setItem('zavorth.surfaces.mail_read_ids', JSON.stringify(next));
-      } catch {
-        // Ignore quota errors on telemetry cache
-      }
+      } catch (error) { rendererLogger.debug('Ignore quota errors on telemetry cache', error); }
     }
   }
   import('../settings/DomainRuntimeConsumers')
@@ -336,7 +335,7 @@ export async function bootstrapDedicatedSurfaceWindow(
       applySurfaceBootstrapPayload(type, boot.payload);
     }
   } catch (err) {
-    console.warn('[FloatingSurfaceBus] Failed to fetch dedicated surface bootstrap:', err);
+    rendererLogger.warn('[FloatingSurfaceBus] Failed to fetch dedicated surface bootstrap:', err);
   }
 
   return desktopBridge.onIpc(SURFACE_IPC_CHANNELS.PAYLOAD_UPDATED, (raw: unknown) => {
@@ -625,7 +624,7 @@ export async function submitQuickEntryPrompt(text: string, target = 'current'): 
     hideFloatingSurface('quick-entry', 'submitted');
     return true;
   } catch (error: unknown) {
-    console.error('[FloatingSurfaceBus] Quick Entry submission failed:', error);
+    rendererLogger.error('[FloatingSurfaceBus] Quick Entry submission failed:', error);
     return false;
   }
 }

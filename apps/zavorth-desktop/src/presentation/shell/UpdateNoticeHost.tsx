@@ -19,6 +19,7 @@ import {
   type DesktopUpdateResult,
 } from '@/core/settings/updaterClient';
 import { UpdateNoticeCard } from './UpdateNoticeCard';
+import { rendererLogger } from '../../core/logging/rendererLogger.js';
 
 const DISMISSED_VERSION_KEY = 'zavorth.desktop.update.dismissedVersion';
 const DEFAULT_DELAY_MS = 5_000;
@@ -35,9 +36,7 @@ function rememberDismissedVersion(version: string | undefined): void {
   if (!version) return;
   try {
     window.localStorage.setItem(DISMISSED_VERSION_KEY, version);
-  } catch {
-    // A blocked storage is not a reason to keep asking: the card is already gone.
-  }
+  } catch (error) { rendererLogger.debug('A blocked storage is not a reason to keep asking: the card is already gone.', error); }
 }
 
 function openReleasePage(rawUrl: string | undefined): void {

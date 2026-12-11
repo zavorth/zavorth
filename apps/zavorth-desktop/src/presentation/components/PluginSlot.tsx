@@ -10,6 +10,7 @@ import {
   type ZavorthPluginSlotName,
 } from '@/core/plugins/PluginSlotRegistry';
 import { loadDesktopRuntimePlugins } from '@/core/plugins/DesktopPluginRuntimeLoader';
+import { rendererLogger } from '../../core/logging/rendererLogger.js';
 
 interface PluginSlotErrorBoundaryProps {
   readonly pluginId: string;
@@ -34,7 +35,7 @@ export class PluginSlotErrorBoundary extends React.Component<
   }
 
   public override componentDidCatch(error: Error): void {
-    console.error(`[PluginSlotErrorBoundary] Plugin "${this.props.pluginId}" crashed:`, error);
+    rendererLogger.error(`[PluginSlotErrorBoundary] Plugin "${this.props.pluginId}" crashed:`, error);
   }
 
   public override render(): React.ReactNode {

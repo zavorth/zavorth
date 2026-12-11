@@ -42,6 +42,7 @@ import {
 } from './serverRequestsStore.js';
 import { readActiveSurfaceWindow } from '../workspace/ambientPanelContext.js';
 import { requestMissingTranslations } from '../i18n/LocaleBus.js';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 const REGISTERED_SERVER_REQUEST_METHODS: readonly SupportedServerRequestMethod[] = [
   'approval',
@@ -149,7 +150,7 @@ let initPromise: Promise<void> | null = null;
 
 export async function initializeGateway(options: GatewayInitOptions = {}): Promise<void> {
   if (isInitialized) {
-    console.warn('[GatewayInit] Already initialized');
+    rendererLogger.warn('[GatewayInit] Already initialized');
     return;
   }
   if (initPromise) {
@@ -179,7 +180,7 @@ export async function initializeGateway(options: GatewayInitOptions = {}): Promi
         options.onSessionsLoaded?.(liveSessions);
         dataLoaded = true;
       } catch (error: unknown) {
-        console.error('[GatewayInit] Harness data load failed:', error);
+        rendererLogger.error('[GatewayInit] Harness data load failed:', error);
       }
     };
 
@@ -215,10 +216,10 @@ export async function initializeGateway(options: GatewayInitOptions = {}): Promi
     connectionEventCleanup = setupConnectionStatusHandlers();
 
     isInitialized = true;
-    console.log('[GatewayInit] Gateway initialized successfully');
+    rendererLogger.info('[GatewayInit] Gateway initialized successfully');
   } catch (error) {
     const err = error instanceof Error ? error : new Error(String(error));
-    console.error('[GatewayInit] Failed to initialize gateway:', err);
+    rendererLogger.error('[GatewayInit] Failed to initialize gateway:', err);
     options.onError?.(err);
     throw err;
   } finally {
@@ -252,9 +253,9 @@ export async function shutdownGateway(): Promise<void> {
     syncGatewayConnectionState('disconnected');
     isInitialized = false;
 
-    console.log('[GatewayInit] Gateway shutdown complete');
+    rendererLogger.info('[GatewayInit] Gateway shutdown complete');
   } catch (error) {
-    console.error('[GatewayInit] Error during shutdown:', error);
+    rendererLogger.error('[GatewayInit] Error during shutdown:', error);
   }
 }
 

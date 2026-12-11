@@ -1,4 +1,5 @@
 import { gatewayStatusStore } from '@/core/shell/LayoutBus';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export interface GatewayHttpResult<T> {
   readonly ok: boolean;
@@ -21,9 +22,7 @@ export function resolveGatewayHttpOrigin(): string {
   if (statusUrl) {
     try {
       return new URL(statusUrl.replace(/^ws/i, 'http')).origin;
-    } catch {
-      // Ignore malformed runtime status URL and inspect explicit global override.
-    }
+    } catch (error) { rendererLogger.debug('Ignore malformed runtime status URL and inspect explicit global override.', error); }
   }
 
   if (typeof window !== 'undefined') {
@@ -40,16 +39,12 @@ export function resolveGatewayHttpOrigin(): string {
     if (explicit) {
       try {
         return new URL(explicit.replace(/^ws/i, 'http')).origin;
-      } catch {
-        // Ignore malformed override.
-      }
+      } catch (error) { rendererLogger.debug('Ignore malformed override.', error); }
     }
   } else if (readEnvValue('VITE_ZAVORTH_GATEWAY_URL')) {
     try {
       return new URL(readEnvValue('VITE_ZAVORTH_GATEWAY_URL')!.replace(/^ws/i, 'http')).origin;
-    } catch {
-      // Ignore malformed env override.
-    }
+    } catch (error) { rendererLogger.debug('Ignore malformed env override.', error); }
   }
 
   if (

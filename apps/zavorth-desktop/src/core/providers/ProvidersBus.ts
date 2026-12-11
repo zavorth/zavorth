@@ -19,6 +19,7 @@ import {
   getVaultSecret,
   setVaultSecret,
 } from '../settings/SecretsVaultClient';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 const PROVIDER_VAULT_KEY_PREFIX = 'provider.apikey.';
 
@@ -369,7 +370,7 @@ export function initProviders(): void {
     }
     $providers.set(initial);
   } catch (err) {
-    console.warn('[ProvidersBus] Could not read providers from storage:', err);
+    rendererLogger.warn('[ProvidersBus] Could not read providers from storage:', err);
     $providers.set(buildInitialProviders());
   }
 
@@ -390,9 +391,7 @@ export function initProviders(): void {
         $favoriteModelsStore.set(JSON.parse(rawFavorites));
       }
     }
-  } catch {
-    // Preferences are optional; a malformed preference must not break providers.
-  }
+  } catch (error) { rendererLogger.debug('Preferences are optional; a malformed preference must not break providers.', error); }
 
   if (desktopBridge.isElectron) {
     void refreshProvidersFromRuntime();
@@ -523,9 +522,7 @@ export function recordRecentModel(modelId: string): void {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(RECENT_MODELS_STORAGE_KEY, JSON.stringify(next));
     }
-  } catch {
-    // Ignore storage issues in headless test mode
-  }
+  } catch (error) { rendererLogger.debug('Ignore storage issues in headless test mode', error); }
 }
 
 /** Toggle model visibility in the selector. */
@@ -537,9 +534,7 @@ export function toggleModelVisibility(modelKey: string, visible: boolean): void 
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(MODEL_VISIBILITY_STORAGE_KEY, JSON.stringify(next));
     }
-  } catch {
-    // Ignore storage issues in headless test mode
-  }
+  } catch (error) { rendererLogger.debug('Ignore storage issues in headless test mode', error); }
 }
 
 /** Check if a model is visible (defaults to true if not explicitly hidden). */
@@ -559,9 +554,7 @@ export function toggleFavoriteModel(modelKey: string): void {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(FAVORITE_MODELS_STORAGE_KEY, JSON.stringify(next));
     }
-  } catch {
-    // Ignore storage issues in headless test mode
-  }
+  } catch (error) { rendererLogger.debug('Ignore storage issues in headless test mode', error); }
 }
 
 /** Persist current providers map to scoped settings WITHOUT apiKey secrets. */
@@ -577,7 +570,7 @@ function persistProviders(current: Record<string, ProviderRecord>): void {
       syncLegacyKey: true,
     });
   } catch (err) {
-    console.warn('[ProvidersBus] Could not persist providers to storage:', err);
+    rendererLogger.warn('[ProvidersBus] Could not persist providers to storage:', err);
   }
 }
 

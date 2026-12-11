@@ -8,6 +8,7 @@ import {
 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
 import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
+import { rendererLogger } from '../../../../core/logging/rendererLogger.js';
 
 export type StandingGrantScope = 'workspace' | 'global';
 
@@ -50,9 +51,7 @@ export function saveStandingGrants(rules: readonly StandingGrantRule[]): void {
   if (typeof localStorage === 'undefined') return;
   try {
     localStorage.setItem(STANDING_GRANTS_STORAGE_KEY, JSON.stringify(rules));
-  } catch {
-    // Ignore storage write errors in restricted environments.
-  }
+  } catch (error) { rendererLogger.debug('Ignore storage write errors in restricted environments.', error); }
 }
 
 export const StandingGrantsPanel: React.FC = () => {

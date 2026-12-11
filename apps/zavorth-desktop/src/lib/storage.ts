@@ -1,3 +1,4 @@
+import { rendererLogger } from '../core/logging/rendererLogger.js';
 export interface PersistenceEvent {
   readonly key: string;
   readonly op: 'read' | 'remove' | 'write';
@@ -30,9 +31,7 @@ export function readKey(key: string): null | string {
     if (typeof window !== 'undefined' && window.localStorage) {
       value = window.localStorage.getItem(key);
     }
-  } catch {
-    // Restricted contexts (private mode, disabled storage) read as absent.
-  }
+  } catch (error) { rendererLogger.debug('Restricted contexts (private mode, disabled storage) read as absent.', error); }
 
   emitPersistence({ key, op: 'read', value });
   return value;
@@ -48,9 +47,7 @@ export function writeKey(key: string, value: null | string): void {
         window.localStorage.setItem(key, value);
       }
     }
-  } catch {
-    // Storage is best-effort; never let a quota/permission error break the UI.
-  }
+  } catch (error) { rendererLogger.debug('Storage is best-effort; never let a quota/permission error break the UI.', error); }
 
   emitPersistence({ key, op: value === null ? 'remove' : 'write', value });
 }

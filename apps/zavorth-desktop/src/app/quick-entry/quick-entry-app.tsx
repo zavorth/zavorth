@@ -12,6 +12,7 @@ import {
   type QuickEntrySessionOption,
   type QuickEntrySubmitPayload,
 } from './quick-entry-state';
+import { rendererLogger } from '../../core/logging/rendererLogger.js';
 
 export interface QuickEntryAppProps {
   readonly connected?: boolean;
@@ -140,7 +141,7 @@ export function QuickEntryApp(props: QuickEntryAppProps = {}) {
       }
       dispatch({ type: 'edit', draft: '' });
     } catch (error: unknown) {
-      console.error('[QuickEntry] Gateway rejected the prompt.', error);
+      rendererLogger.error('[QuickEntry] Gateway rejected the prompt.', error);
       const detail = error instanceof Error ? error.message : String(error);
       setErrorMessage(
         /timeout|timed out|did not respond/i.test(detail)

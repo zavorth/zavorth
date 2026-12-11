@@ -204,6 +204,7 @@ import {
   statusStackGroupsStore,
 } from '../../../core/shell/LayoutBus';
 import { usePromptHistory } from './usePromptHistory';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 interface SpeechRecognitionAlternative {
   readonly transcript: string;
@@ -428,17 +429,13 @@ async function readFileAsChatAttachment(
   if (isTextCandidate && file.size <= MAX_DIRECT_PASTE_BYTES) {
     try {
       previewText = await readBlobAsText(file);
-    } catch {
-      // Fallback to binary dataUrl read below
-    }
+    } catch (error) { rendererLogger.debug('Fallback to binary dataUrl read below', error); }
   }
 
   if (file.size <= MAX_INLINE_DATA_URL_BYTES) {
     try {
       dataUrl = await readBlobAsDataUrl(file);
-    } catch {
-      // Keep metadata-only attachment if FileReader fails in restricted environment
-    }
+    } catch (error) { rendererLogger.debug('Keep metadata-only attachment if FileReader fails in restricted environment', error); }
   }
 
   return {
@@ -702,9 +699,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         const raw = localStorage.getItem('zavorth:session-web-search');
         if (raw) return JSON.parse(raw) as Record<string, boolean>;
       }
-    } catch {
-      // ignore storage errors
-    }
+    } catch (error) { rendererLogger.debug('ignore storage errors', error); }
     return {};
   });
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
@@ -1075,7 +1070,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           description: agent?.name ?? mention.handle,
           duration: 8000,
         });
-        console.error('Failed to deliver mention:', error);
+        rendererLogger.error('Failed to deliver mention:', error);
       });
     }
   };
@@ -1147,7 +1142,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             onClick: () => sendToRoom(groupId, message, attachedItems),
           },
         });
-        console.error('Failed to send room message:', error);
+        rendererLogger.error('Failed to send room message:', error);
       },
     );
   };
@@ -1260,7 +1255,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       setPrompt((current) => (current.trim().length > 0 ? current : trimmed));
       chatStreamingStore.set(false);
       toast.error(t('composer.room.sendFailed'));
-      console.error('[TwoLineComposer] Failed to dispatch prompt:', err);
+      rendererLogger.error('[TwoLineComposer] Failed to dispatch prompt:', err);
     });
 
     if (plan.deliverMentionsLocally) {
@@ -1953,9 +1948,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         if (typeof localStorage !== 'undefined') {
           localStorage.setItem('zavorth:session-web-search', JSON.stringify(next));
         }
-      } catch {
-        // ignore storage errors
-      }
+      } catch (error) { rendererLogger.debug('ignore storage errors', error); }
       return next;
     });
   }, [activeSessionId]);

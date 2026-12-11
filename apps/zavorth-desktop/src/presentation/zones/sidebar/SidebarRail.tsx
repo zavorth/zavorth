@@ -112,6 +112,7 @@ import {
   MIN_SIDEBAR_WIDTH,
   MAX_SIDEBAR_WIDTH,
 } from '@/core/workspace/workspaceLayoutStorage';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export interface SidebarRailProps {
   readonly onToggleCollapse?: () => void;
@@ -137,9 +138,7 @@ function isRemoteGatewayTransport(): boolean {
         if (hostname && hostname !== '127.0.0.1' && hostname !== 'localhost' && hostname !== '::1') {
           return true;
         }
-      } catch {
-        // Ignore invalid gateway URL override
-      }
+      } catch (error) { rendererLogger.debug('Ignore invalid gateway URL override', error); }
     }
     const protocolHost = window.location?.hostname?.toLowerCase();
     if (
@@ -817,7 +816,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
               onNewSession={() => {
                 openSurface('workspace');
                 void createNewSession().catch((err: unknown) => {
-                  console.error('[SidebarRail] Failed to create new session:', err);
+                  rendererLogger.error('[SidebarRail] Failed to create new session:', err);
                 });
               }}
               bots={(bots ?? []).map((bot) => {
@@ -898,7 +897,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
                     openSurface('workspace');
                   })
                   .catch((error: unknown) => {
-                    console.error('[SidebarRail] Failed to create gateway group:', error);
+                    rendererLogger.error('[SidebarRail] Failed to create gateway group:', error);
                   });
               }}
               onEditBot={(bot) => {

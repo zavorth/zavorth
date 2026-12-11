@@ -3,6 +3,7 @@ import { useStore } from '@nanostores/react';
 import { Button, useTranslator } from '@zavorth/ui';
 import { $studioActiveTab } from '@/store/studio';
 import { $studioGeneration, generateStudioDocument } from '@/store/studioDocument';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export interface StudioGenerateBarProps {
   readonly sessionId: string;
@@ -30,9 +31,7 @@ export const StudioGenerateBar: React.FC<StudioGenerateBarProps> = ({ sessionId 
       if (document) {
         $studioActiveTab.set('preview');
       }
-    } catch {
-      // The store keeps the named failure; the bar renders it below.
-    }
+    } catch (error) { rendererLogger.debug('The store keeps the named failure; the bar renders it below.', error); }
   }, [canGenerate, prompt, sessionId]);
 
   return (

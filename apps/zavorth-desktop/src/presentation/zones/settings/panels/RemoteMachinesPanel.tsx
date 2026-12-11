@@ -34,6 +34,7 @@ import type {
   TerminalBackendsHostResponse,
 } from '../../../../../electron/bridge/IpcContracts.js';
 import { CloudTransferSection } from './CloudTransferSection';
+import { rendererLogger } from '../../../../core/logging/rendererLogger.js';
 
 type MachineKind = 'local' | 'remote' | 'ssh' | 'cloud';
 type NodeApprovalPolicy = 'strict' | 'balanced' | 'autonomous';
@@ -135,9 +136,7 @@ export const RemoteMachinesPanel: React.FC = () => {
     setNodePolicies(next);
     try {
       localStorage.setItem(NODE_POLICY_KEY, JSON.stringify(next));
-    } catch {
-      // ignore storage quota errors
-    }
+    } catch (error) { rendererLogger.debug('ignore storage quota errors', error); }
   };
 
   const handleCreateSnapshot = (event: React.FormEvent): void => {
@@ -155,9 +154,7 @@ export const RemoteMachinesPanel: React.FC = () => {
     setSnapshotDraft('');
     try {
       localStorage.setItem(WORKER_SNAPSHOTS_KEY, JSON.stringify(next));
-    } catch {
-      // ignore storage quota errors
-    }
+    } catch (error) { rendererLogger.debug('ignore storage quota errors', error); }
   };
 
   const handleRemoveSnapshot = (id: string): void => {
@@ -165,9 +162,7 @@ export const RemoteMachinesPanel: React.FC = () => {
     setSnapshots(next);
     try {
       localStorage.setItem(WORKER_SNAPSHOTS_KEY, JSON.stringify(next));
-    } catch {
-      // ignore storage quota errors
-    }
+    } catch (error) { rendererLogger.debug('ignore storage quota errors', error); }
   };
 
   useEffect(() => {

@@ -5,6 +5,7 @@ import {
   type DesktopPluginProfilePayload,
   type DesktopPluginProfileSetPayload,
 } from '../../../electron/bridge/IpcContracts';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 const STORAGE_KEY = 'zavorth.desktop.plugin.profile.v1';
 
@@ -40,9 +41,7 @@ function writeLocalProfile(profile: DesktopPluginProfilePayload): void {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
     }
-  } catch {
-    // Ignore storage quota errors.
-  }
+  } catch (error) { rendererLogger.debug('Ignore storage quota errors.', error); }
 }
 
 export const $desktopPluginProfile = atom<DesktopPluginProfilePayload>(readLocalProfile());
@@ -65,7 +64,7 @@ export async function syncDesktopPluginProfile(): Promise<DesktopPluginProfilePa
       return remote;
     }
   } catch (err) {
-    console.warn('[DesktopPluginProfileStore] Failed to load profile from Electron IPC:', err);
+    rendererLogger.warn('[DesktopPluginProfileStore] Failed to load profile from Electron IPC:', err);
   }
   return $desktopPluginProfile.get();
 }
@@ -105,7 +104,7 @@ export async function setPluginEnabledInProfile(
         return saved;
       }
     } catch (err) {
-      console.warn('[DesktopPluginProfileStore] Failed to persist profile via IPC:', err);
+      rendererLogger.warn('[DesktopPluginProfileStore] Failed to persist profile via IPC:', err);
     }
   }
 

@@ -12,6 +12,7 @@ import {
 import { sendConversationMessage } from '../../core/conversation/DesktopConversationService';
 import { assertConversationAccepted } from '../../core/conversation/ConversationService';
 import { reducedMotionStore } from '../../core/surfaces/ReducedMotionDetector';
+import { rendererLogger } from '../../core/logging/rendererLogger.js';
 
 export interface DesktopHudSurfaceProps {
   readonly standalone?: boolean;
@@ -39,7 +40,7 @@ export const DesktopHudSurface: React.FC<DesktopHudSurfaceProps> = ({
     void sendConversationMessage({ message: text })
       .then(assertConversationAccepted)
       .catch((error: unknown) => {
-        console.error('[DesktopHudSurface] Failed to dispatch HUD message:', error);
+        rendererLogger.error('[DesktopHudSurface] Failed to dispatch HUD message:', error);
       });
   };
 

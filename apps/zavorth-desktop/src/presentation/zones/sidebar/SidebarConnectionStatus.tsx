@@ -6,6 +6,7 @@ import { workspaceConnectionStatusStore } from '@/core/gateway/IWorkspaceGateway
 import { getRendererGatewayClient, initializeRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
 import { gatewayStatusStore } from '@/core/shell/LayoutBus';
 import { isRemoteGatewayEndpoint } from '@/core/gateway/gatewayHttpClient';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export const SidebarConnectionStatus: React.FC = () => {
   const t = useTranslator();
@@ -17,13 +18,13 @@ export const SidebarConnectionStatus: React.FC = () => {
     const client = getRendererGatewayClient();
     if (client) {
       void client.connect().catch((error: unknown) => {
-        console.warn('[SidebarConnectionStatus] Reconnect attempt failed:', error);
+        rendererLogger.warn('[SidebarConnectionStatus] Reconnect attempt failed:', error);
       });
       return;
     }
 
     void initializeRendererGatewayClient().catch((error: unknown) => {
-      console.warn('[SidebarConnectionStatus] Failed to initialize and connect gateway:', error);
+      rendererLogger.warn('[SidebarConnectionStatus] Failed to initialize and connect gateway:', error);
     });
   };
 

@@ -1,4 +1,5 @@
 import { atom } from 'nanostores';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export type KeybindingAction =
   | 'commandPalette'
@@ -87,7 +88,7 @@ export function readStoredKeybindings(): KeybindingsMap {
         : DEFAULT_KEYBINDINGS.openSettings,
     };
   } catch (error) {
-    console.warn('[KeybindingsBus] Failed to read stored keybindings:', error);
+    rendererLogger.warn('[KeybindingsBus] Failed to read stored keybindings:', error);
     return DEFAULT_KEYBINDINGS;
   }
 }
@@ -99,7 +100,7 @@ function persistKeybindings(map: KeybindingsMap): void {
   try {
     window.localStorage.setItem(KEYBINDINGS_STORAGE_KEY, JSON.stringify(map));
   } catch (error) {
-    console.warn('[KeybindingsBus] Failed to persist keybindings:', error);
+    rendererLogger.warn('[KeybindingsBus] Failed to persist keybindings:', error);
   }
 }
 

@@ -1,4 +1,5 @@
 import { atom } from 'nanostores';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export type DesktopPluginState = 'active' | 'parked' | 'disabled' | 'failed';
 
@@ -175,9 +176,7 @@ export class DesktopPluginKernel {
     for (const handler of Array.from(bucket)) {
       try {
         handler(payload);
-      } catch {
-        // Isolate listener failures from sibling plugins.
-      }
+      } catch (error) { rendererLogger.debug('Isolate listener failures from sibling plugins.', error); }
     }
   }
 
@@ -311,9 +310,7 @@ export class DesktopPluginKernel {
     for (let idx = disposers.length - 1; idx >= 0; idx -= 1) {
       try {
         disposers[idx]!();
-      } catch {
-        // Ignore individual teardown errors so remaining effects unwind.
-      }
+      } catch (error) { rendererLogger.debug('Ignore individual teardown errors so remaining effects unwind.', error); }
     }
     record.providedServices.clear();
     record.state = nextState;

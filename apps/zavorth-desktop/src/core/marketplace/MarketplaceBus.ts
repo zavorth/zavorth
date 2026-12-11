@@ -19,6 +19,7 @@ import {
   ZAVORTH_BUILTIN_PLUGINS,
   ZAVORTH_BUILTIN_SKILLS,
 } from './ZavorthBuiltinCatalog';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 const MARKETPLACE_STATE_KEY = 'zavorth:desktop:marketplace:state:v1';
 
@@ -52,9 +53,7 @@ function writeLocalState(next: LocalMarketplaceState): void {
   if (typeof window === 'undefined' || !window.localStorage) return;
   try {
     window.localStorage.setItem(MARKETPLACE_STATE_KEY, JSON.stringify(next));
-  } catch {
-    // Ignore storage quota errors in restricted frames
-  }
+  } catch (error) { rendererLogger.debug('Ignore storage quota errors in restricted frames', error); }
 }
 
 async function fetchGatewayJson<T>(endpointPath: string, init?: RequestInit): Promise<T | null> {
@@ -291,7 +290,7 @@ export const desktopMarketplaceOperations: MarketplaceOperations = {
 
       return true;
     } catch (err) {
-      console.error(`[MarketplaceBus] Error toggling plugin ${item.id}:`, err);
+      rendererLogger.error(`[MarketplaceBus] Error toggling plugin ${item.id}:`, err);
       return false;
     }
   },
@@ -320,7 +319,7 @@ export const desktopMarketplaceOperations: MarketplaceOperations = {
       });
       return true;
     } catch (err) {
-      console.error(`[MarketplaceBus] Error toggling skill ${item.id}:`, err);
+      rendererLogger.error(`[MarketplaceBus] Error toggling skill ${item.id}:`, err);
       return false;
     }
   },
@@ -377,7 +376,7 @@ export const desktopMarketplaceOperations: MarketplaceOperations = {
       });
       return true;
     } catch (err) {
-      console.error('[MarketplaceBus] Error adding custom item:', err);
+      rendererLogger.error('[MarketplaceBus] Error adding custom item:', err);
       return false;
     }
   },
@@ -428,7 +427,7 @@ export const desktopMarketplaceOperations: MarketplaceOperations = {
       });
       return true;
     } catch (err) {
-      console.error(`[MarketplaceBus] Error updating tool permission ${itemId}:${toolId}:`, err);
+      rendererLogger.error(`[MarketplaceBus] Error updating tool permission ${itemId}:${toolId}:`, err);
       return false;
     }
   },

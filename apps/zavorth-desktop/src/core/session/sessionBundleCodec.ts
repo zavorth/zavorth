@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export const SessionBundleManifestSchema = z.object({
   bundleVersion: z.literal('1.0.0'),
@@ -109,9 +110,7 @@ export async function compressGzip(data: Uint8Array): Promise<Uint8Array> {
         const buffer = await new Response(stream).arrayBuffer();
         return new Uint8Array(buffer);
       }
-    } catch {
-      // Fallback to uncompressed byte stream
-    }
+    } catch (error) { rendererLogger.debug('Fallback to uncompressed byte stream', error); }
   }
   return data;
 }
@@ -126,9 +125,7 @@ export async function decompressGzip(data: Uint8Array): Promise<Uint8Array> {
         const buffer = await new Response(stream).arrayBuffer();
         return new Uint8Array(buffer);
       }
-    } catch {
-      // Fallback
-    }
+    } catch (error) { rendererLogger.debug('Fallback', error); }
   }
   return data;
 }

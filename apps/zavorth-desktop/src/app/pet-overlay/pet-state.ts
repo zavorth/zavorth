@@ -1,6 +1,7 @@
 import { atom, computed } from 'nanostores';
 import { persistBoolean, persistString, storedBoolean, storedString } from '@/lib/storage';
 import { getSurfaceDesktopApi } from '../surface-bridge';
+import { rendererLogger } from '../../core/logging/rendererLogger.js';
 
 export type PetState = 'idle' | 'wave' | 'run' | 'failed' | 'review' | 'jump' | 'waiting';
 
@@ -155,9 +156,7 @@ function loadSavedBounds(): null | PetOverlayBounds {
     ) {
       return { height: parsed.height, width: parsed.width, x: parsed.x, y: parsed.y };
     }
-  } catch {
-    // Ignore malformed persisted bounds.
-  }
+  } catch (error) { rendererLogger.debug('Ignore malformed persisted bounds.', error); }
   return null;
 }
 

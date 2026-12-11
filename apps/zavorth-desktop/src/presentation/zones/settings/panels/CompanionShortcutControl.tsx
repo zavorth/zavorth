@@ -3,6 +3,7 @@ import { comboTokens } from '@zavorth/core';
 import { KbdGroup, useToast, useTranslator } from '@zavorth/ui';
 import { IconRotateClockwise } from '@tabler/icons-react';
 import { getSurfaceDesktopApi } from '@/app/surface-bridge';
+import { rendererLogger } from '../../../../core/logging/rendererLogger.js';
 
 export const DEFAULT_COMPANION_ACCELERATOR = 'Alt+Space';
 const MODIFIER_KEYS = new Set(['Control', 'Shift', 'Alt', 'Meta', 'OS']);
@@ -41,9 +42,7 @@ export const CompanionShortcutControl: React.FC<CompanionShortcutControlProps> =
         if (!active || !res) return;
         setEnabled(res.enabled);
         setShortcut(res.shortcut || DEFAULT_COMPANION_ACCELERATOR);
-      } catch {
-        // Fallback to default when running outside Electron
-      }
+      } catch (error) { rendererLogger.debug('Fallback to default when running outside Electron', error); }
     };
     void load();
     return () => {

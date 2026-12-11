@@ -18,6 +18,7 @@ import {
   type ModelOption,
 } from '../../../../core/providers/ProvidersBus';
 import { ProviderIcon } from '../../composer/ProviderIcons';
+import { rendererLogger } from '../../../../core/logging/rendererLogger.js';
 
 export interface ModelFolder {
   readonly id: string;
@@ -51,9 +52,7 @@ export function saveModelFolders(folders: readonly ModelFolder[]): void {
   if (typeof localStorage === 'undefined') return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(folders));
-  } catch {
-    // Ignore storage quota errors safely.
-  }
+  } catch (error) { rendererLogger.debug('Ignore storage quota errors safely.', error); }
 }
 
 export const $modelFoldersStore = atom<readonly ModelFolder[]>(loadModelFolders());

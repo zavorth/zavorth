@@ -24,6 +24,7 @@ import {
 } from './domain/voice-dictation-state';
 import { describeVoiceDictationNote } from './presentation/voice-dictation-copy';
 import { ZavorthDockController } from './presentation/controllers/ZavorthDockController';
+import { rendererLogger } from '../../core/logging/rendererLogger.js';
 
 const SUBAGENT_PALETTE = ['#A78BFA', '#38BDF8', '#F472B6', '#34D399', '#FBBF24', '#FB7185'];
 
@@ -239,7 +240,7 @@ export function IslandApp({ standalone = false }: IslandAppProps) {
           },
           requestPermission: async () => desktopSurfaceApi?.requestMicrophoneAccess?.(),
           onError: (error) => {
-            console.error('[island] voice capture failed:', error);
+            rendererLogger.error('[island] voice capture failed:', error);
           },
         })
       : null;
@@ -255,7 +256,7 @@ export function IslandApp({ standalone = false }: IslandAppProps) {
             }
           })
           .catch((error: unknown) => {
-            console.error('[island] voice capture could not start:', error);
+            rendererLogger.error('[island] voice capture could not start:', error);
           });
         return;
       }

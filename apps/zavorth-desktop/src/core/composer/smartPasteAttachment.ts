@@ -1,5 +1,6 @@
 import type { ChatAttachment } from '@zavorth/ui';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export const SMART_PASTE_CHAR_THRESHOLD = 2000;
 export const SMART_PASTE_LINE_THRESHOLD = 35;
@@ -35,9 +36,7 @@ export function detectPastedContentFormat(text: string): DetectedPasteFormat {
     try {
       JSON.parse(trimmed);
       return { extension: 'json', mimeType: 'application/json' };
-    } catch {
-      // Not valid JSON; continue structural detection.
-    }
+    } catch (error) { rendererLogger.debug('Not valid JSON; continue structural detection.', error); }
   }
 
   if (/^diff --git /m.test(trimmed) || (/^--- a\//m.test(trimmed) && /^\+\+\+ b\//m.test(trimmed))) {
@@ -155,7 +154,7 @@ export async function buildSmartPasteAttachment(params: {
         savedFilePath = writeResult.path;
       }
     } catch (error: unknown) {
-      console.warn('[SmartPaste] Workspace attachment write failed:', candidatePath, error);
+      rendererLogger.warn('[SmartPaste] Workspace attachment write failed:', candidatePath, error);
       savedFilePath = undefined;
     }
   }

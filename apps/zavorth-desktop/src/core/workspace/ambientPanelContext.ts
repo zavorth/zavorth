@@ -1,4 +1,5 @@
 import { atom } from 'nanostores';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export type AmbientSurfaceKind =
   | 'browser'
@@ -137,7 +138,7 @@ export async function captureActiveAmbientSnapshot(): Promise<AmbientSurfaceSnap
       fingerprint,
     };
   } catch (err) {
-    console.warn(`[AmbientPanelContext] Failed to capture ${sidePanelState.activeTab}:`, err);
+    rendererLogger.warn(`[AmbientPanelContext] Failed to capture ${sidePanelState.activeTab}:`, err);
     return null;
   }
 }

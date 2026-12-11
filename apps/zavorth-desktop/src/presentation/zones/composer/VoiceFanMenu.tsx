@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { IconEar, IconMicrophone, IconVolume } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 const AUTO_SPEAK_KEY = 'zavorth.composer.autoSpeak.v1';
 const WAKE_WORD_KEY = 'zavorth.composer.wakeWord.v1';
@@ -18,9 +19,7 @@ function writeBoolPref(key: string, next: boolean): void {
   if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') return;
   try {
     window.localStorage.setItem(key, next ? '1' : '0');
-  } catch {
-    // Ignore storage restrictions.
-  }
+  } catch (error) { rendererLogger.debug('Ignore storage restrictions.', error); }
 }
 
 export interface VoiceFanMenuProps {

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { IconCheck, IconX } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export interface VoiceWaveformBarProps {
   readonly active: boolean;
@@ -147,9 +148,7 @@ export const VoiceWaveformBar: React.FC<VoiceWaveformBarProps> = ({
           rafId = window.requestAnimationFrame(pump);
         };
         rafId = window.requestAnimationFrame(pump);
-      } catch {
-        // Gentle cadence continues when audio hardware isn't granted/present
-      }
+      } catch (error) { rendererLogger.debug('Gentle cadence continues when audio hardware isn\'t granted/present', error); }
     };
 
     void startAudioAnalyser();

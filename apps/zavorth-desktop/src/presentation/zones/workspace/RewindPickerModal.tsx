@@ -33,6 +33,7 @@ import {
 import { getWorkspaceGatewayPort } from '../../../core/gateway/IWorkspaceGatewayPort';
 import { rollbackFileChange } from '../../../core/studio/StudioGateway';
 import type { WorkspaceMessage, ToolCallExecution } from '../../../core/session/types';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export type RewindScope = 'conversation' | 'files' | 'both';
 
@@ -286,7 +287,7 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
         effectiveSessionId,
       ) as readonly CheckpointWithDiffStats[];
     } catch (err) {
-      console.warn('[RewindPickerModal] Checkpoint ledger read skipped:', err);
+      rendererLogger.warn('[RewindPickerModal] Checkpoint ledger read skipped:', err);
     }
 
     const userIndices: number[] = [];
@@ -366,7 +367,7 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
       }
       return Array.from(ledgerFiles);
     } catch (err) {
-      console.warn('[RewindPickerModal] Checkpoint ledger scan error:', err);
+      rendererLogger.warn('[RewindPickerModal] Checkpoint ledger scan error:', err);
       return filesFromMsgs;
     }
   }, [selectedTargetIndex, messages, effectiveSessionId]);
@@ -413,7 +414,7 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
       downloadSessionBundleFile(packed);
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : String(error);
-      console.error('[RewindPickerModal] Export bundle failed:', error);
+      rendererLogger.error('[RewindPickerModal] Export bundle failed:', error);
       toast.error(errorMsg);
     } finally {
       setIsBusy(false);
@@ -438,9 +439,7 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
     if (skipNextConfirm && typeof localStorage !== 'undefined') {
       try {
         localStorage.setItem('zavorth:skip-rewind-confirm', 'true');
-      } catch {
-        // ignore storage errors
-      }
+      } catch (error) { rendererLogger.debug('ignore storage errors', error); }
     }
     setConfirmPending(false);
     setIsBusy(true);
@@ -451,7 +450,7 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
           try {
             await rollbackFileChange(filePath);
           } catch (fileErr) {
-            console.error(`[RewindPickerModal] Failed to rollback file ${filePath}:`, fileErr);
+            rendererLogger.error(`[RewindPickerModal] Failed to rollback file ${filePath}:`, fileErr);
           }
         }
       }
@@ -492,7 +491,7 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
             }
           }
         } catch (cpErr) {
-          console.warn('[RewindPickerModal] Checkpoint ledger update skipped:', cpErr);
+          rendererLogger.warn('[RewindPickerModal] Checkpoint ledger update skipped:', cpErr);
         }
 
         // Notify gateway port if active
@@ -509,7 +508,7 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
             }
           }
         } catch (gwErr) {
-          console.warn('[RewindPickerModal] Gateway rewind notification skipped:', gwErr);
+          rendererLogger.warn('[RewindPickerModal] Gateway rewind notification skipped:', gwErr);
         }
       }
 
@@ -521,7 +520,7 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
       handleClose();
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : 'Rollback operation failed';
-      console.error('[RewindPickerModal] Restore error:', error);
+      rendererLogger.error('[RewindPickerModal] Restore error:', error);
       toast.error(errorMsg);
     } finally {
       setIsBusy(false);

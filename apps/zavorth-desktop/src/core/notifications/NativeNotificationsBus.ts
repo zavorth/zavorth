@@ -18,6 +18,7 @@ import {
   type SystemNotificationRequest,
   type SystemNotificationResult,
 } from '../../../electron/bridge/IpcContracts.js';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 const MAX_REMEMBERED_NOTIFICATIONS = 512;
 const rememberedNotificationIds = new Set<string>();
@@ -39,10 +40,10 @@ function fanOutProactiveRemotePush(request: SystemNotificationRequest): void {
   for (const listener of proactiveRemotePushListeners) {
     try {
       void Promise.resolve(listener(request)).catch((err) => {
-        console.warn('[NativeNotifications] Proactive remote push listener failed:', err);
+        rendererLogger.warn('[NativeNotifications] Proactive remote push listener failed:', err);
       });
     } catch (err) {
-      console.warn('[NativeNotifications] Proactive remote push listener threw:', err);
+      rendererLogger.warn('[NativeNotifications] Proactive remote push listener threw:', err);
     }
   }
 }
@@ -171,7 +172,7 @@ async function showNotification(
     return { status: 'failed', error: 'notifications.invalid_response' };
   }
   if (result.status !== 'shown') rememberedNotificationIds.delete(request.id);
-  if (result.status !== 'shown') console.warn('[NativeNotifications] Notification was not shown:', result.error);
+  if (result.status !== 'shown') rendererLogger.warn('[NativeNotifications] Notification was not shown:', result.error);
   return result;
 }
 

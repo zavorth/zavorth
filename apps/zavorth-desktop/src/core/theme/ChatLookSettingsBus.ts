@@ -1,5 +1,6 @@
 import { atom } from 'nanostores';
 import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export type ChatDensityLook = 'comfortable' | 'left' | 'bubbles' | 'compact';
 export type BubbleTone = 'light' | 'strong';
@@ -67,7 +68,7 @@ export async function loadSyncedChatLook(): Promise<void> {
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-      } catch (error) { console.warn('[chat-look] failed to persist preferences', error); }
+      } catch (error) { rendererLogger.warn('[chat-look] failed to persist preferences', error); }
     }
   }
 }
@@ -79,7 +80,7 @@ export async function updateChatLook(patch: Partial<ChatLookPreferences>): Promi
   if (typeof window !== 'undefined') {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch (error) { console.warn('[chat-look] failed to persist preferences', error); }
+    } catch (error) { rendererLogger.warn('[chat-look] failed to persist preferences', error); }
   }
   await fetchGatewayHttpJson('/api/appearance/preferences', {
     method: 'POST',

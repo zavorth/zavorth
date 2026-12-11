@@ -25,6 +25,7 @@ import {
   type ScreenStatusResult,
   type ScreenThumbnailResult,
 } from './botScreenTypes';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export interface BotScreenRpcTransport {
   getScreenStatus(params: { readonly sessionId: string }): Promise<ScreenStatusResult>;
@@ -255,9 +256,7 @@ export class BotScreenConnection {
     if (socket) {
       try {
         socket.close();
-      } catch {
-        // Socket already closed.
-      }
+      } catch (error) { rendererLogger.debug('Socket already closed.', error); }
     }
     clearScreenFrame();
   }

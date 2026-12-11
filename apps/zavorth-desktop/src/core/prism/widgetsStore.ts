@@ -1,5 +1,6 @@
 import { atom } from 'nanostores';
 import type { DesktopWidgetSpec } from './contracts';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 const WIDGETS_STORAGE_KEY = 'zavorth.desktop.widgets.v2';
 
@@ -30,9 +31,7 @@ function persistWidgets(widgets: Record<string, DesktopWidgetSpec>): void {
   if (typeof window === 'undefined' || !window.localStorage) return;
   try {
     window.localStorage.setItem(WIDGETS_STORAGE_KEY, JSON.stringify(widgets));
-  } catch {
-    // Ignore quota errors in restricted environments
-  }
+  } catch (error) { rendererLogger.debug('Ignore quota errors in restricted environments', error); }
 }
 
 export const $desktopWidgets = atom<Record<string, DesktopWidgetSpec>>(loadPersistedWidgets());
@@ -150,9 +149,7 @@ export function setDesktopWidgetState(widgetId: string, patch: Record<string, un
         state: nextState,
         patch,
       });
-    } catch {
-      // Gateway sync errors must never break local widget interaction.
-    }
+    } catch (error) { rendererLogger.debug('Gateway sync errors must never break local widget interaction.', error); }
   }
 }
 

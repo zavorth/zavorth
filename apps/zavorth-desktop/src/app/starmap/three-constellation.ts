@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Palette, SimLink, SimNode } from './types';
+import { rendererLogger } from '../../core/logging/rendererLogger.js';
 
 export interface Constellation3DInput {
   readonly adjacency: Map<string, Set<string>>;
@@ -162,7 +163,7 @@ export class ThreeConstellationEngine {
       const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       return new ThreeConstellationEngine(container, renderer, callbacks);
     } catch (err) {
-      console.warn('[ThreeConstellationEngine] WebGL initialization unavailable:', err);
+      rendererLogger.warn('[ThreeConstellationEngine] WebGL initialization unavailable:', err);
       return null;
     }
   }

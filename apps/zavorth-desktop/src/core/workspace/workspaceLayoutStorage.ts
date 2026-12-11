@@ -1,5 +1,6 @@
 import { atom } from 'nanostores';
 import type { RightRailTab } from '@/presentation/zones/workspace/DevPreviewPane';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export interface WorkspaceLayoutState {
   readonly isRightPaneOpen: boolean;
@@ -208,9 +209,7 @@ export function saveWorkspaceLayout(state: Partial<WorkspaceLayoutState>): void 
   try {
     const next = applyPatch(loadWorkspaceLayout(), state);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // Silently ignore quota or serialization errors — layout persistence is best-effort.
-  }
+  } catch (error) { rendererLogger.debug('Silently ignore quota or serialization errors — layout persistence is best-effort.', error); }
 }
 
 /**

@@ -34,6 +34,7 @@ import {
 } from '../bridge/DesktopBridge.js';
 import { getRendererGatewayClient } from './RendererGatewayClient.js';
 import type { RoomRulePatch } from './roomRules.js';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 /** Canonical surface connection status exposed to UI components. */
 export type WorkspaceConnectionStatus = 'connected' | 'connecting' | 'reconnecting' | 'offline';
@@ -559,7 +560,7 @@ export function createWorkspaceGatewayAdapter(
           ...(url ? { url } : {}),
         };
       } catch (error) {
-        console.warn('[WorkspaceGatewayPort] Artifact download failed:', formatErrorMessage(error, 'Unknown error'));
+        rendererLogger.warn('[WorkspaceGatewayPort] Artifact download failed:', formatErrorMessage(error, 'Unknown error'));
         return null;
       }
     },

@@ -5,6 +5,7 @@ import {
   getWorkspaceGatewayPort,
   type WorkspaceRollbackResult,
 } from '../gateway/IWorkspaceGatewayPort.js';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 const initialStudioState: StudioState = {
   isOpen: false,
@@ -80,7 +81,7 @@ export const requestFileRollback = async (
     return result;
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Rollback failed';
-    console.error('[StudioGateway] Rollback error:', error);
+    rendererLogger.error('[StudioGateway] Rollback error:', error);
     studioRollbackErrorStore.set(errorMessage);
     return { ok: false, error: errorMessage };
   } finally {

@@ -46,6 +46,7 @@ import { $allAvailableModels, type ModelOption } from '@/core/providers/Provider
 import { openSurface } from '@/core/shell/SurfaceBus';
 import { openSettings } from '@/core/settings/SettingsBus';
 import { openRightPaneTab } from '@/core/workspace/workspaceLayoutStorage';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 type InspectorPage =
   | 'root'
@@ -98,9 +99,7 @@ function loadDrawerWidth(): number {
     if (Number.isFinite(raw) && raw >= MIN_WIDTH && raw <= MAX_WIDTH) {
       return raw;
     }
-  } catch {
-    // Ignore storage read errors in restricted environments.
-  }
+  } catch (error) { rendererLogger.debug('Ignore storage read errors in restricted environments.', error); }
   return DEFAULT_WIDTH;
 }
 
@@ -228,9 +227,7 @@ export const AgentInspectorDrawer: React.FC = () => {
       window.removeEventListener('mouseup', onMouseUp);
       try {
         window.localStorage.setItem(WIDTH_STORAGE_KEY, String(latestWidth));
-      } catch {
-        // Ignore storage errors.
-      }
+      } catch (error) { rendererLogger.debug('Ignore storage errors.', error); }
     };
 
     window.addEventListener('mousemove', onMouseMove);

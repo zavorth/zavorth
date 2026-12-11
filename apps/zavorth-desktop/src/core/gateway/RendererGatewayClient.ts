@@ -53,6 +53,7 @@ import type {
   ApprovalListParams,
   ApprovalResolveParams,
 } from '@zavorth/gateway-client-core';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 // ============================================================================
 // Type for window.zavorthDesktop (defined in preload.ts)
@@ -122,7 +123,7 @@ export class RendererIpcTransport implements Transport {
       try {
         unsubscribe();
       } catch (error) {
-        console.warn('[RendererIpcTransport] Failed to unsubscribe IPC listener:', error);
+        rendererLogger.warn('[RendererIpcTransport] Failed to unsubscribe IPC listener:', error);
       }
     }
   }
@@ -188,7 +189,7 @@ export class RendererIpcTransport implements Transport {
       try {
         await api.ipcInvoke('gateway:disconnect');
       } catch (error) {
-        console.warn('[RendererIpcTransport] Error during gateway:disconnect:', error);
+        rendererLogger.warn('[RendererIpcTransport] Error during gateway:disconnect:', error);
       }
     }
 
@@ -304,7 +305,7 @@ export class RendererIpcTransport implements Transport {
     const pending = this.#pendingCalls.get(response.id);
 
     if (!pending) {
-      console.warn(`[RendererIpcTransport] Received response for unknown request: ${response.id}`);
+      rendererLogger.warn(`[RendererIpcTransport] Received response for unknown request: ${response.id}`);
       return;
     }
 
@@ -330,7 +331,7 @@ export class RendererIpcTransport implements Transport {
         try {
           handler(event.payload);
         } catch (error) {
-          console.error(`[RendererIpcTransport] Event handler error for ${event.name}:`, error);
+          rendererLogger.error(`[RendererIpcTransport] Event handler error for ${event.name}:`, error);
         }
       }
     }
@@ -351,7 +352,7 @@ export class RendererIpcTransport implements Transport {
     const handler = this.#serverRequestHandlers.get(request.method);
 
     if (!handler && !this.#config.onServerRequest) {
-      console.warn(`[RendererIpcTransport] No handler for server request: ${request.method}`);
+      rendererLogger.warn(`[RendererIpcTransport] No handler for server request: ${request.method}`);
       await api.ipcSend('gateway:server-response', {
         requestId: request.requestId,
         result: { handled: false },

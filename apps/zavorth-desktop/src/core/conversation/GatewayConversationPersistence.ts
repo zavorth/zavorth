@@ -10,6 +10,7 @@ import type { ChatMessage } from '../gateway/GatewayStores.js';
 import { desktopConversationPersistence } from './DesktopConversationPersistence.js';
 import { channelForTarget } from './ConversationRecordFactory.js';
 import { LOCAL_USER_ID, PERSONAL_ORG_ID } from './ConversationStore.js';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 const persistenceQueues = new Map<string, Promise<void>>();
 const ensuredChannels = new Set<string>();
@@ -78,7 +79,7 @@ function enqueue(
   });
   persistenceQueues.set(target.id, operation);
   void operation.catch((error: unknown) => {
-    console.error(`[GatewayPersistence] Failed to persist conversation "${target.id}":`, error);
+    rendererLogger.error(`[GatewayPersistence] Failed to persist conversation "${target.id}":`, error);
   });
   return operation;
 }

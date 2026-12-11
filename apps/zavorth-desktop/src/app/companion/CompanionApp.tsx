@@ -37,6 +37,7 @@ import { getSurfaceDesktopApi } from '../surface-bridge';
 import { CompactMarkdown, isComplexCompanionResponse } from './CompactMarkdown';
 import { audioMimeType, toWavBlob } from './companion-audio';
 import './companion.css';
+import { rendererLogger } from '../../core/logging/rendererLogger.js';
 
 export type CompanionPhase = 'listening' | 'thinking' | 'action' | 'response' | 'composer';
 
@@ -421,9 +422,7 @@ export const CompanionApp: FC<CompanionAppProps> = ({
       if (recorder && recorder.state !== 'inactive') {
         try {
           recorder.stop();
-        } catch {
-          // The recorder can already be inactive if the track ended first.
-        }
+        } catch (error) { rendererLogger.debug('The recorder can already be inactive if the track ended first.', error); }
       }
       if (micStream) {
         micStream.getTracks().forEach((track) => track.stop());

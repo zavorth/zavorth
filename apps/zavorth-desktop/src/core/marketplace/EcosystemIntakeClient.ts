@@ -4,6 +4,7 @@ import {
   addGatewayMcpServer,
   testGatewayMcpServer,
 } from '@/core/settings/DomainRuntimeConsumers';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export type McpTransportType = 'stdio' | 'streamable-http' | 'sse';
 
@@ -171,9 +172,7 @@ export async function probeMcpServerConfig(input: {
         blocked: data.risk?.blocked,
       };
     }
-  } catch {
-    // Fall through to Gateway RPC probe if server ID exists
-  }
+  } catch (error) { rendererLogger.debug('Fall through to Gateway RPC probe if server ID exists', error); }
 
   if (input.id) {
     const rpcOk = await testGatewayMcpServer(input.id).catch(() => false);

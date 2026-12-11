@@ -55,6 +55,7 @@ import {
 import { useVoiceDictation } from '@/core/voice/useVoiceDictation';
 import { DiffEngine } from '@/core/workbench/DiffEngine';
 import './ide-cursor-theme.css';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export interface EditorSelectionRange {
   readonly startLine: number;
@@ -187,7 +188,7 @@ function predictGhostCompletion(lineText: string, col: number): string {
   if (!trimmed || lineText.slice(col - 1).trim().length > 0) return '';
   if (trimmed === 'if (' || trimmed.endsWith('if (')) return '!match) {';
   if (trimmed.startsWith('export async function ') && !trimmed.includes('{')) return '() {\n  \n}';
-  if (trimmed.startsWith('try') && trimmed === 'try') return ' {\n  \n} catch (err) {\n  console.error(err);\n}';
+  if (trimmed.startsWith('try') && trimmed === 'try') return ' {\n  \n} catch (err) {\n  rendererLogger.error(err);\n}';
   if (trimmed === 'return' || trimmed === 'return ') return ' { ok: true };';
   return '';
 }

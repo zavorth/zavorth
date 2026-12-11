@@ -1,3 +1,4 @@
+import { rendererLogger } from '../logging/rendererLogger.js';
 export const MAX_TERMINAL_SCROLLBACK_CHARS = 96_000;
 export const DEFAULT_SCROLLBACK_FLUSH_MS = 400;
 
@@ -49,9 +50,7 @@ function persistBufferNow(
     memoryBuffers.set(tabId, compact);
     try {
       storage.setItem(getTerminalScrollbackKey(tabId), compact);
-    } catch {
-      // Storage quota exhausted; retain in-memory buffer only.
-    }
+    } catch (error) { rendererLogger.debug('Storage quota exhausted; retain in-memory buffer only.', error); }
   }
 }
 
@@ -137,9 +136,7 @@ export function clearTerminalScrollback(tabId: string, storage?: ScrollbackStora
   }
   try {
     target.removeItem(getTerminalScrollbackKey(tabId));
-  } catch {
-    // Ignore storage errors to keep terminal interactive.
-  }
+  } catch (error) { rendererLogger.debug('Ignore storage errors to keep terminal interactive.', error); }
 }
 
 export function resetTerminalScrollbackMemoryForTests(): void {

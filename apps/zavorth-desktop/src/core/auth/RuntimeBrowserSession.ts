@@ -1,3 +1,4 @@
+import { rendererLogger } from '../logging/rendererLogger.js';
 /**
  * Browser-mode HttpOnly cookie session lifecycle for the unified Zavorth Desktop surface.
  * In Electron, native IPC owns gateway credentials; in browser mode, the server owns
@@ -43,9 +44,7 @@ export function scrubLegacyTokenFromLocation(): void {
     if (changed) {
       window.history.replaceState(null, '', url.toString());
     }
-  } catch {
-    // Ignore malformed location URLs
-  }
+  } catch (error) { rendererLogger.debug('Ignore malformed location URLs', error); }
 }
 
 async function requestControlSession(

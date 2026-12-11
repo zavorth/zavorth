@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { IconBulb, IconX } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
+import { rendererLogger } from '../../core/logging/rendererLogger.js';
 
 export const DISMISSED_TIPS_STORAGE_KEY = 'zavorth:dismissed-tips';
 
@@ -28,18 +29,14 @@ export function dismissTip(tipId: string): void {
   current.add(tipId);
   try {
     window.localStorage.setItem(DISMISSED_TIPS_STORAGE_KEY, JSON.stringify([...current]));
-  } catch {
-    // Ignore storage quota errors
-  }
+  } catch (error) { rendererLogger.debug('Ignore storage quota errors', error); }
 }
 
 export function resetDismissedTips(): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.removeItem(DISMISSED_TIPS_STORAGE_KEY);
-  } catch {
-    // Ignore storage errors
-  }
+  } catch (error) { rendererLogger.debug('Ignore storage errors', error); }
 }
 
 export interface TipBubbleProps {

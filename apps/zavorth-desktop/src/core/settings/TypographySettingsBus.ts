@@ -1,4 +1,5 @@
 import { atom } from 'nanostores';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export type SansFontOption = 'system' | 'inter' | 'geist' | 'ibm-plex-sans';
 export type MonoFontOption =
@@ -109,7 +110,7 @@ export function readStoredTypographySettings(): TypographySettings {
           : DEFAULT_TYPOGRAPHY_SETTINGS.quietBars,
     };
   } catch (error) {
-    console.warn('[TypographySettingsBus] Failed to read stored typography settings:', error);
+    rendererLogger.warn('[TypographySettingsBus] Failed to read stored typography settings:', error);
     return DEFAULT_TYPOGRAPHY_SETTINGS;
   }
 }
@@ -121,7 +122,7 @@ function persistTypographySettings(settings: TypographySettings): void {
   try {
     window.localStorage.setItem(TYPOGRAPHY_STORAGE_KEY, JSON.stringify(settings));
   } catch (error) {
-    console.warn('[TypographySettingsBus] Failed to persist typography settings:', error);
+    rendererLogger.warn('[TypographySettingsBus] Failed to persist typography settings:', error);
   }
 }
 

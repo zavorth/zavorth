@@ -25,6 +25,7 @@ import {
   type QueuedPromptEntry,
   type SessionQueueState,
 } from './composerQueueStore.js';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export interface ComposerDraftSnapshot {
   readonly caret: number;
@@ -255,7 +256,7 @@ export function useComposerQueueUndo(
         completeDrainQueuedPrompt(scope, entry.id);
         return true;
       } catch (err) {
-        console.error('[useComposerQueueUndo] Failed to dispatch queued prompt:', err);
+        rendererLogger.error('[useComposerQueueUndo] Failed to dispatch queued prompt:', err);
         failDrainQueuedPrompt(scope, entry.id);
         return false;
       }

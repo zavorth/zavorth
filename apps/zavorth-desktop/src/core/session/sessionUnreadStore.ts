@@ -3,6 +3,7 @@ import { serverRequestsStore } from '../gateway/serverRequestsStore.js';
 import { approvalsStore } from '../gateway/GatewayStores.js';
 import { $sessionSlices } from './sessionSliceStore.js';
 import { streamingSessionIdsStore } from './SessionBus.js';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export type SessionTriageStatus = 'needs-attention' | 'failed' | 'working' | 'unread' | 'ready';
 
@@ -32,9 +33,7 @@ function readStoredUnreadIds(): readonly string[] {
     if (Array.isArray(parsed) && parsed.every((item) => typeof item === 'string')) {
       return parsed;
     }
-  } catch {
-    // Fall back to empty list on storage parse error
-  }
+  } catch (error) { rendererLogger.debug('Fall back to empty list on storage parse error', error); }
   return [];
 }
 
@@ -42,9 +41,7 @@ function persistUnreadIds(ids: readonly string[]): void {
   if (typeof window === 'undefined' || !window.localStorage) return;
   try {
     window.localStorage.setItem(STORAGE_KEY_UNREAD, JSON.stringify(ids));
-  } catch {
-    // Restricted storage environment
-  }
+  } catch (error) { rendererLogger.debug('Restricted storage environment', error); }
 }
 
 function readStoredWatermarks(): Readonly<Record<string, SessionWatermarkEntry>> {
@@ -56,9 +53,7 @@ function readStoredWatermarks(): Readonly<Record<string, SessionWatermarkEntry>>
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
       return parsed as Readonly<Record<string, SessionWatermarkEntry>>;
     }
-  } catch {
-    // Fall back to empty map on storage parse error
-  }
+  } catch (error) { rendererLogger.debug('Fall back to empty map on storage parse error', error); }
   return {};
 }
 
@@ -66,9 +61,7 @@ function persistWatermarks(watermarks: Readonly<Record<string, SessionWatermarkE
   if (typeof window === 'undefined' || !window.localStorage) return;
   try {
     window.localStorage.setItem(STORAGE_KEY_WATERMARKS, JSON.stringify(watermarks));
-  } catch {
-    // Restricted storage environment
-  }
+  } catch (error) { rendererLogger.debug('Restricted storage environment', error); }
 }
 
 export const unreadSessionIdsStore = atom<readonly string[]>(readStoredUnreadIds());
@@ -245,8 +238,6 @@ export function resetSessionUnreadForTests(): void {
     try {
       window.localStorage.removeItem(STORAGE_KEY_UNREAD);
       window.localStorage.removeItem(STORAGE_KEY_WATERMARKS);
-    } catch {
-      // Ignore
-    }
+    } catch (error) { rendererLogger.debug('Ignore', error); }
   }
 }

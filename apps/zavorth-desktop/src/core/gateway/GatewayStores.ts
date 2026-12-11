@@ -602,7 +602,7 @@ export async function loadBotsFromGateway(): Promise<void> {
     botsStore.set(bots);
   } catch (error) {
     botsErrorStore.set(formatError(error, 'Failed to load bots'));
-    console.error('[GatewayStores] Failed to load bots:', error);
+    rendererLogger.error('[GatewayStores] Failed to load bots:', error);
   } finally {
     botsLoadingStore.set(false);
   }
@@ -625,7 +625,7 @@ export async function loadSessionsFromGateway(): Promise<void> {
     gatewaySessionsStore.set(sessions);
   } catch (error) {
     gatewaySessionsErrorStore.set(formatError(error, 'Failed to load sessions'));
-    console.error('[GatewayStores] Failed to load sessions:', error);
+    rendererLogger.error('[GatewayStores] Failed to load sessions:', error);
   } finally {
     gatewaySessionsLoadingStore.set(false);
   }
@@ -686,6 +686,7 @@ import {
   statusStackGroupsStore,
   updateStatusStackGroup,
 } from '../shell/LayoutBus.js';
+import { rendererLogger } from '../logging/rendererLogger.js';
 export { activeGroupIdStore, activeGroupMembersStore, chatSessionIdStore };
 
 let activeChatHandlersCleanup: (() => void) | null = null;
@@ -711,7 +712,7 @@ function subscribeSessionOnClient(
     })
     .catch((error: unknown) => {
       if (epoch === subscriptionEpoch) subscribedSessionIds.delete(sessionId);
-      console.error('[GatewayStores] Failed to subscribe session:', error);
+      rendererLogger.error('[GatewayStores] Failed to subscribe session:', error);
     })
     .finally(() => {
       if (pendingSessionSubscriptions.get(sessionId) === subscription) {
@@ -864,7 +865,7 @@ export async function loadRoomHistory(groupId: string): Promise<void> {
     roomHistoryHasMoreStore.set(Boolean(page.hasMore));
   } catch (error) {
     roomHistoryStateStore.set('error');
-    console.error('[GatewayStores] Failed to load the room history:', error);
+    rendererLogger.error('[GatewayStores] Failed to load the room history:', error);
   }
 }
 
@@ -1902,7 +1903,7 @@ export function setupChatEventHandlers(
 
   const client = clientOverride ?? getRendererGatewayClient();
   if (!client) {
-    console.warn('[GatewayStores] No gateway client for chat events');
+    rendererLogger.warn('[GatewayStores] No gateway client for chat events');
     return () => {};
   }
 
@@ -2036,7 +2037,7 @@ export async function loadGroupsFromGateway(): Promise<void> {
     groupsLoadedStore.set(true);
   } catch (error) {
     groupsErrorStore.set(formatError(error, 'Failed to load groups'));
-    console.error('[GatewayStores] Failed to load groups:', error);
+    rendererLogger.error('[GatewayStores] Failed to load groups:', error);
   } finally {
     groupsLoadingStore.set(false);
   }
@@ -2175,7 +2176,7 @@ export async function loadApprovalsFromGateway(sessionId?: string): Promise<void
   } catch (error) {
     approvalsErrorStore.set(formatError(error, 'Failed to load approvals'));
     approvalsStore.set(mergeApprovalsWithServerRequests([]));
-    console.error('[GatewayStores] Failed to load approvals:', error);
+    rendererLogger.error('[GatewayStores] Failed to load approvals:', error);
   } finally {
     approvalsLoadingStore.set(false);
   }

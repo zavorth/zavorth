@@ -1,5 +1,6 @@
 import { atom } from 'nanostores';
 import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export type KanbanColumnId = 'todo' | 'in_progress' | 'done';
 export type KanbanPriority = 'low' | 'medium' | 'high' | 'urgent';
@@ -89,9 +90,7 @@ function saveCards(cards: readonly KanbanCard[]): void {
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
-  } catch {
-    // Ignore storage quota errors
-  }
+  } catch (error) { rendererLogger.debug('Ignore storage quota errors', error); }
 }
 
 export const $kanbanCards = atom<readonly KanbanCard[]>(loadCards());

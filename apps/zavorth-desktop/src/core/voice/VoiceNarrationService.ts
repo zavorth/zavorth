@@ -1,4 +1,5 @@
 import { atom } from 'nanostores';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 const STORAGE_KEY = 'zavorth.voice.narration.enabled';
 
@@ -33,9 +34,7 @@ export function setVoiceNarrationEnabled(enabled: boolean): void {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(STORAGE_KEY, String(enabled));
     }
-  } catch {
-    // Ignore restricted storage
-  }
+  } catch (error) { rendererLogger.debug('Ignore restricted storage', error); }
 }
 
 export function toggleVoiceNarration(): boolean {

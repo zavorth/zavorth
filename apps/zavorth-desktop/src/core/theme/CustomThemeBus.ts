@@ -8,6 +8,7 @@ import {
 } from './ThemeModContract';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { IPC_CHANNELS } from '../../../electron/bridge/IpcContracts';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export interface CustomThemeConfig {
   readonly preset: string;
@@ -207,7 +208,7 @@ function readStoredImportedThemes(): readonly ThemePresetDefinition[] {
           (item as ThemePresetDefinition).mode === 'light'),
     );
   } catch (err) {
-    console.warn('[CustomThemeBus] Failed to read imported themes:', err);
+    rendererLogger.warn('[CustomThemeBus] Failed to read imported themes:', err);
     return [];
   }
 }
@@ -221,7 +222,7 @@ function persistImportedThemes(themes: readonly ThemePresetDefinition[]): void {
       localStorage.setItem(IMPORTED_THEMES_STORAGE_KEY, JSON.stringify(themes));
     }
   } catch (err) {
-    console.warn('[CustomThemeBus] Failed to persist imported themes:', err);
+    rendererLogger.warn('[CustomThemeBus] Failed to persist imported themes:', err);
   }
 }
 
@@ -282,9 +283,7 @@ function readStoredConfig(): CustomThemeConfig {
       const parsed = JSON.parse(stored) as Partial<CustomThemeConfig>;
       return { ...DEFAULT_CONFIG, ...parsed };
     }
-  } catch {
-    // Ignore storage parse failure
-  }
+  } catch (error) { rendererLogger.debug('Ignore storage parse failure', error); }
   return DEFAULT_CONFIG;
 }
 
@@ -302,9 +301,7 @@ export function applyCustomTheme(config: CustomThemeConfig): void {
 
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-  } catch {
-    // Storage restricted
-  }
+  } catch (error) { rendererLogger.debug('Storage restricted', error); }
 
   const root = document.documentElement;
   const isDark =
@@ -500,7 +497,7 @@ export function initializeCustomTheme(): void {
             const updated = JSON.parse(e.newValue) as CustomThemeConfig;
             applyCustomTheme(updated);
           } catch (error) {
-            console.warn('[CustomThemeBus] Failed to parse theme update from storage:', error);
+            rendererLogger.warn('[CustomThemeBus] Failed to parse theme update from storage:', error);
           }
         }
       });
@@ -656,7 +653,7 @@ export function parseVsCodeThemeJson(rawJson: string): ThemePresetDefinition | n
   try {
     parsed = JSON.parse(sanitizeJsoncPayload(rawJson));
   } catch (err) {
-    console.warn('[CustomThemeBus] Invalid VS Code theme JSON:', err);
+    rendererLogger.warn('[CustomThemeBus] Invalid VS Code theme JSON:', err);
     return null;
   }
   if (!parsed || typeof parsed !== 'object') return null;
@@ -724,7 +721,7 @@ export function importVsCodeThemeJson(rawJson: string): ThemePresetDefinition | 
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
     }
   } catch (err) {
-    console.warn('[CustomThemeBus] Failed to persist imported VS Code theme:', err);
+    rendererLogger.warn('[CustomThemeBus] Failed to persist imported VS Code theme:', err);
   }
   return preset;
 }
@@ -838,7 +835,7 @@ function readStoredThemeMod(): ZavorthThemeModSpec | null {
     if (!raw) return null;
     return parseThemeModSpec(JSON.parse(raw));
   } catch (err) {
-    console.warn('[CustomThemeBus] Failed to read stored theme mod:', err);
+    rendererLogger.warn('[CustomThemeBus] Failed to read stored theme mod:', err);
     return null;
   }
 }
@@ -882,7 +879,7 @@ export function applyThemeMod(spec: ZavorthThemeModSpec): void {
       localStorage.setItem(THEME_MOD_STORAGE_KEY, JSON.stringify(validated));
     }
   } catch (err) {
-    console.warn('[CustomThemeBus] Failed to persist theme mod:', err);
+    rendererLogger.warn('[CustomThemeBus] Failed to persist theme mod:', err);
   }
 
   const prefersDark =
@@ -919,7 +916,7 @@ export function clearThemeMod(): void {
       localStorage.removeItem(THEME_MOD_STORAGE_KEY);
     }
   } catch (err) {
-    console.warn('[CustomThemeBus] Failed to clear stored theme mod:', err);
+    rendererLogger.warn('[CustomThemeBus] Failed to clear stored theme mod:', err);
   }
   applyThemeModCssVars(null, 'dark');
 }
@@ -956,7 +953,7 @@ export async function syncThemeModFromBackend(): Promise<ZavorthThemeModSpec | n
     applyThemeMod(parsed);
     return parsed;
   } catch (err) {
-    console.warn('[CustomThemeBus] Failed to sync active backend Theme Mod:', err);
+    rendererLogger.warn('[CustomThemeBus] Failed to sync active backend Theme Mod:', err);
     return null;
   }
 }

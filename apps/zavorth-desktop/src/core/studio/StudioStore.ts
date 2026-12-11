@@ -19,6 +19,7 @@ import type {
   StudioSpatialNode,
   StudioTokenItem,
 } from './StudioContracts';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 export type {
   StudioViewMode,
@@ -501,9 +502,7 @@ export function exportStudioDesign(format: 'html' | 'markdown' | 'json' | 'compo
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-    } catch {
-      // Fallback
-    }
+    } catch (error) { rendererLogger.debug('Fallback', error); }
   }
 
   addStudioLog('info', `Exported artifact bundle: ${fileName}`, 'export');

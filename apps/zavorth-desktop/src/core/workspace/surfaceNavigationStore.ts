@@ -6,6 +6,7 @@ import { parseDeepLink } from '../../../electron/deep-link.js';
 import { routeDeepLink } from '@/core/shell/DeepLinkBridge';
 import { openRightPaneTab } from '@/core/workspace/workspaceLayoutStorage';
 import { openFileInStudio } from '@/core/studio/StudioStore';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 /**
  * Target URL currently requested by chat links, Prism widgets, or Lightbox source buttons
@@ -243,7 +244,7 @@ export async function openUrlExternally(rawUrl: string): Promise<boolean> {
     const result = await desktopBridge.openExternalUrl(parsed.toString());
     return result.ok;
   } catch (error: unknown) {
-    console.warn('[SurfaceNavigation] External URL open failed:', error);
+    rendererLogger.warn('[SurfaceNavigation] External URL open failed:', error);
     return false;
   }
 }
@@ -265,7 +266,7 @@ export function openFileInSidePanel(filePath: string): boolean {
       }
     })
     .catch((error: unknown) => {
-      console.warn('[SurfaceNavigation] Workspace file read error:', cleanPath, error);
+      rendererLogger.warn('[SurfaceNavigation] Workspace file read error:', cleanPath, error);
     });
 
   if (typeof window !== 'undefined') {
@@ -291,7 +292,7 @@ export async function openFileExternally(filePath: string): Promise<boolean> {
     }
     return result.ok;
   } catch (error: unknown) {
-    console.warn('[SurfaceNavigation] External file open failed:', error);
+    rendererLogger.warn('[SurfaceNavigation] External file open failed:', error);
     openFileInSidePanel(trimmed);
     return false;
   }
@@ -318,9 +319,7 @@ export async function resolveFaviconDataUrl(rawUrl: string): Promise<string | nu
         resolvedFaviconMemoryCache.set(origin, response.dataUrl);
         return response.dataUrl;
       }
-    } catch {
-      // Desktop IPC unavailable in Web mode; fall through to standard origin favicon.
-    } finally {
+    } catch (error) { rendererLogger.debug('Desktop IPC unavailable in Web mode; fall through to standard origin favicon.', error); } finally {
       inflightFaviconRequests.delete(origin);
     }
 

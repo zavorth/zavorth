@@ -13,6 +13,7 @@ import {
   IconUpload,
 } from '@tabler/icons-react';
 import type { Message } from '@zavorth/gateway-client-core';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export type RoomFileCategory = 'all' | 'image' | 'document' | 'code';
 
@@ -62,9 +63,7 @@ function loadPinnedFiles(channelId: string): readonly RoomLibraryFile[] {
 function savePinnedFiles(channelId: string, files: readonly RoomLibraryFile[]): void {
   try {
     localStorage.setItem(`${STORAGE_PREFIX}${channelId}`, JSON.stringify(files));
-  } catch {
-    // Ignore quota errors
-  }
+  } catch (error) { rendererLogger.debug('Ignore quota errors', error); }
 }
 
 export const RoomFileLibraryView: React.FC<RoomFileLibraryViewProps> = ({

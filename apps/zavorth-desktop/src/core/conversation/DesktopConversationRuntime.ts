@@ -27,6 +27,7 @@ import {
 } from '../realtime/RealtimeClient.js';
 import { sendChatMessage } from '../gateway/GatewayStores.js';
 import { deliverPromptToBot, dispatchPromptToSession } from '../session/SessionBus.js';
+import { rendererLogger } from '../logging/rendererLogger.js';
 
 const DEFAULT_RECEIPT_RETENTION_MS = 7 * 24 * 60 * 60 * 1_000;
 
@@ -102,7 +103,7 @@ export class BrowserWebSocketRealtimeTransport implements RealtimeTransportPort 
       }
     });
     ws.addEventListener('error', (error) => {
-      console.warn('[BrowserWebSocketRealtimeTransport] WebSocket error:', error);
+      rendererLogger.warn('[BrowserWebSocketRealtimeTransport] WebSocket error:', error);
     });
     ws.addEventListener('message', (msg) => {
       try {
@@ -122,7 +123,7 @@ export class BrowserWebSocketRealtimeTransport implements RealtimeTransportPort 
           );
         }
       } catch (error: unknown) {
-        console.warn('[BrowserWebSocketRealtimeTransport] Ignored malformed realtime frame:', error);
+        rendererLogger.warn('[BrowserWebSocketRealtimeTransport] Ignored malformed realtime frame:', error);
       }
     });
   }
@@ -176,9 +177,7 @@ export function resolveDesktopConversationWsUrl(explicitUrl?: string): string {
       parsed.pathname = '/api/web/conversations/ws';
       parsed.search = '';
       return parsed.toString();
-    } catch {
-      // Fall back to default URL when VITE_ZAVORTH_GATEWAY_URL is malformed.
-    }
+    } catch (error) { rendererLogger.debug('Fall back to default URL when VITE_ZAVORTH_GATEWAY_URL is malformed.', error); }
   }
   return 'ws://127.0.0.1:3000/api/web/conversations/ws';
 }
@@ -289,7 +288,7 @@ export function createDesktopOutboxRecoveryScheduler(options: {
       };
     },
     onError: (error) => {
-      console.warn('[DesktopConversationRuntime] Outbox recovery pass failed:', error);
+      rendererLogger.warn('[DesktopConversationRuntime] Outbox recovery pass failed:', error);
     },
   });
 
