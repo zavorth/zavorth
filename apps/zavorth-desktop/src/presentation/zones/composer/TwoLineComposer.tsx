@@ -59,6 +59,7 @@ import {
   cancelActiveStream,
   botsStore,
   sessionsStore,
+  botSessionsStore,
   activeSessionIdStore,
   appendMessageToSession,
   createNewSession,
@@ -278,6 +279,51 @@ export interface ComposerProps {
   readonly targetSessionId?: string;
   readonly compact?: boolean;
   readonly conversationMode?: TwoLineComposerConversationMode;
+}
+
+/**
+ * A direct-send attempt that did not land: the conversation backend returned a
+ * non-accepted status (the delivery status union is
+ * `accepted | dispatched | partial | rejected`, so anything outside the
+ * accepted set is a failure) or delivery/persistence threw.
+ * `bubbleAppended` is observed from the transcript stores: it is true when a
+ * user bubble reached `sessionsStore`/`chatMessagesStore` during the attempt
+ * (the local path appends optimistically before the outcome is known). When
+ * true the composer draft must not be restored — resending would duplicate
+ * the bubble, which already carries its text, attachments, and retry state.
+ * When false nothing was appended (pre-append validation/persistence or a
+ * gateway rejection before any local append) and keeping the draft is safe.
+ */
+class DirectSendFailure extends Error {
+  readonly bubbleAppended: boolean;
+  readonly originalError: unknown;
+
+  constructor(message: string, bubbleAppended: boolean, originalError?: unknown) {
+    super(message);
+    this.name = 'DirectSendFailure';
+    this.bubbleAppended = bubbleAppended;
+    this.originalError = originalError;
+  }
+}
+
+function isDirectSendFailure(error: unknown): error is DirectSendFailure {
+  return error instanceof DirectSendFailure;
+}
+
+/** Mirrors the room branch: only these delivery statuses mean the send landed. */
+function isAcceptedConversationStatus(status: string): boolean {
+  return status === 'accepted' || status === 'dispatched' || status === 'partial';
+}
+
+function countUserMessagesForSession(sessionId: string): number {
+  const session =
+    sessionsStore.get().find((candidate) => candidate.id === sessionId) ??
+    botSessionsStore.get().find((candidate) => candidate.id === sessionId);
+  return session?.messages.filter((message) => message.role === 'user').length ?? 0;
+}
+
+function countChatUserMessages(): number {
+  return chatMessagesStore.get().filter((message) => message.role === 'user').length;
 }
 
 const MAX_DIRECT_PASTE_BYTES = 65_536;
@@ -779,30 +825,83 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       messageText: string,
       elementContext?: { readonly selector: string; readonly text: string; readonly outerHtml?: string },
       attachedItems?: readonly ChatAttachment[],
-    ): Promise<void> => {
+    ): Promise<Awaited<ReturnType<typeof sendConversationMessage>>> => {
       const selected = selectedConversationStore.get();
       let sessionId = targetSessionId || activeSessionIdStore.get();
       const backend = getWorkspaceGatewayPort().isLive() ? 'gateway' : 'local';
-      if (!sessionId && !(selected && selected.kind === 'direct' && (!targetSessionId || selected.sessionId === targetSessionId))) {
-        sessionId = await createNewSession(messageText.trim().slice(0, 48) || 'New Session');
+      // Baseline user-bubble counts so a failure can tell whether the
+      // optimistic bubble was already appended during this attempt (see
+      // DirectSendFailure). Captured after target resolution, before sending.
+      let baseline: {
+        readonly sessionId: string;
+        readonly userCount: number;
+        readonly chatUserCount: number;
+      } | null = null;
+      const bubbleAppendedSinceBaseline = (): boolean => {
+        if (!baseline) return false;
+        if (countUserMessagesForSession(baseline.sessionId) > baseline.userCount) return true;
+        return (
+          chatSessionIdStore.get() === baseline.sessionId &&
+          countChatUserMessages() > baseline.chatUserCount
+        );
+      };
+      try {
+        if (!sessionId && !(selected && selected.kind === 'direct' && (!targetSessionId || selected.sessionId === targetSessionId))) {
+          sessionId = await createNewSession(messageText.trim().slice(0, 48) || 'New Session');
+        }
+        const target =
+          selected && selected.kind === 'direct' && (!targetSessionId || selected.sessionId === targetSessionId)
+            ? selected
+            : sessionId
+              ? createDirectConversationTarget({ id: sessionId, backend })
+              : null;
+        if (!target) {
+          throw new DirectSendFailure('No direct conversation target is available.', false);
+        }
+        if (target.kind === 'direct') {
+          baseline = {
+            sessionId: target.sessionId,
+            userCount: countUserMessagesForSession(target.sessionId),
+            chatUserCount: countChatUserMessages(),
+          };
+        }
+        const conversationAttachments = toConversationAttachments(attachedItems);
+        const result = await sendConversationMessage({
+          target,
+          message: messageText,
+          ...(elementContext ? { elementContext } : {}),
+          ...(conversationAttachments ? { attachments: conversationAttachments } : {}),
+        });
+        // The service returns (does not throw) non-accepted receipts such as
+        // `rejected`; inspecting the status here keeps every caller from
+        // mistaking a rejected send for a successful one.
+        if (!isAcceptedConversationStatus(result.status)) {
+          throw new DirectSendFailure(
+            `Conversation backend returned status "${result.status}".`,
+            bubbleAppendedSinceBaseline(),
+            result,
+          );
+        }
+        return result;
+      } catch (error: unknown) {
+        if (error instanceof DirectSendFailure) throw error;
+        throw new DirectSendFailure(
+          error instanceof Error ? error.message : String(error),
+          bubbleAppendedSinceBaseline(),
+          error,
+        );
       }
-      const target =
-        selected && selected.kind === 'direct' && (!targetSessionId || selected.sessionId === targetSessionId)
-          ? selected
-          : sessionId
-            ? createDirectConversationTarget({ id: sessionId, backend })
-            : null;
-      if (!target) return;
-      const conversationAttachments = toConversationAttachments(attachedItems);
-      await sendConversationMessage({
-        target,
-        message: messageText,
-        ...(elementContext ? { elementContext } : {}),
-        ...(conversationAttachments ? { attachments: conversationAttachments } : {}),
-      });
     },
     [targetSessionId],
   );
+
+  const reportDirectDispatchFailure = (error: unknown) => {
+    toast.error(t('conversations.sendFailed'));
+    rendererLogger.error(
+      '[TwoLineComposer] Failed to dispatch prompt:',
+      isDirectSendFailure(error) ? error.originalError : error,
+    );
+  };
 
   // Composer queue and draft undo integration
   const composerUndo = useComposerQueueUndo({
@@ -810,8 +909,15 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     isBusy,
     isOnline: true,
     onDispatchQueuedEntry: async (entry) => {
-      await dispatchThroughConversation(entry.text);
-      return true;
+      try {
+        await dispatchThroughConversation(entry.text);
+        return true;
+      } catch (error: unknown) {
+        // A failed bubble already in the transcript carries its own retry, so
+        // the queued entry is done; only retry the drain when nothing was
+        // appended. (The drain hook logs the failure itself.)
+        return isDirectSendFailure(error) && error.bubbleAppended;
+      }
     },
     getDraftSnapshot: () => ({
       text: prompt,
@@ -1153,7 +1259,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
     setRecentSteer(steerText);
     setPrompt('');
-    void dispatchThroughConversation(steerText);
+    void dispatchThroughConversation(steerText).catch(reportDirectDispatchFailure);
     steerTimerRef.current = setTimeout(() => {
       setRecentSteer(null);
       steerTimerRef.current = null;
@@ -1222,11 +1328,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       activeSessionIdStore.set(targetSessionId);
     }
 
-    setPrompt('');
-    clearSessionDraft(activeSessionId);
     setMentionQuery(null);
-    attachPickedElement(null);
-    setAttachments([]);
     closeAllPopovers();
 
     const targetSession = sessionsStore.get().find((s) => s.id === activeSessionId);
@@ -1237,10 +1339,21 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         ? `[Context from "${targetSession.sideContext.sourceSessionTitle}"]\n> ${targetSession.sideContext.selectedText.split('\n').join('\n> ')}\n\n`
         : '';
 
-    clearComposerQuotes();
     setIsAnnotationHoverOpen(false);
     const rawUserPayload = trimmed || (element ? 'Inspect and refactor attached element' : '');
     const routedPayload = formatHarnessPromptPrefix(activeExecutionHarness, rawUserPayload);
+    // Clear-on-landing, like the room branch: the draft (text, attachments,
+    // element, quotes) stays put until the send is accepted — or until a
+    // failure that already appended the optimistic bubble. A pre-append
+    // failure keeps everything for retry; a post-append failure drops the
+    // draft instead of restoring text that would duplicate the bubble.
+    const clearComposerAfterSend = () => {
+      setPrompt((current) => (current.trim() === trimmed ? '' : current));
+      clearSessionDraft(activeSessionId);
+      attachPickedElement(null);
+      setAttachments([]);
+      clearComposerQuotes();
+    };
     void dispatchThroughConversation(
       `${quotePrefix}${routedPayload}`,
       element
@@ -1251,12 +1364,24 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           }
         : undefined,
       currentAttachments.length > 0 ? currentAttachments : undefined,
-    ).catch((err: unknown) => {
-      setPrompt((current) => (current.trim().length > 0 ? current : trimmed));
-      chatStreamingStore.set(false);
-      toast.error(t('composer.room.sendFailed'));
-      rendererLogger.error('[TwoLineComposer] Failed to dispatch prompt:', err);
-    });
+    )
+      .then(() => {
+        clearComposerAfterSend();
+      })
+      .catch((error: unknown) => {
+        chatStreamingStore.set(false);
+        if (isDirectSendFailure(error) && error.bubbleAppended) {
+          // The bubble is already in the transcript carrying its failed state
+          // and retry affordance; dropping the draft is correct, restoring
+          // the text would duplicate it on resend.
+          clearComposerAfterSend();
+        }
+        toast.error(t('conversations.sendFailed'));
+        rendererLogger.error(
+          '[TwoLineComposer] Failed to dispatch prompt:',
+          isDirectSendFailure(error) ? error.originalError : error,
+        );
+      });
 
     if (plan.deliverMentionsLocally) {
       deliverToMentionedAgents(trimmed, currentAttachments);
@@ -2009,7 +2134,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         ...(answers ? { answers } : {}),
       });
       if (correction) {
-        void dispatchThroughConversation(correction);
+        void dispatchThroughConversation(correction).catch(reportDirectDispatchFailure);
       }
       return;
     }
@@ -2030,7 +2155,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         ...(answers ? { answers } : {}),
       });
       if (correction) {
-        void dispatchThroughConversation(correction);
+        void dispatchThroughConversation(correction).catch(reportDirectDispatchFailure);
       }
     }
   };
@@ -2111,7 +2236,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           onSteerEntry={(entry) => handleSteerSend(entry.text)}
           onSendEntryNow={(entry) => {
             composerUndo.cancelEntry(entry.id);
-            void dispatchThroughConversation(entry.text);
+            void dispatchThroughConversation(entry.text).catch(reportDirectDispatchFailure);
           }}
           onBeginEdit={(entry) => composerUndo.beginEdit(entry.id)}
         />
@@ -2290,7 +2415,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               isAgentBusy={isBusy}
               onPhaseChange={setLiveTalkPhase}
               onSubmitTranscript={(transcript) => {
-                void dispatchThroughConversation(transcript);
+                void dispatchThroughConversation(transcript).catch(reportDirectDispatchFailure);
               }}
               onEnd={() => setLiveTalkOpen(false)}
             />
@@ -3239,7 +3364,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                         disabled={!activeSessionId || isBusy}
                         onClick={() => {
                           setIsContextPopoverOpen(false);
-                          void dispatchThroughConversation('/compact');
+                          void dispatchThroughConversation('/compact').catch(reportDirectDispatchFailure);
                         }}
                         className="h-8 w-full px-3 rounded-xl border border-zv-line/70 bg-zv-raised/80 hover:bg-zv-hover text-[11.5px] font-medium text-zv-primary flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default"
                       >

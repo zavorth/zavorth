@@ -14,6 +14,7 @@ import {
   activeGroupMembersStore,
   botsStore,
   chatMessagesStore,
+  chatSessionIdStore,
   chatStreamingStore,
   closeChatSession,
   gatewayGroupsStore,
@@ -26,9 +27,11 @@ import {
 import { setRendererGatewayClient } from '../src/core/gateway/RendererGatewayClient';
 import { setFeatureFlag } from '../src/core/gateway/FeatureFlags';
 import {
+  activeSessionIdStore,
   botSessionsStore,
   ensureBotGroupSession,
 } from '../src/core/session/SessionBus';
+import { selectDirectConversation } from '../src/core/conversation/ConversationStore';
 import {
   setStatusStackGroups,
   statusStackGroupsStore,
@@ -298,6 +301,117 @@ describe('authoritative gateway-backed group chat', () => {
       }),
     ]);
     expect(view.container.querySelector('[data-testid="composer-session-controls"]')).toBeNull();
+
+    view.unmount();
+  });
+
+  function setupDirectConversation() {
+    activeGroupIdStore.set(null);
+    activeSessionIdStore.set('direct-session');
+    chatSessionIdStore.set('direct-session');
+    selectDirectConversation({ id: 'direct-session', backend: 'gateway' });
+  }
+
+  function fakeDirectGatewayClient(sendMessage: ReturnType<typeof vi.fn<() => Promise<unknown>>>) {
+    setRendererGatewayClient({
+      state: 'connected' as const,
+      on: () => () => {},
+      sendMessage,
+      listAgents: async () => ({ agents: [] }),
+      // The composer mount syncs sessions from the gateway and falls back to
+      // an empty active session when its id is absent, which would restore an
+      // empty draft mid-test; listing the direct session keeps it stable.
+      listSessions: async () => ({ sessions: [makeSession('direct-session', 'agent-1')] }),
+      listGroups: async () => ({ groups: [] }),
+      listApprovals: async () => ({ approvals: [] }),
+    } as unknown as GatewayClient);
+  }
+
+  async function clickComposerSend(view: ReturnType<typeof renderNode>) {
+    const send = view.container.querySelector('[data-testid="composer-send"]') as HTMLButtonElement;
+    await act(async () => {
+      send.click();
+      for (let tick = 0; tick < 10; tick += 1) {
+        await Promise.resolve();
+      }
+    });
+    return view.container.querySelector('[data-testid="composer-input"]') as HTMLInputElement;
+  }
+
+  it('clears the direct composer when the backend accepts the send', async () => {
+    const sendMessage = vi.fn(async () => ({
+      ok: true,
+      sessionId: 'direct-session',
+      status: 'accepted',
+    }));
+    fakeDirectGatewayClient(sendMessage);
+    setupDirectConversation();
+
+    const view = renderNode(
+      <I18nProvider locale="en">
+        <TwoLineComposer initialPrompt="direct request" />
+      </I18nProvider>,
+    );
+    const input = await clickComposerSend(view);
+
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionId: 'direct-session', message: 'direct request' }),
+    );
+    expect(input.value).toBe('');
+
+    view.unmount();
+  });
+
+  it('keeps the direct draft when the backend rejects the send before any bubble is appended', async () => {
+    const sendMessage = vi.fn(async () => ({
+      ok: false,
+      sessionId: 'direct-session',
+      status: 'rejected',
+    }));
+    fakeDirectGatewayClient(sendMessage);
+    setupDirectConversation();
+
+    const view = renderNode(
+      <I18nProvider locale="en">
+        <TwoLineComposer initialPrompt="direct request" />
+      </I18nProvider>,
+    );
+    const input = await clickComposerSend(view);
+
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    // Nothing was appended locally, so the draft survives for a retry.
+    expect(chatMessagesStore.get()).toEqual([]);
+    expect(input.value).toBe('direct request');
+
+    view.unmount();
+  });
+
+  it('does not restore the direct draft after a post-append failure, so resending cannot duplicate the bubble', async () => {
+    const sendMessage = vi.fn(async ({ message }: { message: string }) => {
+      // Mirror the optimistic append the local delivery path performs before
+      // its outcome is known, then fail with a rejected receipt.
+      chatMessagesStore.set([
+        ...chatMessagesStore.get(),
+        { id: 'optimistic-user-1', role: 'user' as const, content: message, timestamp: Date.now() },
+      ]);
+      return { ok: false, sessionId: 'direct-session', status: 'rejected' };
+    });
+    fakeDirectGatewayClient(sendMessage);
+    setupDirectConversation();
+
+    const view = renderNode(
+      <I18nProvider locale="en">
+        <TwoLineComposer initialPrompt="direct request" />
+      </I18nProvider>,
+    );
+    const input = await clickComposerSend(view);
+
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    // The bubble already landed in the transcript: the composer clears its
+    // draft instead of restoring text a retry would send a second time.
+    expect(chatMessagesStore.get().filter((message) => message.role === 'user')).toHaveLength(1);
+    expect(input.value).toBe('');
 
     view.unmount();
   });
