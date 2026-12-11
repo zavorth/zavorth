@@ -16,7 +16,7 @@ export interface ConnectorExecutionResult {
   startedAt: string;
   completedAt: string;
   durationMs: number;
-  data?: any;
+  data?: Record<string, any>;
   error?: string;
   errorCode?: string;
   metadata?: Record<string, unknown>;
@@ -65,5 +65,5 @@ export interface ConnectorMetadata {
 
 export interface PluginContext {
   config: Record<string, unknown>;
-  bindCapability: (id: string, handler: (action: any) => Promise<any>) => void;
+  bindCapability<TAction>(id: string, handler: (action: TAction) => Promise<unknown>): void;
 }
