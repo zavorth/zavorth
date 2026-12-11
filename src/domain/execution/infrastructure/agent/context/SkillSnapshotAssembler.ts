@@ -103,6 +103,17 @@ function toolName(tool: unknown): string | null {
   return name || null;
 }
 
+function normalizeToolNames(values: unknown): string[] {
+  if (!Array.isArray(values)) {
+    return [];
+  }
+  return Array.from(new Set(
+    values
+      .map((value) => sanitizeTrustPlaneText(normalizeText(value), { maxChars: 120 }))
+      .filter(Boolean),
+  ));
+}
+
 function truncate(value: string, maxLength: number): string {
   if (value.length <= maxLength) {
     return value;
@@ -311,22 +322,26 @@ export class SkillSnapshotAssembler {
   private toEntry(disclosureEntry: SkillDisclosureIndexEntry): SkillSnapshotEntry {
     const trustState = this.mapSourceTrustToState(disclosureEntry.sourceTrust);
     const quarantined = disclosureEntry.sourceTrust === 'blocked';
+    // The manifest lists the tools the skill may expose; the cold prompt stays
+    // metadata-only, but the trust gate needs the names to block them.
+    const toolNames = normalizeToolNames(disclosureEntry.toolNames);
 
-    const riskReport = createImportedCapabilityRiskReport({
-      kind: 'skill',
-      id: disclosureEntry.name,
-      trustState,
-      reasons: quarantined ? ['source-blocked'] : [`source-${disclosureEntry.sourceTrust || 'unknown'}`],
-    });
+    const riskReport = {
+      ...createImportedCapabilityRiskReport({
+        kind: 'skill',
+        id: disclosureEntry.name,
+        trustState,
+        reasons: quarantined ? ['source-blocked'] : [`source-${disclosureEntry.sourceTrust || 'unknown'}`],
+      }),
+      ...(toolNames.length > 0 ? { toolNames } : {}),
+    };
 
-    // We don't have tool info in disclosure index, so we'll need to load it on-demand
-    // For now, create entry with minimal info
     const entry: SkillSnapshotEntry = {
       id: sanitizeTrustPlaneText(normalizeText(disclosureEntry.name), { maxChars: 120 }),
       directory: normalizeText(disclosureEntry.dirPath),
-      toolCount: 0,
-      toolNames: [],
-      hasToolsMarkdown: false,
+      toolCount: toolNames.length,
+      toolNames,
+      hasToolsMarkdown: toolNames.length > 0,
       hasEntryPoint: false,
       trustState: riskReport.trustState,
       quarantined: riskReport.quarantined,

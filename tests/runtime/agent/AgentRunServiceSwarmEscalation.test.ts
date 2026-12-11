@@ -35,13 +35,13 @@ describe('AgentRunService swarm escalation', () => {
     expect(result.ok).toBe(true);
     expect(result.run).toEqual(expect.objectContaining({
       status: 'waiting_approval',
-      summary: 'Structured swarm proposal waiting for approval.',
+      summary: 'Waiting for approval to launch a 3-agent dynamic hierarchy.',
     }));
     expect(result.run.approvals).toEqual([
       expect.objectContaining({
         status: 'pending',
         risk: 'attention',
-        title: 'Approve structured swarm',
+        title: 'Swarm escalation approval requested',
       }),
     ]);
     expect(result.run.metadata).toEqual(expect.objectContaining({
@@ -59,7 +59,9 @@ describe('AgentRunService swarm escalation', () => {
       }),
       swarmEscalationProposal: expect.objectContaining({
         source: 'AgentRunService',
-        launchServiceCalled: false,
+        target: 'swarm',
+        kind: 'dynamic-hierarchy',
+        approvalId: expect.stringMatching(/^approval-/),
       }),
     }));
     expect(result.replies[0]).toEqual(expect.objectContaining({
@@ -94,7 +96,8 @@ describe('AgentRunService swarm escalation', () => {
     expect(result.run.metadata.capabilityNegotiation).toBeUndefined();
     expect(result.run.metadata.swarmEscalationProposal).toEqual(expect.objectContaining({
       target: 'swarm',
-      launchServiceCalled: false,
+      kind: 'dynamic-hierarchy',
+      approvalId: expect.stringMatching(/^approval-/),
     }));
     expect(result.replies[0].text).toContain('Structured swarm proposal prepared.');
   });
@@ -283,12 +286,12 @@ describe('AgentRunService swarm escalation', () => {
     expect(executor).not.toHaveBeenCalled();
     expect(result.run.status).toBe('waiting_approval');
     expect(result.run.approvals[0]).toEqual(expect.objectContaining({
-      title: 'Approve Swarm Scale Plane',
+      title: 'Swarm escalation approval requested',
       risk: 'attention',
     }));
     expect(result.run.metadata.swarmEscalationProposal).toEqual(expect.objectContaining({
       kind: 'scale-plane',
-      launchServiceCalled: false,
+      approvalId: expect.stringMatching(/^approval-/),
       scalePlan: expect.objectContaining({
         desiredAgents: 4000,
         maxSteps: 4000,
@@ -296,7 +299,7 @@ describe('AgentRunService swarm escalation', () => {
       }),
     }));
     expect(result.replies[0].text).toContain('Swarm Scale Plane proposal prepared.');
-    expect(result.replies[0].text).toContain('Agentes planejados: 4000.');
+    expect(result.replies[0].text).toContain('Planned scale: 4000 desired agent(s)');
   });
 
   it('proposes a Swarm Scale Plane from structured workload size without explicit swarm tools', async () => {
@@ -426,7 +429,8 @@ describe('AgentRunService swarm escalation', () => {
       runId: `agent-run:${pending.run.id}:scale`,
       objective: request.text,
       desiredAgents: 300,
-      maxSteps: 4000,
+      // Steps scale with the desired agents (10 per agent), capped at 4000.
+      maxSteps: 3000,
       maxConcurrency: 30,
       persistState: true,
     }));

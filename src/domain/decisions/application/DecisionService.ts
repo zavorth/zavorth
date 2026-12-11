@@ -16,6 +16,7 @@ import {
   type SurfaceResponseBlock,
 } from '../../../contracts/decision/DecisionContract.js';
 import { DecisionError } from '../domain/DecisionErrors.js';
+import { isOwnerRole } from '../../governance/domain/actors/OwnerAuthority.js';
 import { assertDecisionTransition } from '../domain/DecisionState.js';
 import type { DecisionEventBus } from '../infrastructure/DecisionEventBus.js';
 import type { DecisionListFilter, DecisionStorePort } from '../infrastructure/DecisionStore.js';
@@ -684,7 +685,7 @@ export class DecisionService {
     if (ctx.orgId !== request.orgId) {
       throw new DecisionError('forbidden', 'Cross-organization decision access is denied.');
     }
-    if (ctx.orgRole === 'owner' || ctx.userId === request.requestedBy) {
+    if (isOwnerRole(ctx.orgRole, 'actor') || ctx.userId === request.requestedBy) {
       return;
     }
     if (request.ownerOnly) {
@@ -705,11 +706,11 @@ export class DecisionService {
     if (ctx.orgId !== request.orgId) {
       throw new DecisionError('forbidden', 'Cross-organization decision access is denied.');
     }
-    if (request.ownerOnly && ctx.orgRole !== 'owner') {
+    if (request.ownerOnly && !isOwnerRole(ctx.orgRole, 'actor')) {
       throw new DecisionError('forbidden', 'Only an organization owner may decide this card.');
     }
     if (request.approvers?.people && request.approvers.people.length > 0) {
-      if (!request.approvers.people.includes(ctx.userId) && ctx.orgRole !== 'owner') {
+      if (!request.approvers.people.includes(ctx.userId) && !isOwnerRole(ctx.orgRole, 'actor')) {
         throw new DecisionError('forbidden', 'Actor is not in the authorized approvers list.');
       }
     }
@@ -717,7 +718,7 @@ export class DecisionService {
       const hasRole =
         ctx.orgRole === request.approvers.role ||
         (ctx.roles?.includes(request.approvers.role) ?? false) ||
-        ctx.orgRole === 'owner';
+        isOwnerRole(ctx.orgRole, 'actor');
       if (!hasRole) {
         throw new DecisionError('forbidden', `Actor lacks required role '${request.approvers.role}'.`);
       }

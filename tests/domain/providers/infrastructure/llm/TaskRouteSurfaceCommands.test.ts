@@ -58,7 +58,7 @@ describe('TaskRouteSurfaceCommands', () => {
     const result = commands.handleRouteArgs(ctx(), 'set code gemini/gemini effort turbo');
     expect(result.handled).toBe(true);
     expect(result.text).toMatch(/Invalid effort "turbo"/i);
-    expect(result.text).toMatch(/none, low, medium, high, xhigh/i);
+    expect(result.text).toMatch(/none, minimal, low, medium, high, xhigh, max, adaptive, enabled/i);
   });
 
   it('rejects invalid role', () => {

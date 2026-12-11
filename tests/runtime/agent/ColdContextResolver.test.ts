@@ -4,25 +4,24 @@ import {
   MemoryContextAssembler,
   SkillSnapshotAssembler,
 } from '../../../src/runtime/agent/index.js';
-import type { SkillManifest } from '../../../src/domain/memory/application/context-engine/SkillScanner.js';
 import type { McpRuntimeSnapshot } from '../../../src/domain/ecosystem/mcp/McpRuntimeService.js';
 
-function createSkillManifest(overrides: Partial<SkillManifest> = {}): SkillManifest {
-  return {
-    id: 'workspace-reporter',
-    directory: 'C:/repo/Zavorth/skill-library/workspace-reporter',
-    toolsMarkdown: '# Workspace reporter\nReports workspace state.',
-    toolDefinitions: [
-      {
-        name: 'workspace_report',
-      },
-    ],
-    entryPoint: 'C:/repo/Zavorth/skill-library/workspace-reporter/index.ts',
-    metadata: {
-      category: 'workspace',
+function createSkillSnapshot() {
+  return new SkillSnapshotAssembler({
+    scanner: {
+      listDisclosureIndex: () => [{
+        name: 'workspace-reporter',
+        description: 'Reports workspace state.',
+        sourceTrust: 'trusted',
+        bundleTags: ['workspace'],
+        supportFileCount: 0,
+        dirPath: 'C:/repo/Zavorth/skill-library/workspace-reporter',
+        skillFilePath: 'C:/repo/Zavorth/skill-library/workspace-reporter/SKILL.md',
+        toolNames: ['workspace_report'],
+      }],
+      viewSkill: () => null,
     },
-    ...overrides,
-  };
+  }).assemble({ maxPromptChars: 600 });
 }
 
 function createMcpRuntimeSnapshot(overrides: Partial<McpRuntimeSnapshot> = {}): McpRuntimeSnapshot {
@@ -203,12 +202,7 @@ describe('ColdContextResolver', () => {
       connectedToolNames: ['search_memory', 'scan_local_metadata', 'understand_file'],
       compact: true,
     });
-    const skillSnapshot = new SkillSnapshotAssembler().assemble({
-      manifests: [
-        createSkillManifest(),
-      ],
-      maxPromptChars: 600,
-    });
+    const skillSnapshot = createSkillSnapshot();
     const mcpSnapshot = new McpSnapshotAssembler().assemble({
       snapshot: createMcpRuntimeSnapshot(),
     });
@@ -236,7 +230,10 @@ describe('ColdContextResolver', () => {
     }));
     expect(snapshot.canonical.metadata.contextLayers).toEqual(['hot', 'warm', 'cold']);
     expect(snapshot.canonical.memoryPrompt).toContain('search_memory');
-    expect(snapshot.canonical.skillPrompt).toContain('workspace_report');
+    // Skills load through progressive disclosure: the cold prompt carries the
+    // manifest identity and summary, not the full tool catalogue.
+    expect(snapshot.canonical.skillPrompt).toContain('progressive disclosure');
+    expect(snapshot.canonical.skillPrompt).toContain('workspace-reporter');
     expect(snapshot.canonical.mcpSnapshot).toEqual(expect.objectContaining({
       status: 'available',
       capabilities: ['filesystem'],

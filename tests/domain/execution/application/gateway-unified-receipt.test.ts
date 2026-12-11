@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { ZavorthExternalAgentGatewayService } from '../../../../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
 import type { AcpLiveSessionService } from '../../../../src/domain/sessions/application/AcpLiveSessionService.js';
 
@@ -22,6 +23,11 @@ describe('ZavorthExternalAgentGatewayService unified receipt fields (T4)', () =>
       projectRoot: tmpDir,
       registryFile,
       now: () => new Date('2026-08-31T00:00:00.000Z'),
+      // The CLI transport is exercised synchronously here; the async path is
+      // covered separately with the durable queue adapter.
+      spawnSync: spawnSync as NonNullable<
+        ConstructorParameters<typeof ZavorthExternalAgentGatewayService>[0]['spawnSync']
+      >,
       ...(acpSessionService ? { acpSessionService } : {}),
     });
   }

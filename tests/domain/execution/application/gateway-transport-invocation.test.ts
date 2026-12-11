@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { ZavorthExternalAgentGatewayService } from '../../../../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
 import type { AcpLiveSessionService } from '../../../../src/domain/sessions/application/AcpLiveSessionService.js';
 
@@ -22,6 +23,11 @@ describe('ZavorthExternalAgentGatewayService transport chain invocation (T3)', (
       projectRoot: tmpDir,
       registryFile,
       now: () => new Date('2026-08-31T00:00:00.000Z'),
+      // The production composition root injects a durable queue adapter for
+      // the async CLI path; this suite exercises the synchronous transport.
+      spawnSync: spawnSync as NonNullable<
+        ConstructorParameters<typeof ZavorthExternalAgentGatewayService>[0]['spawnSync']
+      >,
       ...overrides,
     });
   }

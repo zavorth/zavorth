@@ -12,8 +12,10 @@
  * disagree about what the shortcut is.
  */
 
+import { CONTRACTS } from '../registry.js';
+
 /** The version of the persisted hotkey configuration. */
-export const VOICE_HOTKEY_CONTRACT_VERSION = 'voice-hotkey/v1' as const;
+export const VOICE_HOTKEY_CONTRACT_VERSION = CONTRACTS.VOICE_HOTKEY;
 
 /**
  * The global shortcuts the voice island owns, with the combos it ships.

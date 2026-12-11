@@ -34,6 +34,7 @@ import type { MemoryClassifierVerdict } from '../../../src/domain/memory/domain/
 import { canonicalScopeId, createProjectScope } from '../../../src/domain/memory/domain/scope/MemoryScope.js';
 import { profileScopeId } from '../../../src/domain/memory/domain/scope/MemoryScopeLadder.js';
 import { MemoryService } from '../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
+import { createMemoryCitation } from '../../../src/domain/memory/domain/MemoryCitation.js';
 import { MemoryEvidenceService } from '../../../src/domain/memory/infrastructure/workspace/MemoryEvidenceService.js';
 import { RepositorySignatureReader } from '../../../src/domain/memory/infrastructure/workspace/RepositorySignatureReader.js';
 
@@ -332,6 +333,13 @@ export class MemoryScopeE2EHarness {
       input.category ?? 'general',
       {
         scopeId: decision.scopeId,
+        // Every durable fact carries the artifacts that justify it; the
+        // harness writes exactly the way the runtime writes.
+        citation: createMemoryCitation({
+          origin: 'system',
+          eventIds: [`e2e-write:${input.userId}:${input.key}:${this.clock.toISOString()}`],
+          references: [decision.scopeId],
+        }),
         metadata: {
           scopeDecision: decision,
           ...(input.sessionId ? { sessionId: input.sessionId } : {}),

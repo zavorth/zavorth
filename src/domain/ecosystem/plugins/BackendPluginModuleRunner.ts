@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import vm from 'node:vm';
 import type {
   PluginDisposer,
   PluginFiberContext,
@@ -46,6 +47,33 @@ function extractPluginApplyFn(mod: RawPluginModuleShape): BackendPluginApplyFn |
   return null;
 }
 
+type PluginModuleImporter = (specifier: string) => Promise<RawPluginModuleShape>;
+
+/**
+ * Dynamic import kept outside the CommonJS transform: backend plugin entries
+ * are ESM files (usually `.mjs`), and the cache-busting query must reach
+ * Node's ESM loader intact. A literal `import()` is down-levelled to
+ * `require()` by the test transform, which then treats `?v=...` as part of
+ * the filename.
+ *
+ * Jest additionally caches ESM modules by file path and ignores the query, so
+ * a hot-reload would return the previous module. Its runtime runs under
+ * `--experimental-vm-modules`, where the main-context loader keeps native URL
+ * semantics (query included). Production keeps the plain native import.
+ */
+function createPluginModuleImporter(): PluginModuleImporter {
+  if (process.env.JEST_WORKER_ID === undefined) {
+    return new Function('specifier', 'return import(specifier);') as PluginModuleImporter;
+  }
+  const script = new vm.Script('(specifier) => import(specifier)', {
+    filename: 'backend-plugin-module-importer.js',
+    importModuleDynamically: vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER,
+  });
+  return script.runInThisContext() as PluginModuleImporter;
+}
+
+const importPluginModule = createPluginModuleImporter();
+
 /**
  * Dynamically imports a validated backend plugin entry module with cache-busting
  * so hot-reloading an edited plugin loads the updated ESM module cleanly.
@@ -56,7 +84,7 @@ export async function loadBackendPluginModule(
 ): Promise<BackendPluginApplyFn> {
   const fileUrl = pathToFileURL(path.resolve(entryFilePath));
   fileUrl.searchParams.set('v', cacheBustToken);
-  const imported = (await import(fileUrl.href)) as RawPluginModuleShape;
+  const imported = await importPluginModule(fileUrl.href);
   const applyFn = extractPluginApplyFn(imported);
   if (!applyFn) {
     throw new Error(

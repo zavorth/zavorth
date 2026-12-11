@@ -95,7 +95,10 @@ describe('PackageScriptsContractHygiene', () => {
       expect(pkg.scripts[gate]).toBeDefined();
     }
     expect(pkg.scripts.typecheck).toContain('tsc');
-    expect(pkg.scripts.gate).toContain('typecheck');
+    // The gate is the fast product + architecture verification chain; the
+    // full TypeScript pass is a separate CI job (`typecheck`).
+    expect(pkg.scripts.gate).toContain('npm run verify:product-fast');
+    expect(pkg.scripts.gate).toContain('npm run verify:arch');
   });
 
   it('resolves every script invoked by automation surfaces', () => {

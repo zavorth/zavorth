@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { isOwnerRole } from '../../governance/domain/actors/OwnerAuthority.js';
 import { evaluateChannelPermissionOverride } from './RoomReplyPolicyEvaluator.js';
 import type {
   Channel,
@@ -662,7 +663,7 @@ export class GatewayConversationService {
     if (input.scopeType === 'channel') {
       const channel = this.#requireChannel(ctx.orgId, scopeId as ConversationId);
       this.#requireManageAccess(ctx, channel);
-    } else if (ctx.orgRole !== 'admin' && ctx.orgRole !== 'owner') {
+    } else if (ctx.orgRole !== 'admin' && !isOwnerRole(ctx.orgRole, 'actor')) {
       throw new GatewayConversationError('forbidden', 'Insufficient permissions to manage category overrides.');
     }
     const allow = [...new Set(input.allow)];
@@ -904,7 +905,7 @@ export class GatewayConversationService {
     if (!existing) {
       throw new GatewayConversationError('not_found', 'Space member not found.');
     }
-    if (existing.role === 'owner') {
+    if (isOwnerRole(existing.role, 'actor')) {
       throw new GatewayConversationError('forbidden', 'Cannot change the role of the Space owner.');
     }
     const nextRole = requireConversationMemberRole(role);
@@ -926,7 +927,7 @@ export class GatewayConversationService {
     if (!existing) {
       throw new GatewayConversationError('not_found', 'Space member not found.');
     }
-    if (existing.role === 'owner') {
+    if (isOwnerRole(existing.role, 'actor')) {
       throw new GatewayConversationError('forbidden', 'Cannot remove the Space owner.');
     }
     if (existing.memberType === 'zavorth_peer' && existing.nodeId) {
@@ -1308,10 +1309,10 @@ export class GatewayConversationService {
         'Members cannot remove themselves; use conversation.leave.',
       );
     }
-    if (existing.role === 'owner') {
+    if (isOwnerRole(existing.role, 'actor')) {
       const activeOwners = this.#store
         .listMembers(ctx.orgId, conversationId)
-        .filter((member) => !member.leftAt && member.role === 'owner');
+        .filter((member) => !member.leftAt && isOwnerRole(member.role, 'actor'));
       if (activeOwners.length <= 1) {
         throw new GatewayConversationError(
           'forbidden',
@@ -1538,7 +1539,7 @@ export class GatewayConversationService {
       return channel.createdByUserId === ctx.userId;
     }
 
-    if (ctx.orgRole === 'admin' || ctx.orgRole === 'owner') return true;
+    if (ctx.orgRole === 'admin' || isOwnerRole(ctx.orgRole, 'actor')) return true;
     const overrides = this.listPermissionOverrides(ctx, 'channel', channel.id);
     const verdict = evaluateChannelPermissionOverride(
       overrides,
@@ -1564,7 +1565,7 @@ export class GatewayConversationService {
     if (channel.visibility === 'user_only') {
       return channel.createdByUserId === ctx.userId;
     }
-    if (ctx.orgRole !== 'admin' && ctx.orgRole !== 'owner') {
+    if (ctx.orgRole !== 'admin' && !isOwnerRole(ctx.orgRole, 'actor')) {
       const overrides = this.listPermissionOverrides(ctx, 'channel', channel.id);
       const verdict = evaluateChannelPermissionOverride(
         overrides,
@@ -1590,9 +1591,9 @@ export class GatewayConversationService {
       if (this.#isActivePersonMember(channel, ctx.userId)) return;
       throw new GatewayConversationError('forbidden', 'Insufficient permissions to manage channel.');
     }
-    if (ctx.orgRole === 'owner' || ctx.orgRole === 'admin') return;
+    if (isOwnerRole(ctx.orgRole, 'actor') || ctx.orgRole === 'admin') return;
     const member = this.#store.getMember(channel.orgId, channel.id, 'person', ctx.userId);
-    if (member && !member.leftAt && (member.role === 'owner' || member.role === 'admin')) {
+    if (member && !member.leftAt && (isOwnerRole(member.role, 'actor') || member.role === 'admin')) {
       return;
     }
     throw new GatewayConversationError('forbidden', 'Insufficient permissions to manage channel.');
@@ -1622,7 +1623,7 @@ export class GatewayConversationService {
     spaceId: OrgId,
   ): readonly SpaceMember[] {
     const members = this.#requireSpaceAccess(ctx, spaceId);
-    if (spaceId === ctx.orgId && (ctx.orgRole === 'owner' || ctx.orgRole === 'admin')) {
+    if (spaceId === ctx.orgId && (isOwnerRole(ctx.orgRole, 'actor') || ctx.orgRole === 'admin')) {
       return members;
     }
     const space = this.#store.getSpace
@@ -1632,7 +1633,7 @@ export class GatewayConversationService {
     const actor = members.find(
       (member) => member.memberType === 'person' && member.memberId === ctx.userId,
     );
-    if (actor && (actor.role === 'owner' || actor.role === 'admin')) return members;
+    if (actor && (isOwnerRole(actor.role, 'actor') || actor.role === 'admin')) return members;
     throw new GatewayConversationError(
       'forbidden',
       'Insufficient permissions to manage this Space.',

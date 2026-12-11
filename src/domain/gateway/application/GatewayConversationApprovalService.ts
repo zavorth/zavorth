@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { isOwnerRole } from '../../governance/domain/actors/OwnerAuthority.js';
 import type {
   ConversationId,
   MessageId,
@@ -999,7 +1000,7 @@ export class GatewayConversationApprovalService {
   }
 
   #canViewActionPayload(ctx: ConversationAuthContext, decision: DecisionRequest): boolean {
-    if (ctx.orgRole === 'owner' || ctx.orgRole === 'admin') return true;
+    if (isOwnerRole(ctx.orgRole, 'actor') || ctx.orgRole === 'admin') return true;
     if (ctx.userId === decision.requestedBy) return true;
     return decision.approvers?.people?.includes(ctx.userId) ?? false;
   }

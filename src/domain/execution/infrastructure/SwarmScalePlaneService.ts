@@ -4,6 +4,7 @@ import path from 'path';
 import { z } from 'zod';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { CONTRACTS } from '../../../contracts/registry.js';
 import { swarmPlaneEventSchema } from './SwarmPlaneEvents.js';
 import type { SwarmPlaneEvent, SwarmPlaneEventSink } from './SwarmPlaneEvents.js';
 import type { ToolExecutor } from './executors/ToolExecutor.js';
@@ -21,7 +22,7 @@ export type {
   SwarmScalePlannerMode,
 } from '../../../contracts/execution/SwarmScalePlaneContract.js';
 
-export const SWARM_SCALE_PLANE_CONTRACT_VERSION = '2026-06-01.swarm-scale-plane' as const;
+export const SWARM_SCALE_PLANE_CONTRACT_VERSION = CONTRACTS.SWARM_SCALE_PLANE;
 
 export type SwarmScaleRunStatus = 'planned' | 'running' | 'paused' | 'completed' | 'failed' | 'cancelled';
 export type SwarmScaleAgentStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';

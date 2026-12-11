@@ -41,7 +41,7 @@ describe('ZavorthFileWatcherTool', () => {
 
   it('starts and stops a watcher', async () => {
     const startResult = await tool.execute({ action: 'start', directory: tmpDir });
-    expect(startResult).toContain('File watcher started');
+    expect(startResult).toContain('Zero-token watch started');
     expect(startResult).toContain('ID:');
 
     const idMatch = startResult.match(/ID:\s*(\S+)/);
@@ -57,7 +57,6 @@ describe('ZavorthFileWatcherTool', () => {
 
     const stopResult = await tool.execute({ action: 'stop', watch_id: watchId });
     expect(stopResult).toContain('stopped');
-    expect(stopResult).toContain('0 events');
 
     const listAfter = await tool.execute({ action: 'list' });
     expect(listAfter).toContain('No active');

@@ -352,7 +352,7 @@ jobs:
       - name: Install desktop test dependencies
         run: |
           if [ -f apps/zavorth-desktop/package.json ]; then
-            npm install --prefix apps/zavorth-desktop --ignore-scripts --no-audit --no-fund --silent
+            bun install --ignore-scripts --silent
           fi
 
       - name: Desktop Jest inventory
@@ -536,6 +536,19 @@ jobs:
           npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers --silent \
             || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers
 
+      # dist/ is gitignored, so a fresh checkout has no compiled output.
+      # verify:full includes dist:freshness, which deliberately fails closed
+      # without a build; compile in this job instead of reading the build job's
+      # workspace.
+      - name: Build runtime artifacts
+        run: npm run runtime:build --silent
+
+      # @zavorth/plugin-sdk is consumed through its dist/ types. The package is
+      # a workspace link, so check:ai-gateway cannot resolve its declarations
+      # until the package is built in this job.
+      - name: Build plugin SDK artifacts
+        run: node packages/plugin-sdk/scripts/build.mjs
+
       - name: Run Full Invariants and Ratchets Gate
         run: npm run verify:full
         env:
@@ -559,6 +572,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Download Jest timing reports
         uses: actions/download-artifact@v4

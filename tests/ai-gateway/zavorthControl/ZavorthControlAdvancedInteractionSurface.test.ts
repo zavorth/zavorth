@@ -17,7 +17,10 @@ describe('ZavorthControl Zavorth-native advanced surface', () => {
     const shell = read('src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlControlShell.tsx');
     const css = read('src/ai-gateway/app/(zavorthControl)/control/zavorth-control/styles/zavorthControl.css');
 
-    expect(contract).toContain('zavorth-control-advanced-interaction/v1');
+    const registry = read('src/contracts/registry.ts');
+    expect(registry).toContain("ADVANCED_INTERACTION: 'zavorth-control-advanced-interaction/v1'");
+    expect(contract).toContain('CONTRACTS.ADVANCED_INTERACTION');
+    expect(contract).toContain('ADVANCED_INTERACTION_CONTRACT_VERSION');
     expect(contract).toContain('ZavorthControlAdvancedInteractionToolCallCard');
     expect(contract).toContain('ZavorthControlAdvancedInteractionSubagentCard');
     expect(contract).toContain('ZavorthControlAdvancedInteractionContextMeter');
