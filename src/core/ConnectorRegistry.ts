@@ -14,7 +14,9 @@ import type {
   ConnectorValidationResult,
   ConnectorHealth,
   ConnectorMetadata,
+  CapabilityProvider,
 } from '../contracts/connector/TransactionConnectorContracts.js';
+import type { ZavorthValueRailAdapter } from '../contracts/transaction/ZavorthTransactionPlaneContract.js';
 import { CapabilityRegistry, getCapabilityRegistry } from '../core/CapabilityRegistry.js';
 import { logger } from '../logger.js';
 
@@ -32,6 +34,18 @@ interface ConnectorRegistryEntry {
   healthCheckInterval: ReturnType<typeof setInterval> | null;
   health: ConnectorHealth;
 }
+
+/**
+ * Registration input for value-rail adapters: the transaction-plane adapter
+ * contract plus the descriptive fields the capability descriptor carries.
+ */
+type ValueRailAdapterRegistration = ZavorthValueRailAdapter & {
+  version?: string;
+  description?: string;
+  category?: string;
+  tags?: string[];
+  author?: string;
+};
 
 /**
  * Configuration for the connector registry
@@ -651,7 +665,7 @@ export class ConnectorRegistry {
   /**
    * Registers a ValueRailAdapter for use in the transaction plane
    */
-  registerValueRailAdapter(adapter: any): void {
+  registerValueRailAdapter(adapter: ValueRailAdapterRegistration): void {
     // Store the adapter in the capability registry for discovery
     this.capabilityRegistry.register({
       type: adapter.id,
@@ -659,7 +673,13 @@ export class ConnectorRegistry {
       version: adapter.version || '1.0.0',
       capabilities: adapter.supportedActions,
       isHealthy: true,
-      healthCheck: adapter.probeBalance?.bind(adapter),
+      healthCheck: adapter.probeBalance
+        ? async () => {
+            const startedAt = Date.now();
+            await adapter.probeBalance!();
+            return { healthy: true, lastCheck: new Date().toISOString(), latencyMs: Date.now() - startedAt };
+          }
+        : undefined,
       metadata: {
         id: adapter.id,
         name: adapter.name,
@@ -669,7 +689,7 @@ export class ConnectorRegistry {
         tags: adapter.tags || [],
         author: adapter.author || 'zavorth',
         railType: adapter.railType,
-        declaredFeeHint: adapter.declaredFeeHint,
+        declaredFeeHint: adapter.declaredFeeHint !== undefined ? String(adapter.declaredFeeHint) : undefined,
         valueRailAdapter: true,
       },
     });
@@ -678,7 +698,7 @@ export class ConnectorRegistry {
   /**
    * Gets all registered ValueRailAdapters
    */
-  getValueRailAdapters(): any[] {
+  getValueRailAdapters(): CapabilityProvider[] {
     const adapters = this.capabilityRegistry.listAll().filter(c => c.metadata?.valueRailAdapter === true);
     return adapters;
   }
@@ -686,7 +706,7 @@ export class ConnectorRegistry {
   /**
    * Gets a specific ValueRailAdapter by ID
    */
-  getValueRailAdapter(id: string): any {
+  getValueRailAdapter(id: string): CapabilityProvider | undefined {
     const adapter = this.capabilityRegistry.get(id);
     if (adapter && adapter.metadata?.valueRailAdapter) {
       return adapter;
@@ -697,16 +717,16 @@ export class ConnectorRegistry {
   /**
    * Finds a ValueRailAdapter that supports a specific action
    */
-  findValueRailAdapterForAction(actionKind: string, preferredAdapterId?: string): any | undefined {
+  findValueRailAdapterForAction(actionKind: string, preferredAdapterId?: string): CapabilityProvider | undefined {
     if (preferredAdapterId) {
       const specific = this.getValueRailAdapter(preferredAdapterId);
-      if (specific && specific.supportedActions.includes(actionKind)) {
+      if (specific && specific.capabilities.includes(actionKind)) {
         return specific;
       }
     }
 
-    const explicit = this.capabilityRegistry.listAll().find((adapter: any) =>
-      adapter.metadata?.valueRailAdapter && adapter.supportedActions.includes(actionKind)
+    const explicit = this.capabilityRegistry.listAll().find((adapter) =>
+      adapter.metadata?.valueRailAdapter && adapter.capabilities.includes(actionKind)
     );
     if (explicit) {
       return explicit;
