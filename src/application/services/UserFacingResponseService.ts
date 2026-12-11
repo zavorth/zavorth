@@ -73,7 +73,7 @@ export class UserFacingResponseService {
 
   public static formatExecutionOutput(
     label: string, resultInput: unknown): string {
-    const result = resultInput as ExecutionResultView | null | undefined;
+    const result = (resultInput as ExecutionResultView | null | undefined) ?? {};
     if (
       String(label || '')
         .toLowerCase()
@@ -210,7 +210,7 @@ export class UserFacingResponseService {
 
   private static formatStitchExecutionOutput(
     resultInput: unknown): string {
-    const result = resultInput as ExecutionResultView | null | undefined;
+    const result = (resultInput as ExecutionResultView | null | undefined) ?? {};
     const artifacts = Array.isArray(result?.artifacts) ? result.artifacts : [];
     const imageCount = artifacts.filter((artifact: { kind?: string }) =>
       ['stitch_screenshot', 'stitch_image_url', 'image_preview'].includes(String(artifact?.kind || '').trim()),

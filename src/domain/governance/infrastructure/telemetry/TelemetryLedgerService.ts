@@ -676,13 +676,13 @@ public async getCanonicalEventsBySession(sessionId: string): Promise<CanonicalPr
     };
     
     if (row.tokens_cache_read_count !== null && row.tokens_cache_read_count !== undefined) {
-      tokens.cacheRead = { count: row.tokens_cache_read_count, origin: row.tokens_cache_read_origin };
+      tokens.cacheRead = { count: row.tokens_cache_read_count, origin: row.tokens_cache_read_origin ?? 'estimated' };
     }
     if (row.tokens_cache_write_count !== null && row.tokens_cache_write_count !== undefined) {
-      tokens.cacheWrite = { count: row.tokens_cache_write_count, origin: row.tokens_cache_write_origin };
+      tokens.cacheWrite = { count: row.tokens_cache_write_count, origin: row.tokens_cache_write_origin ?? 'estimated' };
     }
     if (row.tokens_reasoning_count !== null && row.tokens_reasoning_count !== undefined) {
-      tokens.reasoning = { count: row.tokens_reasoning_count, origin: row.tokens_reasoning_origin };
+      tokens.reasoning = { count: row.tokens_reasoning_count, origin: row.tokens_reasoning_origin ?? 'estimated' };
     }
     
     const cost: CostBreakdown = {

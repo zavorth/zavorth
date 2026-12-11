@@ -251,7 +251,7 @@ export class FedNowPaymentClient {
         startedAt: new Date().toISOString(),
         completedAt: new Date().toISOString(),
         durationMs: Date.now() - startTime,
-        data: result,
+        data: result as Record<string, any>,
         metadata: { connector: this.id },
       };
     } catch (error) {

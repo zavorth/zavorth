@@ -232,7 +232,7 @@ export class BaileysWhatsAppChannelAdapter implements GatewayChannelAdapter {
         }
 
         if (connection === 'close') {
-          const statusCode = lastDisconnect?.error?.output?.statusCode;
+          const statusCode = (lastDisconnect?.error as { output?: { statusCode?: number } } | undefined)?.output?.statusCode;
           const isLoggedOut = statusCode === DisconnectReason?.loggedOut || statusCode === 401;
           this.status = 'disconnected';
           this.metrics.lastDisconnectReason = `Closed with status ${statusCode}`;
@@ -284,7 +284,7 @@ export class BaileysWhatsAppChannelAdapter implements GatewayChannelAdapter {
           }
           const chatId = msg.key.remoteJid || '';
           const messageId = msg.key.id || '';
-          const text = this.extractMessageText(msg.message);
+          const text = this.extractMessageText(msg.message as unknown as Record<string, unknown> | undefined);
 
           if (!text.trim() || !chatId) {
             continue;

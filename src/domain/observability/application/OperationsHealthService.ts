@@ -373,7 +373,7 @@ export class OperationsHealthService {
       available: status?.firecrackerReachable ?? false,
       canRun: status?.canRun ?? false,
       detail: status?.detail ?? 'Unknown',
-      transport: status?.transport ?? config.firecrackerTransport,
+      transport: status?.transport ?? (config.firecrackerTransport === 'wsl' ? 'wsl' : 'direct'),
       bridgeReady: status?.bridgeReady ?? false,
       kvmAvailable: status?.kvmAvailable ?? false,
       kernelPresent: status?.kernelPresent ?? false,

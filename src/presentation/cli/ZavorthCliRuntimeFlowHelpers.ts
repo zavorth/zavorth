@@ -100,7 +100,7 @@ export async function executeCliWorkflowQueueCommand(
         generatedAt: snapshot.generatedAt,
         queue: snapshot.workflowQueue,
         counts,
-        jobs: jobs.map((job) => ({
+        jobs: jobs.map((job: (typeof jobs)[number] & { nextAttemptAt?: string | null }) => ({
           id: job.id,
           kind: job.kind,
           runId: job.runId || null,

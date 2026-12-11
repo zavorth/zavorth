@@ -424,7 +424,7 @@ export async function runSensitiveActionFlow(rawArgs: string[] = []): Promise<nu
     || 'Review this workspace in read-only mode.';
   const snapshot = service.buildSnapshot({
     request,
-    decision: readFlexibleStringFlag(rawArgs, 'decision') as unknown as Parameters<typeof service.buildSnapshot>[0]['decision'],
+    decision: readFlexibleStringFlag(rawArgs, 'decision') as unknown as NonNullable<Parameters<typeof service.buildSnapshot>[0]>['decision'],
     approvalId: readFlexibleStringFlag(rawArgs, 'approval-id'),
     sandboxReady: rawArgs.includes('--sandbox-ready'),
     source: 'cli',

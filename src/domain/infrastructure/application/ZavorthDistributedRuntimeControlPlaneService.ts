@@ -62,13 +62,48 @@ export class ZavorthDistributedRuntimeControlPlaneService {
     const [channels, nodes, transports, manifest] = await Promise.all([
       this.safeAsync(() => this.channels.buildSnapshot({
         selectedId: focusId,
-      }), { entries: [], summary: {} }) as Promise<any>, // eslint-disable-line @typescript-eslint/no-explicit-any
+      }), {
+        generatedAt: this.now().toISOString(),
+        entries: [],
+        summary: { total: 0, ready: 0, partial: 0, planned: 0, disabled: 0, configured: 0, sessionSendReady: 0, attachments: 0, groupPolicy: 0, liveReady: 0, catalogReadyButNotLive: 0, defaultRouteAllowed: 0 },
+        selected: null,
+        featuredIds: [],
+        liveCompletion: {
+          channelSelectionRequiresLiveProof: true,
+          catalogSupportIsNotLiveProof: true,
+          sensitiveActionsRequireLiveProof: true,
+          liveBridgeRequiresExplicitOperatorAction: true,
+          rawSecretsSerialized: false,
+          publicApiChannelActionEndpoint: '/api/v1/channels/:id/action',
+          defaultRoutingPolicy: 'ready-and-live-proof',
+          counts: { catalogReady: 0, liveReady: 0, catalogReadyButNotLive: 0, defaultRouteAllowed: 0 },
+        },
+        narrative: { headline: '', operatorSummary: '' },
+      }),
       this.safeAsync(() => this.nodes.buildSnapshot({
         selectedNodeId: focusId,
-      }), { entries: [], summary: {}, capabilityCatalog: [] }) as Promise<any>, // eslint-disable-line @typescript-eslint/no-explicit-any
+      }), {
+        generatedAt: this.now().toISOString(),
+        entries: [],
+        capabilityCatalog: [],
+        summary: { total: 0, paired: 0, pending: 0, online: 0, offline: 0, invokable: 0, capabilities: 0, queued: 0, completedRecently: 0 },
+        selected: null,
+        deviceProfiles: [],
+        recommendedProfiles: [],
+        suggestedActions: [],
+        selectedActivity: null,
+        narrative: { headline: '', operatorSummary: '' },
+      }),
       this.safeAsync(() => this.transports.buildSnapshot({
         selectedId: focusId,
-      }), { entries: [], summary: {}, suggestedActions: [] }) as Promise<any>, // eslint-disable-line @typescript-eslint/no-explicit-any
+      }), {
+        generatedAt: this.now().toISOString(),
+        entries: [],
+        summary: { total: 0, ready: 0, partial: 0, planned: 0, disabled: 0, live: 0, reachable: 0, attentionRequired: 0, pendingWork: 0 },
+        selected: null,
+        suggestedActions: [],
+        narrative: { headline: '', operatorSummary: '' },
+      }),
       this.safeAsync(() => this.accessManifest.buildManifest(), this.snapshotBuilder.buildFallbackManifest()),
     ]);
 

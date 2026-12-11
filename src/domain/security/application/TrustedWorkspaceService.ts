@@ -22,6 +22,18 @@ export interface TrustedWorkspaceEntry {
   allowNetwork: boolean;
 }
 
+type WorkspaceTrustRow = {
+  workspace_id: string;
+  root_hash: string;
+  root_suffix: string;
+  trusted: number;
+  created_at: string;
+  updated_at: string;
+  allow_risk_up_to: string;
+  allow_package_install: number;
+  allow_network: number;
+};
+
 export class TrustedWorkspaceService {
   private static instance: TrustedWorkspaceService | null = null;
   private db!: Database;
@@ -54,21 +66,11 @@ export class TrustedWorkspaceService {
     if (!row) {
       return null;
     }
-    return this.mapRow(row);
+    return this.mapRow(row as unknown as WorkspaceTrustRow);
   }
 
   private mapRow(
-    row: {
-      workspace_id: string;
-      root_hash: string;
-      root_suffix: string;
-      trusted: number;
-      created_at: string;
-      updated_at: string;
-      allow_risk_up_to: string;
-      allow_package_install: number;
-      allow_network: number;
-    }): TrustedWorkspaceEntry {
+    row: WorkspaceTrustRow): TrustedWorkspaceEntry {
     return {
       workspaceId: row.workspace_id,
       rootHash: row.root_hash,

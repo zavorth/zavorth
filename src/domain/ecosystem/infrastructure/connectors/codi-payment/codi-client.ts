@@ -197,13 +197,14 @@ class CoDiPaymentClient {
       if (!validation.valid) {
         errors.push(...validation.errors.map(e => ({ field: 'payload', code: 'MISSING_FIELD', message: e })));
       }
-      if (action.payload.amount <= 0) {
+      const amount = Number(action.payload.amount);
+      if (amount <= 0) {
         errors.push({ field: 'payload', code: 'INVALID_AMOUNT', message: 'Amount must be positive' });
       }
-      if (action.payload.amount > 8000) {
+      if (amount > 8000) {
         warnings.push({ field: 'payload', code: 'HIGH_VALUE', message: 'Amount exceeds typical CoDi limit of MXN 8,000' });
       }
-      if (!this.isValidCLABE(action.payload.receiverClabe)) {
+      if (!this.isValidCLABE(String(action.payload.receiverClabe ?? ''))) {
         errors.push({ field: 'payload', code: 'INVALID_CLABE', message: 'Invalid receiver CLABE format' });
       }
     }
@@ -213,7 +214,8 @@ class CoDiPaymentClient {
       if (!validation.valid) {
         errors.push(...validation.errors.map(e => ({ field: 'payload', code: 'MISSING_FIELD', message: e })));
       }
-      if (action.payload.amount <= 0) {
+      const collectAmount = Number(action.payload.amount);
+      if (collectAmount <= 0) {
         errors.push({ field: 'payload', code: 'INVALID_AMOUNT', message: 'Amount must be positive' });
       }
     }
@@ -271,7 +273,7 @@ class CoDiPaymentClient {
         startedAt: new Date().toISOString(),
         completedAt: new Date().toISOString(),
         durationMs: Date.now() - startTime,
-        data: result,
+        data: result as Record<string, any>,
         metadata: { connector: this.id },
       };
     } catch (error) {

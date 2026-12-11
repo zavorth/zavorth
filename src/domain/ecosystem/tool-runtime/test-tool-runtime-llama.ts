@@ -60,7 +60,7 @@ async function runTest() {
             logger.error('  -> The local Llama/Ollama server is not running.');
             logger.error('  -> Make sure Ollama is open or the local llama.cpp server / LM Studio is on port 11434/8080.');
         } else {
-            logger.error(error);
+            logger.error(err.message);
         }
     }
 }

@@ -168,16 +168,17 @@ class SepaInstantPaymentClient {
       if (!validation.valid) {
         errors.push(...validation.errors.map(e => ({ field: 'payload', code: 'MISSING_FIELD', message: e })));
       }
-      if (action.payload.amount <= 0) {
+      const amount = Number(action.payload.amount);
+      if (amount <= 0) {
         errors.push({ field: 'payload', code: 'INVALID_AMOUNT', message: 'Amount must be positive' });
       }
-      if (action.payload.amount > 100000) {
+      if (amount > 100000) {
         warnings.push({ field: 'payload', code: 'HIGH_VALUE', message: 'Amount exceeds SEPA Instant limit of €100,000' });
       }
-      if (!this.isValidIBAN(action.payload.receiverIban)) {
+      if (!this.isValidIBAN(String(action.payload.receiverIban ?? ''))) {
         errors.push({ field: 'payload', code: 'INVALID_IBAN', message: 'Invalid receiver IBAN format' });
       }
-      if (!this.isValidBIC(action.payload.receiverBic)) {
+      if (!this.isValidBIC(String(action.payload.receiverBic ?? ''))) {
         errors.push({ field: 'payload', code: 'INVALID_BIC', message: 'Invalid receiver BIC format' });
       }
     }
@@ -244,7 +245,7 @@ class SepaInstantPaymentClient {
         startedAt: new Date().toISOString(),
         completedAt: new Date().toISOString(),
         durationMs: Date.now() - startTime,
-        data: result,
+        data: result as Record<string, any>,
         metadata: { connector: this.id },
       };
     } catch (error) {
