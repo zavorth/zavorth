@@ -131,6 +131,8 @@ describe('Zavorth Studio pane', () => {
     expect(view.container.textContent).toContain(EN_MESSAGES['studio.empty.title']);
     expect(view.container.textContent).toContain(EN_MESSAGES['studio.empty.description']);
     expect(view.container.textContent).toContain(EN_MESSAGES['studio.status.noDocument']);
+    // The edit hint belongs to a loaded document; with nothing loaded it is noise.
+    expect(view.container.textContent).not.toContain(EN_MESSAGES['studio.footer.hint']);
     expect(view.container.querySelector('iframe')).toBeNull();
     expect(view.container.textContent).not.toMatch(/index\.html|README\.md|styles\.css|app\.js/);
     expect(view.container.textContent).not.toMatch(/98|Auto-Fix|WCAG|compliance/i);
@@ -160,7 +162,7 @@ describe('Zavorth Studio pane', () => {
     view.unmount();
   });
 
-  it('names a failed read and keeps a retry instead of inventing a document', async () => {
+  it('keeps a failed read quiet and offers a retry instead of inventing a document', async () => {
     installGateway({
       readCanvasDocument: vi.fn(async () => {
         throw new Error('Gateway unavailable');
@@ -171,11 +173,48 @@ describe('Zavorth Studio pane', () => {
     const view = renderStudio();
     await flush();
 
-    expect(view.container.textContent)
-      .toContain('The saved canvas document could not be loaded: Gateway unavailable');
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.document.errorTitle']);
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.document.errorHint']);
     expect(view.container.textContent).toContain(EN_MESSAGES['studio.document.retry']);
+
+    // The technical failure never reaches the surface.
+    expect(view.container.textContent).not.toContain('Gateway unavailable');
+    expect(view.container.textContent).not.toMatch(/canvas\.document\.read|Request timeout/i);
+
+    // The retry is a quiet button, not a bare line of text.
+    const retry = [...view.container.querySelectorAll<HTMLButtonElement>('button')]
+      .find((button) => button.textContent === EN_MESSAGES['studio.document.retry']);
+    expect(retry).not.toBeUndefined();
+    expect(retry?.className).toContain('zv-button--secondary');
+    expect(retry?.className).not.toContain('zv-button--ghost');
+
     expect(view.container.querySelector('iframe')).toBeNull();
     expect(view.container.textContent).not.toContain(EN_MESSAGES['studio.empty.title']);
+
+    view.unmount();
+  });
+
+  it('keeps the editor tab quiet when the document cannot be loaded', async () => {
+    installGateway({
+      readCanvasDocument: vi.fn(async () => {
+        throw new Error('Request timeout: canvas.document.read');
+      }),
+    });
+    activeSessionIdStore.set(SESSION_ID);
+
+    const view = renderStudio();
+    await flush();
+
+    act(() => $studioActiveTab.set('editor'));
+    await flush();
+
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.document.errorTitle']);
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.document.errorHint']);
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.document.retry']);
+
+    // Neither the internal code nor the transport wording reaches the surface.
+    expect(view.container.textContent).not.toContain('Request timeout');
+    expect(view.container.textContent).not.toContain('canvas.document.read');
 
     view.unmount();
   });

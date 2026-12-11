@@ -2512,6 +2512,8 @@ export const EN_MESSAGES = {
   'studio.doc.quote': 'Quote',
   'studio.doc.splitView': 'Split Editor & Reader',
   'studio.document.error': 'The saved canvas document could not be loaded: {error}',
+  'studio.document.errorHint': 'Check the connection and try again.',
+  'studio.document.errorTitle': 'The saved canvas document could not be loaded',
   'studio.document.loading': 'Loading the saved canvas document…',
   'studio.document.retry': 'Retry',
   'studio.editor.charCount': '{count} characters',

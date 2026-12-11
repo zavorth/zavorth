@@ -2500,6 +2500,8 @@ export const pt = defineLocale({
   'studio.doc.quote': 'Citação',
   'studio.doc.splitView': 'Dividir editor e leitor',
   'studio.document.error': 'Não foi possível carregar o documento do canvas guardado: {error}',
+  'studio.document.errorHint': 'Verifique a conexão e tente novamente.',
+  'studio.document.errorTitle': 'Não foi possível carregar o documento do canvas guardado',
   'studio.document.loading': 'Carregando o documento do canvas guardado…',
   'studio.document.retry': 'Tentar novamente',
   'studio.editor.charCount': '{count} caracteres',

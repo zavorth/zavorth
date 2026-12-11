@@ -12,6 +12,7 @@ import {
   type SwarmAgentDescriptor,
 } from '@zavorth/ui';
 import {
+  IconAlertTriangle,
   IconAppWindow,
   IconDeviceDesktop,
   IconDeviceMobile,
@@ -803,12 +804,23 @@ export const GatewayCanvasStudioView: React.FC = () => {
             )}
 
             {documentState.status === 'error' && (
-              <div role="alert" className="flex max-w-sm flex-col items-center gap-3 text-center">
-                <p className="text-xs leading-relaxed text-zv-danger">
-                  {t('studio.document.error', { error: documentState.error.message })}
-                </p>
+              <div role="alert" className="flex max-w-sm flex-col items-center gap-3.5 text-center">
+                <span
+                  aria-hidden="true"
+                  className="flex size-9 items-center justify-center rounded-full border border-zv-line bg-zv-raised text-zv-warning"
+                >
+                  <IconAlertTriangle size={17} stroke={1.6} />
+                </span>
+                <div className="flex flex-col items-center gap-2 px-4">
+                  <h2 className="m-0 text-[15px] font-semibold tracking-tight text-zv-primary">
+                    {t('studio.document.errorTitle')}
+                  </h2>
+                  <p className="m-0 text-[12px] leading-relaxed text-zv-muted">
+                    {t('studio.document.errorHint')}
+                  </p>
+                </div>
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
                   onClick={() => {
                     void loadStudioDocument(sessionId);
@@ -929,9 +941,9 @@ export const GatewayCanvasStudioView: React.FC = () => {
               {swarmTelemetry.total > 0 ? ` · ${swarmTelemetry.completed}/${swarmTelemetry.total}` : ''}
             </span>
           </span>
-        ) : (
+        ) : studioDocument ? (
           <span className="truncate">{t('studio.footer.hint')}</span>
-        )}
+        ) : null}
         <span className="shrink-0 truncate max-w-[55%]">
           {studioDocument
             ? `${studioDocument.fileName} · ${t('studio.status.localPreview')}`

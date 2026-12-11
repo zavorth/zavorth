@@ -50,6 +50,19 @@ export function extractTimelineTurns(
   return turns;
 }
 
+/**
+ * Whether the conversation already holds an answer.
+ *
+ * The rail is a map of a conversation that has been answered. While the
+ * assistant is still silent, the rail has nothing to point at, so it stays
+ * out of the way instead of floating over an unanswered prompt.
+ */
+export function hasAssistantResponse(
+  messages: readonly TimelineSourceMessage[],
+): boolean {
+  return messages.some((msg) => msg.role === 'assistant');
+}
+
 export function formatTurnTime(timestamp: number, locale?: string): string {
   try {
     const date = new Date(timestamp);
@@ -123,7 +136,7 @@ export const ConversationTimelineRail: React.FC<ConversationTimelineRailProps> =
     return () => clearCloseTimer();
   }, [clearCloseTimer]);
 
-  if (turns.length < 2) {
+  if (turns.length < 2 || !hasAssistantResponse(messages)) {
     return null;
   }
 

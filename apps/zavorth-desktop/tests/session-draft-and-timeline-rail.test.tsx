@@ -14,6 +14,7 @@ import {
   ConversationTimelineRail,
   extractTimelineTurns,
   formatTimelineSpan,
+  hasAssistantResponse,
 } from '../src/presentation/zones/workspace/ConversationTimelineRail';
 
 describe('Desktop UX — Per-Session Draft Pencil & Conversation Timeline Rail', () => {
@@ -105,5 +106,56 @@ describe('Desktop UX — Per-Session Draft Pencil & Conversation Timeline Rail',
     });
 
     expect(jumpedTo).toEqual(['u1']);
+  });
+
+  it('keeps the rail hidden until the assistant has answered', async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const base = new Date('2026-12-06T13:06:00Z').getTime();
+    const unanswered = [
+      { id: 'u1', role: 'user', content: 'First question', timestamp: base },
+      { id: 'u2', role: 'user', content: 'Second question', timestamp: base + 60_000 },
+    ];
+    const answered = [
+      ...unanswered,
+      { id: 'a1', role: 'assistant', content: 'Here is the answer', timestamp: base + 120_000 },
+    ];
+
+    expect(hasAssistantResponse(unanswered)).toBe(false);
+    expect(hasAssistantResponse(answered)).toBe(true);
+
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    await act(async () => {
+      root?.render(
+        <I18nProvider locale="en">
+          <ConversationTimelineRail
+            sessionTitle="Waiting for an answer"
+            messages={unanswered}
+            locale="en"
+            onJumpToMessage={() => {}}
+          />
+        </I18nProvider>,
+      );
+    });
+
+    // Two prompts, no answer yet: the rail has nothing to point at.
+    expect(container.querySelector('[data-testid="conversation-timeline-rail"]')).toBeNull();
+
+    await act(async () => {
+      root?.render(
+        <I18nProvider locale="en">
+          <ConversationTimelineRail
+            sessionTitle="Waiting for an answer"
+            messages={answered}
+            locale="en"
+            onJumpToMessage={() => {}}
+          />
+        </I18nProvider>,
+      );
+    });
+
+    expect(container.querySelector('[data-testid="conversation-timeline-rail"]')).not.toBeNull();
   });
 });
