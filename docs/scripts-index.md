@@ -1,13 +1,13 @@
 # Zavorth NPM Scripts Index
 
-This index provides a categorized overview of all 195 npm scripts defined in `package.json`.
+This index provides a categorized overview of all 197 npm scripts defined in `package.json`.
 Generated automatically by `scripts/generate-scripts-index.ts`.
 
 ## Runtime & Execution (3)
 
 | Script Name | Command |
 | --- | --- |
-| `npm run runtime:build` | `node --max-old-space-size=4096 node_modules/typescript/bin/tsc` |
+| `npm run runtime:build` | `node --max-old-space-size=8192 node_modules/typescript/bin/tsc` |
 | `npm run runtime:check` | `node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit` |
 | `npm run start:supervised` | `node -r ./scripts/register-zavorth-paths.cjs dist/src/host.js` |
 
@@ -18,7 +18,7 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run canary-execution-approval-ledger` | `npx tsx scripts/canary-execution-approval-ledger.ts` |
 | `npm run canary-execution-approval-ledger:json` | `npx tsx scripts/canary-execution-approval-ledger.ts --json` |
 
-## Testing & Quality Assurance (55)
+## Testing & Quality Assurance (57)
 
 | Script Name | Command |
 | --- | --- |
@@ -64,6 +64,8 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run test:groups` | `node scripts/run-jest-ci-groups.mjs --list` |
 | `npm run test:integration` | `node --experimental-vm-modules node_modules/jest/bin/jest.js --testPathPattern=tests/integration` |
 | `npm run test:lite` | `node scripts/run-jest-ci-groups.mjs --fast --lite` |
+| `npm run test:nodes:smoke` | `npx tsx scripts/node-mesh-smoke.ts` |
+| `npm run test:nodes:unit` | `node --max-old-space-size=4096 --experimental-vm-modules node_modules/jest/bin/jest.js tests/application/services/LiveNodeRegistryService.test.ts tests/application/services/NodeHeartbeatService.test.ts tests/application/services/NodeInvocationStoreService.test.ts tests/application/services/NodeInvokeService.test.ts tests/application/services/NodeMeshRecoveryService.test.ts tests/application/services/NodePairingService.test.ts tests/application/services/NodeRegistryService.test.ts tests/application/services/ZavorthNodeMeshService.test.ts tests/application/services/ZavorthControlNodeMeshTransport.test.ts tests/scripts/node-mesh-host.test.ts --runInBand --forceExit` |
 | `npm run test:parity` | `node --experimental-vm-modules node_modules/jest/bin/jest.js tests/domain/governance/infrastructure/approvals/CrossSurfaceApprovalParity.test.ts` |
 | `npm run test:quick` | `node --experimental-vm-modules node_modules/jest/bin/jest.js --maxWorkers=50% --passWithNoTests --bail=1` |
 | `npm run test:safe` | `node --max-old-space-size=4096 --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --no-coverage` |
