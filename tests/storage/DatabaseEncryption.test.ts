@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { Database } from '../../src/shared/infrastructure/storage/Database.js';
 import { config } from '../../src/shared/config/index.js';
 import DatabaseLib from 'better-sqlite3';
@@ -85,6 +86,50 @@ describe('DatabaseEncryption', () => {
     const directRecord = directDb.prepare('SELECT * FROM snippets WHERE name = ?').get('snippet1');
     expect(directRecord).toBeDefined();
     directDb.close();
+  });
+
+  it('waits for a peer process instead of failing the WAL switch with a lock error', async () => {
+    const testDbPath = getTempDbPath();
+    config.dbPath = testDbPath;
+    process.env.ZAVORTH_DB_SQLCIPHER_MODE = 'off';
+
+    // The peer opens the file in rollback-journal mode and holds a read
+    // transaction. Switching to WAL needs the exclusive lock it owns, so the
+    // busy timeout has to carry the parent through the peer's commit.
+    const peerScript = [
+      "const Database = require('better-sqlite3');",
+      'const db = new Database(process.argv[1]);',
+      "db.exec('BEGIN');",
+      "db.prepare('SELECT name FROM sqlite_master').all();",
+      "process.stdout.write('locked\\n');",
+      'setTimeout(() => { db.exec(\'COMMIT\'); db.close(); }, 300);',
+    ].join('\n');
+    const peer = spawn(process.execPath, ['-e', peerScript, testDbPath], {
+      cwd: process.cwd(),
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+
+    try {
+      await new Promise<void>((resolve, reject) => {
+        peer.once('error', reject);
+        peer.once('exit', (code) => {
+          reject(new Error(`Peer exited before locking the database (code ${String(code)}).`));
+        });
+        peer.stdout.once('data', (chunk) => {
+          if (String(chunk).includes('locked')) {
+            resolve();
+            return;
+          }
+          reject(new Error(`Unexpected peer output: ${String(chunk)}`));
+        });
+      });
+
+      const db = Database.getInstanceSync();
+      expect(db.getRawDb().pragma('journal_mode', { simple: true })).toBe('wal');
+      db.close();
+    } finally {
+      peer.kill();
+    }
   });
 
   it('initializes an encrypted database and blocks unkeyed access when mode is required/opportunistic', async () => {

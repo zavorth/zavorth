@@ -7,7 +7,9 @@
  * sandbox in this repo, so the model never gets a code-execution surface.
  */
 
-export const PTC_SCRIPT_CONTRACT_VERSION = 'ptc.script/v1';
+import { CONTRACTS } from '../../../../contracts/registry.js';
+
+export const PTC_SCRIPT_CONTRACT_VERSION = CONTRACTS.PTC_SCRIPT;
 
 export interface PtcScriptStep {
   readonly id: string;

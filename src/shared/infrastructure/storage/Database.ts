@@ -192,6 +192,11 @@ export class Database {
 
     this.db = dbInstance;
 
+    // The host, the CLI and parallel test workers can share one database file.
+    // SQLite reports SQLITE_BUSY immediately for the journal-mode switch and
+    // the schema writes below, so wait for the peer connection instead of
+    // failing the whole boot with "database is locked".
+    this.db.pragma('busy_timeout = 5000');
     this.db.pragma('journal_mode = WAL');
     this.db.pragma('synchronous = NORMAL');
     this.db.pragma('temp_store = MEMORY');

@@ -13,7 +13,7 @@ import {
   type IPaymentRailAdapter,
 } from '../../../src/domain/value-hub/application/PluggablePaymentRailRegistry.js';
 import { SqliteEvalStore } from '../../../src/domain/ecosystem/evals/SqliteEvalStore.js';
-import { CalDavCalendarAdapter } from '../../../src/shared/runtime/capability/packs/office/adapters/CalDavCalendarAdapter.js';
+import { CalDavCalendarAdapter } from '../../../src/shared/runtime/capability/packs/office/adapters/CaldavCalendarAdapter.js';
 import { JmapMailAdapter } from '../../../src/shared/runtime/capability/packs/office/adapters/JmapMailAdapter.js';
 import { FollowUpSuggestionService } from '../../../src/domain/execution/application/services/FollowUpSuggestionService.js';
 import { ZavorthFederatedMeshControlPlaneService as BarrelMesh } from '../../../src/application/services/ZavorthFederatedMeshControlPlaneService.js';

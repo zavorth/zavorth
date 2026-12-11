@@ -3,8 +3,9 @@ import { CHANNEL_IDS, isKnownChannelId } from '../../channels/catalog/ChannelIde
 import { resolveLocaleTag, type SupportedLocale } from '../../../i18n/localization/localeContracts.js';
 import { isAssistantAvatarValue } from '../../avatar/AssistantAvatarValue.js';
 import { containsOnboardingCredentialMaterial } from './OnboardingCredentialPolicy.js';
+import { CONTRACTS } from '../../../contracts/registry.js';
 
-export const ONBOARDING_JOURNEY_CONTRACT_VERSION = 'zavorth-onboarding-journey/1' as const;
+export const ONBOARDING_JOURNEY_CONTRACT_VERSION = CONTRACTS.ONBOARDING_JOURNEY;
 export const ONBOARDING_DEFAULT_WORKSPACE_ID = 'default' as const;
 export const ONBOARDING_JOURNEY_SURFACES = [
   'desktop',

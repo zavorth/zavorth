@@ -2322,7 +2322,9 @@ describe('ZavorthAgentGateway', () => {
       sessionId: 'session-waiting-rollback',
       text: 'edit after approval',
       requestedTools: ['write_file'],
-    })).rejects.toThrow('injected waiting receipt failure');
+    })).rejects.toMatchObject({
+      message: expect.stringContaining('injected waiting receipt failure'),
+    });
 
     expect(stores.runStore.listRuns()).toEqual([
       expect.objectContaining({ status: 'running', version: 0 }),

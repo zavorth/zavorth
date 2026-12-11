@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import type { ConversationId, OrgId, UserId } from '../../../packages/gateway-client-core/src/protocol.js';
 import type { SurfaceBlock } from '../surface/SurfaceResponseContract.js';
+import { CONTRACTS } from '../registry.js';
 
-export const DECISION_CONTRACT_VERSION = 'decision/v1' as const;
+export const DECISION_CONTRACT_VERSION = CONTRACTS.DECISION;
 
 export type SurfaceResponseBlock = SurfaceBlock;
 

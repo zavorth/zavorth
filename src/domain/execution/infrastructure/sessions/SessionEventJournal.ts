@@ -19,8 +19,9 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { Database as BetterSqliteDatabase } from 'better-sqlite3';
 import { SessionPersistenceService } from '../../../../shared/infrastructure/storage/SessionPersistenceService.js';
 import { logger } from '../../../../logger.js';
+import { CONTRACTS } from '../../../../contracts/registry.js';
 
-export const SESSION_EVENT_CONTRACT_VERSION = 'session.event/v1';
+export const SESSION_EVENT_CONTRACT_VERSION = CONTRACTS.SESSION_EVENT;
 
 const GENESIS_PREV_HASH = 'genesis';
 const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]+$/;

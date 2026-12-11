@@ -7,7 +7,9 @@
  * free-form expression, arithmetic or implicit JSON evaluation.
  */
 
-export const PTC_V2_SCRIPT_CONTRACT_VERSION = 'ptc.script/v2';
+import { CONTRACTS } from '../../../../contracts/registry.js';
+
+export const PTC_V2_SCRIPT_CONTRACT_VERSION = CONTRACTS.PTC_V2_SCRIPT;
 
 export type PtcV2Reference = {
   readonly $ref: string;
