@@ -758,7 +758,7 @@ export class SystemIntrospectionService {
               size = stat.size;
               mtime = stat.mtime.toISOString();
             } catch (error) {
-              logger.debug('[introspection] stat failed for visual component', { path: fullPath, error: error instanceof Error ? error.message : String(error) });
+              logger.warn('[introspection] stat failed for visual component', { path: fullPath, error: error instanceof Error ? error.message : String(error) });
             }
 
             resources.push({

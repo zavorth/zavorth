@@ -1,5 +1,5 @@
 import { Worker } from 'node:worker_threads';
-import { logger } from '../../../../logger.js';
+import { logger } from '../../../logger.js';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
