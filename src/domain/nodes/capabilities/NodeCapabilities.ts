@@ -2,11 +2,20 @@ import { randomUUID } from 'crypto';
 import { NodeHostCapabilityService } from '../../ecosystem/application/NodeHostCapabilityService.js';
 import { CapabilityId } from '../policy/DeviceCapabilityPolicy.js';
 
+export interface NodeCapabilityResult {
+  ok: boolean;
+  summary: string;
+  stdout: string | null;
+  stderr: string | null;
+  exitCode: number | null;
+  data: Record<string, unknown> | null;
+}
+
 export interface NodeCapabilityHandler {
   id: CapabilityId;
   description: string;
   isAvailableOnHost(): Promise<boolean>;
-  execute(payload: any): Promise<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  execute(payload: unknown): Promise<NodeCapabilityResult>;
 }
 
 type NodeCapabilityRegistryOptions = {
@@ -24,12 +33,12 @@ class NodeHostCapabilityAdapter implements NodeCapabilityHandler {
     return this.capabilityService.listSupportedCapabilityIds().includes(this.id);
   }
 
-  async execute(payload: any): Promise<any> { // eslint-disable-line @typescript-eslint/no-explicit-any
+  async execute(payload: unknown): Promise<NodeCapabilityResult> {
     const result = await this.capabilityService.executeAssignment({
       id: randomUUID(),
       capabilityId: this.id,
       action: 'invoke',
-      payload: payload && typeof payload === 'object' ? payload : null,
+      payload: payload && typeof payload === 'object' ? payload as Record<string, unknown> : null,
     });
     return {
       ok: result.ok,
