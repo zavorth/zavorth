@@ -20,6 +20,7 @@
  */
 
 import { resolveLocaleTag } from './localeContracts.js';
+import { logger } from '../../logger.js';
 
 export const DEFAULT_SESSION_LOCALE_ID = 'default';
 export const DEFAULT_SESSION_LOCALE_TTL_MS = 30 * 60 * 1000;
@@ -148,17 +149,13 @@ export class WebSessionLocaleStore implements SessionLocaleStore {
     if (envelopeExpires(envelope, now)) {
       try {
         globalThis.sessionStorage?.removeItem(this.keyOf(sessionId));
-      } catch {
-        // Storage unavailable: the entry simply reads as absent.
-      }
+      } catch (error) { logger.debug('Storage unavailable: the entry simply reads as absent.', error); }
       return null;
     }
     envelope.expiresAt = this.ttlMs === null ? null : now + this.ttlMs;
     try {
       globalThis.sessionStorage?.setItem(this.keyOf(sessionId), JSON.stringify(envelope));
-    } catch {
-      // Quota or privacy mode: the session keeps working in-memory elsewhere.
-    }
+    } catch (error) { logger.debug('Quota or privacy mode: the session keeps working in-memory elsewhere.', error); }
     return envelope.locale;
   }
 
@@ -172,17 +169,13 @@ export class WebSessionLocaleStore implements SessionLocaleStore {
     };
     try {
       globalThis.sessionStorage?.setItem(this.keyOf(sessionId), JSON.stringify(envelope));
-    } catch {
-      // Quota or privacy mode: ignore, the override is simply not remembered.
-    }
+    } catch (error) { logger.debug('Quota or privacy mode: ignore, the override is simply not remembered.', error); }
   }
 
   public clear(sessionId: string): void {
     try {
       globalThis.sessionStorage?.removeItem(this.keyOf(sessionId));
-    } catch {
-      // Storage unavailable: nothing to clear.
-    }
+    } catch (error) { logger.debug('Storage unavailable: nothing to clear.', error); }
   }
 
   public pruneExpired(): number {
@@ -203,9 +196,7 @@ export class WebSessionLocaleStore implements SessionLocaleStore {
           if (this.readEnvelope(sessionId)) ids.push(sessionId);
         }
       }
-    } catch {
-      // Storage unavailable.
-    }
+    } catch (error) { logger.debug('Storage unavailable.', error); }
     return ids.sort();
   }
 }

@@ -16,6 +16,7 @@ import {
   getLegacyEnglishNamespaces,
 } from './localization/legacySupport.js';
 import { applyPersistedSectionOverlay } from './localization/persistedSectionOverlay.js';
+import { logger } from '../logger.js';
 
 const BASE: SupportedLocale = DEFAULT_LOCALE;
 
@@ -56,9 +57,7 @@ export class ZavorthI18nService {
   private applyPersistedTranslations(locale: string): void {
     try {
       applyPersistedSectionOverlay(this.localization, locale, this.overlayOptions);
-    } catch {
-      // A missing or unreadable overlay degrades to the repository catalog.
-    }
+    } catch (error) { logger.debug('A missing or unreadable overlay degrades to the repository catalog.', error); }
   }
 
   getLocale(): SupportedLocale {

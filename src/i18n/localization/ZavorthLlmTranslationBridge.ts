@@ -3,6 +3,7 @@ import { ZavorthLlmRuntimeService } from '../../domain/providers/application/ser
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { logger } from '../../logger.js';
 
 /**
  * Reasoning models exceed the OpenAI-compat protocol default fetch budget
@@ -60,9 +61,7 @@ function loadLatencyLedger(): void {
         observedMaxMsByBucket.set(index, maxMs);
       }
     }
-  } catch {
-    // Missing or unreadable ledger is fine: first observed latency seeds it.
-  }
+  } catch (error) { logger.debug('Missing or unreadable ledger is fine: first observed latency seeds it.', error); }
 }
 
 function persistLatencyLedger(): void {
@@ -73,9 +72,7 @@ function persistLatencyLedger(): void {
       buckets[String(bucket)] = maxMs;
     }
     fs.writeFileSync(latencyLedgerPath(), JSON.stringify({ buckets }), 'utf8');
-  } catch {
-    // Scorekeeping must never break translation; a lost observation only re-tunes later.
-  }
+  } catch (error) { logger.debug('Scorekeeping must never break translation; a lost observation only re-tunes later.', error); }
 }
 
 export function recordI18nLatencyObservation(payloadLength: number, durationMs: number): void {

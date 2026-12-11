@@ -115,9 +115,7 @@ export class GatewayRoomHandoffService {
           this.auditByGroup.set(groupId, records);
         }
       }
-    } catch {
-      // If the directory does not exist or is empty, there is nothing to load.
-    }
+    } catch (error) { logger.debug('If the directory does not exist or is empty, there is nothing to load.', error); }
   }
 
   /** Reads all existing handoff queues from disk into memory. */
@@ -134,18 +132,16 @@ export class GatewayRoomHandoffService {
           this.queueByGroup.set(groupId, entries);
         }
       }
-    } catch {
-      // If the directory does not exist or is empty, there is nothing to load.
-    }
+    } catch (error) { logger.debug('If the directory does not exist or is empty, there is nothing to load.', error); }
   }
 
-  /** Extrai o groupId de um nome de arquivo de auditoria. */
+  /** Extracts the groupId from an audit file name. */
   private extractGroupIdFromAuditFile(fileName: string): string | null {
     const match = fileName.match(/^(.+)-audit-[0-9a-f]{12}\.jsonl$/);
     return match ? match[1] : null;
   }
 
-  /** Extrai o groupId de um nome de arquivo de fila. */
+  /** Extracts the groupId from a queue file name. */
   private extractGroupIdFromQueueFile(fileName: string): string | null {
     const match = fileName.match(/^(.+)-queue-[0-9a-f]{12}\.jsonl$/);
     return match ? match[1] : null;
@@ -171,11 +167,9 @@ export class GatewayRoomHandoffService {
             depth: Number(parsed.depth),
             at: String(parsed.at),
           });
-        } catch (error) { logger.debug('Linha corrompida: pula e continua com o restante.', error); }
+        } catch (error) { logger.debug('Corrupt line: skip it and continue with the rest.', error); }
       }
-    } catch {
-      // File does not exist or is not readable.
-    }
+    } catch (error) { logger.debug('File does not exist or is not readable.', error); }
     return records;
   }
 
@@ -199,11 +193,9 @@ export class GatewayRoomHandoffService {
             depth: Number(parsed.depth),
             queuedAt: String(parsed.queuedAt),
           });
-        } catch (error) { logger.debug('Linha corrompida: pula e continua.', error); }
+        } catch (error) { logger.debug('Corrupt line: skip it and continue.', error); }
       }
-    } catch {
-      // File does not exist or is not readable.
-    }
+    } catch (error) { logger.debug('File does not exist or is not readable.', error); }
     return entries;
   }
 

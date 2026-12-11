@@ -7,6 +7,7 @@ import {
   type LocalizationCatalog,
 } from './localeContracts.js';
 import { BUILTIN_CATALOGS, ENGLISH_CATALOG } from '../../i18n/catalogs/index.js';
+import { logger } from '../../logger.js';
 
 export interface LocalizationOptions {
   locale?: SupportedLocale;
@@ -172,9 +173,7 @@ export class ZavorthLocalizationService {
           if (matched) return matched;
         }
       }
-    } catch {
-      // Graceful fallback to default 'en'
-    }
+    } catch (error) { logger.debug("Graceful fallback to default 'en'.", error); }
 
     return 'en';
   }

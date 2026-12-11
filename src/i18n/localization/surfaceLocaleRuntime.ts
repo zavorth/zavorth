@@ -18,6 +18,7 @@ import { detectMessageLocale, type MessageLocaleOptions } from './messageLocaleD
 import { getSessionLocale, setSessionLocale } from './session-locale.js';
 import { ZavorthUserLocalePreferenceService } from './ZavorthUserLocalePreferenceService.js';
 import { ZavorthLlmTranslationBridge } from './ZavorthLlmTranslationBridge.js';
+import { logger } from '../../logger.js';
 
 export interface SurfaceLocaleResolutionInput {
   readonly userId?: string | null;
@@ -111,9 +112,7 @@ export async function resolveSurfaceLocale(
         setSessionLocale(normalizedStored, sessionKey);
         return normalizedStored;
       }
-    } catch {
-      // Preference storage is best-effort; fall through to detection.
-    }
+    } catch (error) { logger.debug('Preference storage is best-effort; fall through to detection.', error); }
   }
 
   const text = String(input.text || '').trim();
@@ -129,9 +128,7 @@ export async function resolveSurfaceLocale(
         }
         return normalizedDetected;
       }
-    } catch {
-      // Detection is best-effort; fall through to system/env resolution.
-    }
+    } catch (error) { logger.debug('Detection is best-effort; fall through to system/env resolution.', error); }
   }
 
   if (sessionKey) {
@@ -141,9 +138,7 @@ export async function resolveSurfaceLocale(
         null,
       );
       return resolved ? normalizeSurfaceLocale(resolved) : null;
-    } catch {
-      // System/env resolution is best-effort; `null` lets callers keep defaults.
-    }
+    } catch (error) { logger.debug('System/env resolution is best-effort; null lets callers keep defaults.', error); }
   }
 
   return null;

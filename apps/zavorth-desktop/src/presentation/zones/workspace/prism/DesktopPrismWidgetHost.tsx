@@ -10,6 +10,7 @@ import {
   setDesktopWidgetState,
 } from '../../../../core/prism/widgetsStore.js';
 import { UnsupportedWidgetState } from './native/UnsupportedWidgetState';
+import { rendererLogger } from '../../../../core/logging/rendererLogger.js';
 
 export interface DesktopPrismWidgetHostProps {
   widgetId?: string;
@@ -374,9 +375,7 @@ export const DesktopPrismWidgetHost = React.forwardRef<
           },
           '*',
         );
-      } catch {
-        // The iframe may not be mounted yet; the next render carries the mode.
-      }
+      } catch (error) { rendererLogger.debug('The iframe may not be mounted yet; the next render carries the mode.', error); }
     };
 
     const observer = new MutationObserver(syncThemeMode);

@@ -90,9 +90,7 @@ export class StdioGatewayTransport implements GatewayTransportAdapter {
         return;
       }
 
-    } catch {
-      // Ignore parse errors - linha inválida
-    }
+    } catch (error) { logger.debug('Ignore parse errors: invalid line.', error); }
   }
 
   private dispatchEvent(event: GatewayEvent): void {
@@ -180,7 +178,7 @@ export class StdioGatewayTransport implements GatewayTransportAdapter {
   private write(message: string): void {
     try {
       process.stdout.write(message + '\n');
-    } catch (error) { logger.debug('stdout fechado', error); }
+    } catch (error) { logger.debug('stdout closed', error); }
   }
 
   private handleDisconnect(): void {
