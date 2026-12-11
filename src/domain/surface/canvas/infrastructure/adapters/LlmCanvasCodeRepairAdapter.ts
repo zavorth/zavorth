@@ -2,7 +2,7 @@
  * LlmCanvasCodeRepairAdapter — concrete adapter implementing
  * ICanvasCodeRepairPort on top of the monorepo's canonical model execution
  * client. Reuses the structural LlmChatClient port introduced by
- * LlmCanvasGenerationAdapter: any ILlmProvider-shaped client with
+ * LlmCanvasGenerationAdapter — every ILlmProvider-shaped client with
  * chat(messages) -> { content } satisfies it — no SDK imports, no
  * duplicated client types.
  *

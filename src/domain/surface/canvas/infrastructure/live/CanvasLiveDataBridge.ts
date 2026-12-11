@@ -4,7 +4,7 @@
  * the host pushes structured data updates into the sandboxed iframe so
  * generated widgets can render live values.
  *
- * The mechanism is widget-agnostic: any DOM element carrying a
+ * The mechanism is widget-agnostic — every DOM element carrying a
  * `data-zv-id` attribute can receive updates. Maps, charts, tickers,
  * tables and custom widgets all use the same channel.
  *

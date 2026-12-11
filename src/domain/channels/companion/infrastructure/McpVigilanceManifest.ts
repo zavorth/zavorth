@@ -26,7 +26,7 @@ export const vigilanceSourceEntrySchema = z.object({
 export type VigilanceSourceManifestEntry = z.infer<typeof vigilanceSourceEntrySchema>;
 
 /**
- * Born-vigilant synthesis: any connected server WITHOUT a curated recipe
+ * Born-vigilant synthesis — every connected server WITHOUT a curated recipe
  * still gets watched - its own read-only tools become the watch surface.
  * The heuristic prefers list/search/get-style names and refuses anything
  * mutating (create/update/send/pay/...): vigilance only ever READS.

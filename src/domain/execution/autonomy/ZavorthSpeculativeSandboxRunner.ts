@@ -1,5 +1,5 @@
 /**
- * ZavorthSpeculativeSandboxRunner — executa validação de sandbox especulativa
+ * ZavorthSpeculativeSandboxRunner — speculative sandbox validation
  * via CRM em vez de chamar Docker CLI diretamente.
  *
  * Migrado para usar o Container Runtime Manager (CRM) em vez de instanciar

@@ -272,7 +272,7 @@ export class AgentRunToolCallRepair {
     toolCatalogByRun?: Map<string, ToolCatalogState>,
     options?: {
       /**
-       * Hexagonal retrieval port (Frente de Modernização do Retrieval).
+       * Hexagonal retrieval port (Retrieval Modernization effort).
        * Defaults to the deterministic offline adapter: a pure TEXT/TOKEN
        * lexical index over tool name/description with a relative statistical
        * keep-ratio — zero network, zero dense vectors, zero arbitrary

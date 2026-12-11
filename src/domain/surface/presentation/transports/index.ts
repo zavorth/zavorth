@@ -1,7 +1,7 @@
 /**
- * Gateway Transports — Export centralizado de todos os transports disponíveis.
+ * Gateway Transports — Centralized export of all available transports.
  *
- * Superfícies importam daqui e registram no GatewayClientRegistry no bootstrap.
+ * Surfaces import from here and register with the GatewayClientRegistry at bootstrap.
  */
 export { WebSocketGatewayTransport } from './WebSocketGatewayTransport.js';
 export { StdioGatewayTransport } from './StdioGatewayTransport.js';

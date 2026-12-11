@@ -364,7 +364,7 @@ export class ValueHubApprovalIntegrationService {
 
   /**
    * Deterministically handles free-text natural counter-proposals in the chat.
-   * e.g.: "usa outro cartão", "paga em USDT", "cancela se a taxa for alta", "aumenta o limite pra 800".
+   * e.g.: "use another card", "pay in USDT", "cancel if the fee is high", "raise the limit to 800".
    */
   public async handleCounterProposal(
     approvalId: string,

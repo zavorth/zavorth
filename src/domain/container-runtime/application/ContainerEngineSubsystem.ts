@@ -3,8 +3,8 @@
  * engine to Zavorth's system_config meta-tool.
  *
  * This is NOT a slash command. It is a plain DDD subsystem that lets the
- * system_config meta-tool (and thus natural language intents like "qual
- * engine está ativa?" or "troque para podman") read and steer the CRM.
+ * system_config meta-tool (and thus natural language intents like "which
+ * engine is active?" or "switch to podman") read and steer the CRM.
  *
  * The Zavorth core remains central. Thea and sparks are mere features within
  * Zavorth — this subsystem does not make them central in any way.

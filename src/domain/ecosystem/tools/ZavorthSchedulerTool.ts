@@ -2,7 +2,7 @@
  * Zavorth Scheduler Tool.
  * The single agent-facing surface over the unified governed scheduler
  * engine: listing, lifecycle control, instant dispatch, run history, metrics,
- * and the one-shot legacy importer â€” human and agent share the same commands.
+ * and the one-shot legacy importer — human and agent share the same commands.
  */
 
 import fs from 'node:fs';

@@ -10,7 +10,7 @@ import { getChannelPluginRegistry } from './ChannelPluginRegistry.js';
 import { normalizeChannelId } from '../../../../domain/channels/domain/normalizeChannelId.js';
 
 /**
- * ChannelGatewayFactory (P8/S2 ÔÇö Door 1 fully extinguished).
+ * ChannelGatewayFactory (P8/S2 — Door 1 fully extinguished).
  *
  * The factory holds ZERO channel-class imports and ZERO static channel
  * manifest: every gateway resolves exclusively through the unified channel

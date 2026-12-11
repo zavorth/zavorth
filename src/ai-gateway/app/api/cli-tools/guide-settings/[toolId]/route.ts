@@ -105,7 +105,7 @@ async function saveContinueConfig({ baseUrl, apiKey, model }) {
     const raw = await fs.readFile(configPath, "utf-8");
     existingConfig = JSON.parse(raw);
   } catch (error: unknown) {
-      // No existing config or invalid JSON â€” start fresh
+      // No existing config or invalid JSON — start fresh
       logger.warn('[route] JSON parse failed', error);
     }
 
@@ -188,7 +188,7 @@ async function saveOpenCodeConfig({ baseUrl, apiKey, model }) {
     const raw = await fs.readFile(configPath, "utf-8");
     existingConfig = JSON.parse(raw);
   } catch (error: unknown) {
-      // File doesn't exist or invalid JSON â€” start fresh
+      // File doesn't exist or invalid JSON — start fresh
       logger.warn('[route] JSON parse failed', error);
     }
 

@@ -2,7 +2,7 @@
  * LlmCanvasLocaleTranslationAdapter — concrete adapter implementing
  * ICanvasLocaleTranslationPort on top of the monorepo's canonical model
  * execution client. Reuses the structural LlmChatClient port introduced
- * by LlmCanvasGenerationAdapter: any ILlmProvider-shaped client with
+ * by LlmCanvasGenerationAdapter — every ILlmProvider-shaped client with
  * chat(messages) -> { content } satisfies it — no SDK imports, no
  * duplicated client types.
  *

@@ -1,7 +1,7 @@
 /**
  * A2aProtocol (P9/A2A) — the Agent2Agent 1.0 wire contract for Zavorth.
  *
- * Zavorth speaks the open A2A protocol as a FIRST-CLASS channel plugin: any
+ * Zavorth speaks the open A2A protocol as a FIRST-CLASS channel plugin — every
  * A2A-compatible agent in the world can hand Zavorth a task, and Zavorth can
  * hand tasks to configured peers. Everything on the wire is validated
  * fail-closed with Zod before it touches the agent — an untrusted peer is a

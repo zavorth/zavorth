@@ -45,7 +45,7 @@ type Runtime = {
   skillSelector?: SkillSelector;
   skillBridge?: Pick<UniversalSkillBridgeRuntimeService, 'invoke'>;
   approvalHarness?: Pick<UnifiedApprovalHarnessService, 'evaluateAutoApproval'>;
-  /** Hexagonal retrieval port (Frente de Modernização do Retrieval). */
+  /** Hexagonal retrieval port (Retrieval Modernization effort). */
   capabilitySearchPort?: ICapabilitySearchPort;
   /** Search options passthrough for the default port-based selector. */
   capabilitySearchOptions?: CapabilitySearchOptions;
@@ -102,7 +102,7 @@ function toCapabilityManifest(skill: SkillMetadata): DeclarativeCapabilityManife
 }
 
 /**
- * Default skill selector (Frente de Modernização do Retrieval): explicit
+ * Default skill selector (Retrieval Modernization effort): explicit
  * skill id/alias mentions short-circuit; otherwise selection runs exclusively
  * through the ICapabilitySearchPort (pure textual lexical index with a
  * relative statistical keep-ratio — no vectors, no arbitrary similarity

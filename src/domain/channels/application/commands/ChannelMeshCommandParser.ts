@@ -21,7 +21,7 @@ const ORDINAL_PATTERN = /^([1-9])$/;
  *
  * There are intentionally NO bare keyword forms. The removed English word
  * list (`approve|accept|ok|yes|y|always|reject|deny|no|cancel`) was the main
- * source of false positives: any single-word chat message matched a decision
+ * source of false positives — every single-word chat message matched a decision
  * it was not. Free-form language never becomes a decision through word
  * matching; it flows to the governed semantic pipeline
  * (ApprovalCoordinator -> SemanticApprovalClassifier -> RiskGovernor), which

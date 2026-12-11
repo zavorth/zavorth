@@ -25,7 +25,7 @@ export type RiskSignalVerdict = {
  * Deterministic risk-signal combiner. Consumes an injected
  * collection of IRiskSignalProvider and nothing else: adding a future
  * signal is implementing one adapter and passing it in — the core never
- * changes (Open/Closed). Combination is pure arithmetic: any single deny
+ * changes (Open/Closed). Combination is pure arithmetic — every single deny
  * fails the call closed, otherwise the call passes with the collected
  * abstention reasons for telemetry. No LLM, no regexes, no word lists,
  * no language-dependent heuristics anywhere in this path.

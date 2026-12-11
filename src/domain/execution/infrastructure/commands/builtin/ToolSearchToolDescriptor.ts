@@ -137,7 +137,7 @@ export function createToolSearchCommandDescriptor(
           const paramStr = res.parameters?.properties
             ? `\n   Parameters: ${Object.keys(res.parameters.properties).join(', ')}`
             : '';
-          return `${index + 1}. **${res.id}** (${res.name}) ÔÇö Score: ${res.score}% | Risk: ${res.risk}${reqStr}\n   ${res.description}${paramStr}`;
+          return `${index + 1}. **${res.id}** (${res.name}) — Score: ${res.score}% | Risk: ${res.risk}${reqStr}\n   ${res.description}${paramStr}`;
         }),
       ];
 

@@ -55,7 +55,7 @@ export function isDiscoveredAgentFingerprint(value: unknown): value is string {
 }
 
 /**
- * Fail-closed parse: any forbidden key (`__proto__`, `constructor`,
+ * Fail-closed parse — every forbidden key (`__proto__`, `constructor`,
  * `prototype`) rejects the whole input; strict validation rejects unknown
  * fields. Invalid input yields null — never a partially applied object.
  */

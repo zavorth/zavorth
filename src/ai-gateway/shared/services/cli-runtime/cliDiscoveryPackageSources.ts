@@ -15,7 +15,7 @@ import { logger } from "../../utils/logger";
  * binary exists; layouts resolve from standard env overrides first
  * (NPM_CONFIG_PREFIX, PIPX_HOME, PIPX_BIN_DIR, CARGO_HOME, UV_TOOL_BIN_DIR,
  * GOPATH) so fixtures and custom installs work without code changes.
- * Everything is defensive: any parse or spawn failure yields no evidence.
+ * Everything is defensive — every parse or spawn failure yields no evidence.
  */
 
 function firstExisting(candidates: string[]): string | null {

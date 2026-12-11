@@ -231,7 +231,7 @@ export class ConnectorPluginManager {
       }
     }
 
-    // 2. Carregar plugins customizados (não-nativos)
+    // 2. Load custom (non-native) plugins
     for (const id of pluginConnectorIds) {
       const config = this.userConfig.connectors[id];
       try {

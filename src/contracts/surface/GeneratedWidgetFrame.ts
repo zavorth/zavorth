@@ -1,5 +1,5 @@
 /**
- * Generated widget frame â€” pure builder for the sandboxed document that
+ * Generated widget frame — pure builder for the sandboxed document that
  * paints a generated surface.
  *
  * This module is deliberately dependency-free (strings only) so the engine,

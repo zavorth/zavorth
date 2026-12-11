@@ -1,7 +1,7 @@
 ﻿'use client';
 
 /**
- * CanvasArtifactDrawer â€” the Studio artifact drawer (presentation only).
+ * CanvasArtifactDrawer — the Studio artifact drawer (presentation only).
  *
  * A retractable right-side panel that slides in when the agent emits a
  * visual artifact, rendering the artifact document through the real

@@ -66,7 +66,7 @@ export class InteractiveFormTemplate
   ] as const;
   public readonly defaultSize: PrismWidgetSize = 'expanded';
   public readonly promptSignature =
-    '{ fields: Array<{ id: string, label: string, type: "text"|"number"|"select"|"slider"|"switch"|"textarea"|"checkbox", options?: Array<{label: string, value: string|number}>, min?: number, max?: number, defaultValue?: any }>, submitLabel?: string, actionId?: string, description?: string }';
+    '{ fields: Array<{ id: string, label: string, type: "text"|"number"|"select"|"slider"|"switch"|"textarea"|"checkbox", options?: Array<{label: string, value: string|number}>, min?: number, max?: number, defaultValue?: unknown }>, submitLabel?: string, actionId?: string, description?: string }';
 
   public expand(input: {
     readonly title: string;

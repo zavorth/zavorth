@@ -5,7 +5,7 @@
  * 1. Agnostic Unicode script and language family detection (Cyrillic, Arabic,
  *    Hebrew, CJK, Kana, Hangul, Devanagari, Bengali, Thai, Greek, Latin diacritics).
  * 2. Semantic intent parsing supporting standard verbs, colloquialisms, and slang
- *    (e.g., Portuguese "revisa aí", "dá uma olhada", "conserta", "bora testar";
+ *    (e.g., Portuguese "check it", "take a look", "fix it", "let's test";
  *    German "prüf mal", "guck dir das an", "mach heil"; English "check out", "patch up").
  * 3. Dynamic adaptive debounce timing (boundary-aware, cadence-aware, slash-command aware).
  * 4. Contextual learning LRU memory for user-specific slang and custom vocabulary.

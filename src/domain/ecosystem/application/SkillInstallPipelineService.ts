@@ -1,7 +1,7 @@
 /**
  * Unified skill install pipeline: preview → (approve) → apply → receipt.
  * Trust via SkillTrustScoreService (evidence + safe|daily|power policy).
- * Brand-agnostic: any local path / source type via detectSource.
+ * Brand-agnostic — every local path / source type via detectSource.
  * CLI and zavorth_skill_marketplace must share this service.
  */
 

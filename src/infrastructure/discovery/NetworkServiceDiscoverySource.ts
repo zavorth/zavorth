@@ -20,7 +20,7 @@ const DEFAULT_TCP_TIMEOUT_MS = 1_000;
  * Opt-in local network service discovery (default OFF). The operator
  * declares which host:port targets may be probed; a target that answers
  * the bounded TCP probe becomes a raw candidate for LLM triage. Strictly
- * fail-soft: any failure degrades into warnings, the overall discovery
+ * fail-soft — every failure degrades into warnings, the overall discovery
  * run never aborts, and no target outside the explicit list is touched.
  */
 export class NetworkServiceDiscoverySource implements DiscoverySource {

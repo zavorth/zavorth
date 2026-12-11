@@ -1,6 +1,6 @@
 /**
  * Structured tool hints and explicit canonical tool identifiers only.
- * Free-text natural language is never scanned for keywords ÔÇö the LLM chooses tools.
+ * Free-text natural language is never scanned for keywords — the LLM chooses tools.
  */
 
 export type UniversalAgentToolInferenceInput = {

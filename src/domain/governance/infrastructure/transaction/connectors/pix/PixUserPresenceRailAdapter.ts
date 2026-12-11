@@ -196,7 +196,7 @@ export class PixUserPresenceRailAdapter implements ZavorthValueRailAdapter {
   }
 
   /**
-   * Called when operator clicks [Já Paguei] button in chat.
+   * Called when operator clicks [I Already Paid] button in chat.
    */
   public async confirmUserPayment(txid: string): Promise<{ success: boolean; charge?: PendingPixCharge; error?: string }> {
     const charge = this.charges.get(txid);

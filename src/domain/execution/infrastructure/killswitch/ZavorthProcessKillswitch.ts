@@ -179,7 +179,7 @@ const PROTECTED_SYSTEM_NAMES = new Set([
  *
  * Safety invariants enforced on EVERY termination path:
  * - Protected PIDs (self, direct parent, low system pids) are never signalled.
- * - Ancestor guard: any PID on the ppid chain of the current process is refused,
+ * - Ancestor guard — every PID on the ppid chain of the current process is refused,
  *   because `taskkill /T` / `process.kill(-pgid)` would walk the whole tree and
  *   take down the orchestrator with it.
  * - Ownership guard: only PIDs registered with the killswitch (or members of a

@@ -24,7 +24,7 @@ const PROPOSAL_SYSTEM_PROMPT = [
   'Do not add commentary outside the JSON object.',
 ].join(' ');
 
-/** Provider-agnostic proposal adapter: any ILlmProvider plugs in behind it. */
+/** Provider-agnostic proposal adapter — every ILlmProvider plugs in behind it. */
 export class LlmHarnessProposalAdapter implements IHarnessProposalPort {
   constructor(private readonly provider: ILlmProvider) {}
 

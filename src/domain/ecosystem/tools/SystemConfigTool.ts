@@ -131,7 +131,7 @@ export class SystemConfigTool extends BaseTool {
         description:
           'Change payload for action=propose or action=configure. Core subsystem schemas:\n' +
           '1) extensions (create/update mod):\n' +
-          '   { action: "create_mod", mod: { id: string, name: string, description?: string, hooks: string[], rules: Array<{ hook?: string, condition?: { property?: string, field?: string, contains?: string, equals?: any }, transform?: { prependText?: string, prefix?: string, appendText?: string, suffix?: string, setFields?: object }, veto?: boolean, vetoReason?: string }> } }\n' +
+          '   { action: "create_mod", mod: { id: string, name: string, description?: string, hooks: string[], rules: Array<{ hook?: string, condition?: { property?: string, field?: string, contains?: string, equals?: unknown }, transform?: { prependText?: string, prefix?: string, appendText?: string, suffix?: string, setFields?: object }, veto?: boolean, vetoReason?: string }> } }\n' +
           '   Canonical Hooks & Context Fields:\n' +
           '   - "channel.before_send": context has "text" (field aliases "content"/"message" automatically mapped to "text");\n' +
           '   - "channel.after_send": context has "text";\n' +

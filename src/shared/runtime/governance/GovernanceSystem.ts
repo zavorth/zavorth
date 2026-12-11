@@ -1,5 +1,5 @@
 /**
- * Governance System ÔÇö Integrated governance for agent autonomy and trust.
+ * Governance System — Integrated governance for agent autonomy and trust.
  *
  * Provides progressive authorization, AI judge evaluation, nightly evals,
  * golden data management, and action recording with trust updates.

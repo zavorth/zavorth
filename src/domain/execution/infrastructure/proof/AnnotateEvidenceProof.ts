@@ -7,7 +7,7 @@ import type { ProofLedgerService } from './ProofLedgerService.js';
 import { proofEventFromEvidenceRecord } from './proofEventMappers.js';
 
 /**
- * Annotation evidence crossing the chat-send boundary: any surface that feeds a
+ * Annotation evidence crossing the chat-send boundary — every surface that feeds a
  * turn from pinned comments rides this payload on prompt.submit, and the
  * runtime — not the sending surface — owns the durable record in the proof
  * ledger. Boundary shape mirrors the shared AnnotateEvidence contract minus

@@ -387,7 +387,7 @@ export class DockStateStore {
     this.notify();
   }
 
-  // ── Context color telemetry (cascata de resolução) ────────────────────────
+  // ── Context color telemetry (resolution cascade) ────────────────────────
 
   /** Resolves the orb color for a running capability via the 4-rung cascade. */
   resolveContextOrbColor(toolId: string, category?: ToolContextCategory): ContextColorResolution {

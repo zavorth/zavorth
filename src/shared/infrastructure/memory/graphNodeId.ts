@@ -1,7 +1,7 @@
 /**
  * Deterministic node-id normalization for the knowledge graph store.
  * Single source shared by the consolidator, persistence adapters, and query tools.
- * Normalizes Unicode via NFKD and diacritic stripping so that 'café' and 'cafe'
+ * Normalizes Unicode via NFKD and diacritic stripping so that accented and unaccented spellings
  * map to the exact same canonical identifier, with backward compatibility support for legacy IDs.
  */
 

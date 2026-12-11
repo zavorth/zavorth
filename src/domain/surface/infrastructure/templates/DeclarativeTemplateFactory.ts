@@ -20,7 +20,7 @@ import { SandboxedTemplateRenderer } from './SandboxedTemplateRenderer.js';
 
 /**
  * Stamps the motion intent on the first root element as a data attribute.
- * The attribute is intent, not implementation: any renderer honors it its
+ * The attribute is intent, not implementation — every renderer honors it its
  * own way, and text degradation ignores it. Non-markup bodies degrade to no
  * motion rather than producing broken markup.
  */

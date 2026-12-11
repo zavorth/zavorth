@@ -1,7 +1,7 @@
 /**
  * HTTP speech-to-speech adapter for user-configured endpoints.
  *
- * Agnostic by design: any server that accepts an audio upload and answers
+ * Agnostic by design — every server that accepts an audio upload and answers
  * with reply audio works. The endpoint, model, headers and audio format are
  * operator configuration (env/preference), never hardcoded — the default
  * state is honestly unconfigured, mirroring the voice preference contract.

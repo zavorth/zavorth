@@ -2,7 +2,7 @@
  * StdioGatewayTransport — Transport stdio para CLI, scripts, CI/CD.
  *
  * JSON-RPC sobre stdin/stdout. Linha por linha (newline-delimited).
- * Ideal para: CLI, subprocessos, pipelines, testes, automação.
+ * Ideal for: CLI, subprocesses, pipelines, tests, automation.
  */
 import type { GatewayTransportAdapter, TransportCapabilities, GatewayEvent, GatewayEventKind } from '@zavorth/domain/gateway/contracts/GatewayControlProtocol.js';
 import { logger } from '../../../../logger.js';
@@ -49,7 +49,7 @@ export class StdioGatewayTransport implements GatewayTransportAdapter {
       this.handleError(err);
     });
 
-    // Evita que o processo saia enquanto stdin está aberto
+    // Keeps the process alive while stdin is open
     process.stdin.resume();
     this.connected = true;
     this.notifyConnectionChange(true);
@@ -147,7 +147,7 @@ export class StdioGatewayTransport implements GatewayTransportAdapter {
 
   async connect(): Promise<void> {
     if (this.connected) return;
-    // Stdio já está "conectado" no constructor
+    // Stdio is already "connected" in the constructor
     this.connected = true;
     this.notifyConnectionChange(true);
   }

@@ -1,6 +1,6 @@
 /**
  * Reciprocal Rank Fusion + relative statistical cutoff for hybrid capability
- * retrieval (Frente de Modernização do Retrieval). Shared by the local and
+ * retrieval (Retrieval Modernization effort). Shared by the local and
  * remote adapters — pure functions, zero dependencies, deterministic.
  */
 

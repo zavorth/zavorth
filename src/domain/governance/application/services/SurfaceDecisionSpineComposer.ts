@@ -32,7 +32,7 @@ function createPassiveApprovalGateway(): ApprovalCoordinatorGatewayPort {
 }
 
 /**
- * Neutral assembly of the single decision spine: any surface composes the
+ * Neutral assembly of the single decision spine — every surface composes the
  * coordinator, scope memory, advisor defaults, and its own access gate, then
  * registers its decision ports. Channels own the gate; the spine stays shared.
  */

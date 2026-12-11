@@ -3,7 +3,7 @@
  *
  * Registers the ContainerEngineSubsystem into a SubsystemRegistry so that
  * the system_config meta-tool can read and steer the CRM container engine
- * through natural language (e.g. "qual engine está ativa?", "troque para
+ * through natural language (e.g. "which engine is active?", "switch to
  * podman").
  *
  * This is called after registerCrmServices() has created the CRM and engine

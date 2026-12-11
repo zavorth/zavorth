@@ -86,7 +86,7 @@ export class UnifiedCommandRegistry {
   }
 
   /**
-   * Execute a command. The handler dispatch is protected: any thrown
+   * Execute a command. The handler dispatch is protected — every thrown
    * exception is caught and converted to a structured CommandResult —
    * the host process (daemon, web server, desktop, message loop) never
    * crashes from a command failure. The stack trace is logged only

@@ -58,7 +58,7 @@ export function isDeclarativeCapabilityMetadata(value: unknown): value is Declar
 }
 
 /**
- * Fail-closed parse: any forbidden key (`__proto__`, `constructor`,
+ * Fail-closed parse — every forbidden key (`__proto__`, `constructor`,
  * `prototype`) rejects the whole input; strict validation rejects unknown
  * fields. Invalid input yields null — never a partially applied object.
  */

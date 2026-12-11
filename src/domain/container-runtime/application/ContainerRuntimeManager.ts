@@ -155,8 +155,8 @@ export class ContainerRuntimeManager implements IContainerRuntimeManager {
   }
 
   /**
-   * Lista engines registrados de forma síncrona (sem verificar disponibilidade).
-   * Útil para contextos síncronos como health check e introspecção.
+   * Lists registered engines synchronously (without checking availability).
+   * Useful for synchronous contexts such as health checks and introspection.
    */
   listEnginesSync(): readonly { name: string; capabilities: EngineCapabilities }[] {
     return this.registry.getAll().map((engine) => ({

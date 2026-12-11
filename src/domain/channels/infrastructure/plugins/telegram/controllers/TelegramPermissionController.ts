@@ -303,7 +303,7 @@ export class TelegramPermissionController {
   }
 
   /**
-   * F5e â€” Telegram message_reaction â†’ semantic permission choice.
+   * F5e — Telegram message_reaction → semantic permission choice.
    */
   public async handleMessageReaction(ctx: Context): Promise<void> {
     const reactionUpdate = ctx.messageReaction || ctx.update?.message_reaction;
@@ -384,7 +384,7 @@ export class TelegramPermissionController {
   }
 
   /**
-   * F5f â€” After Zavorth STT (AudioTranscriptionService), try permission intent.
+   * F5f — After Zavorth STT (AudioTranscriptionService), try permission intent.
    * Returns true when the transcript was consumed as an approval decision.
    */
   public async tryHandleVoicePermissionTranscript(
@@ -536,7 +536,7 @@ export class TelegramPermissionController {
     } else {
       await ctx.answerCallbackQuery({ text: `Allow ${choice}...` }).catch(() => undefined);
     }
-    // F5a â€” clear controls after decision (lifecycle op; best-effort)
+    // F5a — clear controls after decision (lifecycle op; best-effort)
     const messageId = String(ctx.callbackQuery?.message?.message_id || '').trim();
     const messageCtx = ctx as unknown as TelegramMessageEditContext;
     for (const op of resolveChannelSurfaceOps().buildPostDecisionLifecycle({

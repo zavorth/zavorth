@@ -147,7 +147,7 @@ export function resolveDesignTokenSet(set: DesignTokenSet): DesignTokenResolutio
 /**
  * Serializes resolved tokens as CSS custom properties.
  *
- * This is the universal apply path: any renderer that can style an HTML
+ * This is the universal apply path — every renderer that can style an HTML
  * surface can consume the identity, because the token name becomes the
  * custom property name verbatim (`color-primary` -> `--color-primary`).
  */

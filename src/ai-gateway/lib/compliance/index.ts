@@ -92,7 +92,7 @@ export function logAuditEvent(entry: {
  * @param {string} [filter.actor] - Filter by actor
  * @param {number} [filter.limit=100] - Max results
  * @param {number} [filter.offset=0] - Pagination offset
- * @returns {Array<{ id: number, timestamp: string, action: string, actor: string, target: string, details: any, ip_address: string }>}
+ * @returns {Array<{ id: number, timestamp: string, action: string, actor: string, target: string, details: unknown, ip_address: string }>}
  */
 export function getAuditLog(
   filter: { action?: string; actor?: string; limit?: number; offset?: number } = {}

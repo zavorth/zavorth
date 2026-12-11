@@ -410,7 +410,7 @@ export function tasksStatusHandler(input: ZavorthActionHandlerInput): ZavorthAct
   }).snapshot();
   const legacyTasks = readJsonFile(path.join(stateDir(input.root), 'tasks.json'), []);
   const cronJobs = readJsonFile(path.join(stateDir(input.root), 'cron-jobs.json'), []);
-  // Same governed engine every surface reads â€” no parallel routine store.
+  // Same governed engine every surface reads — no parallel routine store.
   let scheduledTasks: Array<{ id: string; enabled: boolean; nextRunAt: string | null }> = [];
   try {
     scheduledTasks = resolveSchedulerEngineOnce()

@@ -1,9 +1,9 @@
 /**
- * TenantContextResolverRegistry ÔÇö channel-agnostic tenant context resolution.
+ * TenantContextResolverRegistry — channel-agnostic tenant context resolution.
  *
  * Each channel registers a resolver that knows how to parse its own chat-id
  * format and classify tenant type/boundary. The central resolver consults
- * this registry by platform id and never names a channel ÔÇö a new channel
+ * this registry by platform id and never names a channel — a new channel
  * works with zero changes to the central resolution flow.
  */
 

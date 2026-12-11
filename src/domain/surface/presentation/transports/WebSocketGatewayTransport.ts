@@ -2,7 +2,7 @@
  * WebSocketGatewayTransport — Transport WebSocket para Gateway Control Socket.
  *
  * Usado por: Web Console, Desktop (Renderer), Mobile WebView, qualquer browser.
- * Fala JSON-RPC sobre WebSocket nativo com reconnection automático.
+ * Speaks JSON-RPC over native WebSocket with automatic reconnection.
  */
 import type { GatewayTransportAdapter, TransportCapabilities, GatewayEvent, GatewayEventKind } from '@zavorth/domain/gateway/contracts/GatewayControlProtocol.js';
 import { logger } from '../../../../logger.js';
@@ -150,7 +150,7 @@ export class WebSocketGatewayTransport implements GatewayTransportAdapter {
         }
         this.pendingRequests.clear();
 
-        // Auto-reconnect se não foi fechado intencionalmente
+        // Auto-reconnect unless intentionally closed
         if (!this.closed && !event.wasClean) {
           this.scheduleReconnect();
         }
@@ -194,7 +194,7 @@ export class WebSocketGatewayTransport implements GatewayTransportAdapter {
     } else if (data instanceof ArrayBuffer) {
       text = new TextDecoder().decode(data);
     } else if (data instanceof Blob) {
-      // Blob precisa ser lido async - simplificação
+      // Blob needs an async read — simplification
       return;
     } else {
       return;

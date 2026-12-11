@@ -29,7 +29,7 @@ export type EchoVoiceTelemetryRecorder = {
 };
 
 /**
- * Neutral synthesis seam for Echo surfaces: any ISpeechSynthesisAdapter built
+ * Neutral synthesis seam for Echo surfaces — every ISpeechSynthesisAdapter built
  * from provider config data satisfies it.
  */
 export type EchoSpeechSynthesisProvider = ISpeechSynthesisAdapter;

@@ -5,7 +5,7 @@
  * - CanvasGenerationStreamEvent: the wire shape every stream consumer
  *   (route lanes, client lanes) codes against — text chunks, a terminal
  *   done event with the best-effort final document, and a single error
- *   channel. Stream iterators NEVER throw: any transport failure maps to
+ *   channel. Stream iterators NEVER throw — every transport failure maps to
  *   one { type: 'error' } event.
  * - parsePartialCanvasDocument: best-effort repair of a TRUNCATED JSON
  *   payload. Purely structural: the scanner balances strings, brackets

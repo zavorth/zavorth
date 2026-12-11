@@ -96,9 +96,9 @@ export async function bootstrapZavorthRuntime(): Promise<void> {
 }
 
 /**
- * Entry point quando este módulo é executado diretamente (ex: dentro de
- * container Docker via `node src/bootstrap/bootstrapRuntime.js`).
- * Permite que o Zavorth "nasça em Docker" como opção de instalação.
+ * Entry point when this module runs directly (e.g. inside a Docker
+ * container via `node src/bootstrap/bootstrapRuntime.js`).
+ * Lets Zavorth "be born in Docker" as an install option.
  */
 const isMain = process.argv[1]?.includes('bootstrapRuntime') ?? false;
 

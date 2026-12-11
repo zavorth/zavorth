@@ -51,7 +51,7 @@ export class RuntimeIsolatedShellSidecarService {
   }
 
   public isConfigured(): boolean {
-    // O CRM está configurado se há pelo menos um engine disponível
+    // The CRM counts as configured when at least one engine is available
     return Boolean(this.crm);
   }
 

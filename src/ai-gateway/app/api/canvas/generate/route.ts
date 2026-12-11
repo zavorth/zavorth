@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 const CANVAS_GENERATE_TIMEOUT_MS = 30_000;
 
 /**
- * POST /api/canvas/generate â€” canonical Z-Canvas generation mount.
+ * POST /api/canvas/generate — canonical Z-Canvas generation mount.
  * The route is a one-liner delegation: the Lane 4 factory assembles the
  * prompt-to-canvas engine over the canonical providers runtime
  * (LlmRuntimeService structurally satisfies the canvas LlmChatClient port),

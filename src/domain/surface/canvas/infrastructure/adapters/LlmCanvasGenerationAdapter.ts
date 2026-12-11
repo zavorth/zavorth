@@ -1,7 +1,7 @@
 /**
  * LlmCanvasGenerationAdapter — Marco G2 concrete adapter implementing
  * ICanvasGenerationProviderPort on top of the monorepo's canonical model
- * execution client (injected structurally: any ILlmProvider-shaped client
+ * execution client (injected structurally — every ILlmProvider-shaped client
  * with chat(messages) -> { content } satisfies the port — no SDK imports).
  *
  * Wire contract:

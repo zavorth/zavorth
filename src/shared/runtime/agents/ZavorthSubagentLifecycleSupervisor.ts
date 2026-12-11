@@ -49,7 +49,7 @@ function isPidAlive(pid: number): boolean {
  * Minimal killswitch contract required by the supervisor, with the optional
  * H5 ownership helpers. When the killswitch exposes `verifyOwnedPid`, the
  * supervisor defers pid ownership verification to it (ownership is anchored
- * to killswitch-registered roots ÔÇö subagent-supplied pids are never trusted);
+ * to killswitch-registered roots — subagent-supplied pids are never trusted);
  * otherwise it performs the same ownership check inline before ever deciding
  * to kill.
  */
@@ -695,7 +695,7 @@ export class ZavorthSubagentLifecycleSupervisor
   }
 
   /**
-   * Terminates the OS process tree of a subagent ÔÇö but only after the recorded
+   * Terminates the OS process tree of a subagent — but only after the recorded
    * pid has been verified as owned by this process. A pid that cannot be
    * verified (unreachable, unverifiable, or not descended from this process)
    * is NEVER killed: the refusal is warned loudly instead of silently skipped.
@@ -740,7 +740,7 @@ export class ZavorthSubagentLifecycleSupervisor
   private async verifyPidOwnership(pid: number): Promise<boolean> {
     // Universal host-safety guard, before any delegation: never kill this
     // process or its own parent, no matter which source claimed the pid
-    // (the killswitch enforces the same invariant ÔÇö this refuses earlier).
+    // (the killswitch enforces the same invariant — this refuses earlier).
     if (pid === process.pid || pid === process.ppid) {
       return false;
     }
@@ -766,7 +766,7 @@ export class ZavorthSubagentLifecycleSupervisor
    * verifyOwnedPid): a recorded pid may only be killed when its parent chain
    * demonstrably descends from this process (the walk passes through
    * process.pid). Pids that are unreachable, unreadable, or foreign (the walk
-   * reaches the OS root without passing through process.pid) are refused ÔÇö
+   * reaches the OS root without passing through process.pid) are refused —
    * remote pid claims never kill.
    */
   private async walkOwnsPidInline(pid: number): Promise<boolean> {

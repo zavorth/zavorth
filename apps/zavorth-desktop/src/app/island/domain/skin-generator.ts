@@ -5,7 +5,7 @@ import type { OrbSkin } from '../../../../../../packages/mascot-engine/src/index
  *
  * Every accent color (hex, CSS named color, or rgb() literal) resolves to a
  * complete OrbSkin without a single random draw: same input, same skin,
- * across sessions. Parsing is fail-closed: any malformed, hostile, or simply
+ * across sessions. Parsing is fail-closed — every malformed, hostile, or simply
  * unknown input silently yields `null` (or the neutral system accent when a
  * full skin is requested) — never an exception, never a broken orb.
  */

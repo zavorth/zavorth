@@ -24,12 +24,12 @@ import { logger } from '../../../logger.js';
  * The single selection path for EVERY caller (the main agent's tool calls and
  * subagent executions ride the same request):
  *
- *   catálogo de moldes  -> listMolds(): the declarative catalog with live
+ *   mold catalog      -> listMolds(): the declarative catalog with live
  *                          availability and honest hints — the LLM reads and
  *                          CHOOSES
  *   a LLM escolhe       -> select(moldId): the choice is a CANDIDATE, never
  *                          an order —
- *   portões validam     -> ConstraintFilter (SelectionPlane) eliminates
+ *   gates validate    -> ConstraintFilter (SelectionPlane) eliminates
  *                          molds that do not satisfy the run requirements,
  *                          with one-sentence audit reasons; GrantKernel
  *                          gates grant-required molds (active grant,
@@ -111,7 +111,7 @@ export class SandboxMoldSelectionService {
     };
   }
 
-  /** Catálogo + disponibilidade viva + hints honestos — o que a LLM lê. */
+  /** Mold catalog + live availability + honest hints — what the LLM reads. */
   public listMolds(): readonly SandboxMoldListing[] {
     return this.catalog.map((mold) => {
       const availability = this.ports.isAvailable(mold);

@@ -349,7 +349,7 @@ export function mergeCorrelation(
 }
 
 /**
- * Operator continuity kernel: normalizes request ÔåÆ decision ÔåÆ result ÔåÆ receipt ids
+ * Operator continuity kernel: normalizes request → decision → result → receipt ids
  * across daily mutation planes without owning policy engines or UI.
  */
 export class OperatorContinuityKernel {

@@ -1,8 +1,8 @@
 /**
- * Gateway Control Protocol — Interface universal para qualquer superfície/canal falar com o gateway.
+ * Gateway Control Protocol — Universal interface for any surface/channel to talk to the gateway.
  *
  * Qualquer transporte (WebSocket, HTTP, stdio, IPC, Telegram, Discord) implementa esta interface.
- * O cliente universal não sabe nem precisa saber qual transporte está por baixo.
+ * The universal client neither knows nor needs to know which transport is underneath.
  */
 
 export interface TransportCapabilities {
@@ -30,8 +30,8 @@ export interface GatewayTransportAdapter {
 }
 
 /**
- * Tipos de métodos do Gateway Control Socket (single source of truth).
- * Qualquer novo método no gateway entra aqui e fica disponível em TODAS as superfícies instantaneamente.
+ * Types of Gateway Control Socket methods (single source of truth).
+ * Any new gateway method lands here and becomes available on ALL surfaces instantly.
  */
 export const GATEWAY_METHODS = {
   // Agents (Bots/Personas)

@@ -42,7 +42,7 @@ function assertNoForbiddenKeys(raw: unknown): void {
 }
 
 /**
- * Parse the raw user engines file. Fail-closed: any structural violation
+ * Parse the raw user engines file. Fail-closed — every structural violation
  * (unknown key, wrong kind, missing capability) rejects the WHOLE file with
  * an explicit message — a half-trusted engine list is worse than none.
  */

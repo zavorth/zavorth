@@ -1,5 +1,5 @@
 ﻿/**
- * RuntimeEventBusBridge â€” connects Zavorth's agentic execution pipeline to
+ * RuntimeEventBusBridge — connects Zavorth's agentic execution pipeline to
  * the resilient AgentControlEventBus so real executions feed the native bus
  * with monotonic sequenceIds and trace metadata.
  *

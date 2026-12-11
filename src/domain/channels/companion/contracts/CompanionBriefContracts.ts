@@ -1,12 +1,12 @@
 import { z } from 'zod';
 
 /**
- * Companion bus-listener brief contracts (F2 revisão v2).
+ * Companion bus-listener brief contracts (F2 revision v2).
  *
  * The Companion subscribes to the canonical AgentRunRuntimeEventBus and
  * accumulates events that match importance criteria throughout the day.
  * At brief time, the accumulated events are the facts. No per-source
- * adapters needed: any Zavorth system that emits events on the bus is
+ * adapters needed — every Zavorth system that emits events on the bus is
  * automatically visible to the Companion.
  */
 

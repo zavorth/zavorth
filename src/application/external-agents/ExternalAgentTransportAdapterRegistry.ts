@@ -2,7 +2,7 @@
  * ExternalAgentTransportAdapterRegistry (Phase P1.a) — pluggable registry
  * of external-agent transport adapters.
  *
- * Transports stop being hardwired: any component that knows how to talk
+ * Transports stop being hardwired — every component that knows how to talk
  * to an external agent over a TransportKind (acp, mcp, http, cli) can
  * register itself here once, and every consumer resolves through the
  * registry instead of importing concrete adapters. Duplicate registration

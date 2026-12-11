@@ -3,7 +3,7 @@
  *
  * When a model repeatedly tries to invoke tools in a format the extractor
  * does not know, this service records ONLY the structural signature of the
- * attempted call (which JSON keys carry the name/arguments) ÔÇö never the
+ * attempted call (which JSON keys carry the name/arguments) — never the
  * argument values, the surrounding text, or any user content. Once a
  * signature crosses the promotion threshold, it is written as a learned
  * dialect pack into the learned-packs directory; the DialectPackRegistry
@@ -33,7 +33,7 @@ export interface DialectLearningStats {
 }
 
 type LearningEntry = {
-  /** e.g. 'name=tool_name;args=parameters' ÔÇö keys only, never values. */
+  /** e.g. 'name=tool_name;args=parameters' — keys only, never values. */
   signature: string;
   count: number;
   firstSeenAt: number;
@@ -85,8 +85,8 @@ function extractBalancedJsonObjects(text: string): string[] {
 /**
  * Extracts the key-shape signature of the first object that looks like a
  * tool invocation. A name-carrying key is preferably one whose own name
- * hints a tool call ('tool', 'name', 'function', ...); when none matches ÔÇö
- * dialects are by definition unknown and may use any language and key ÔÇö
+ * hints a tool call ('tool', 'name', 'function', ...); when none matches —
+ * dialects are by definition unknown and may use any language and key —
  * fall back to the first string value that is identifier-shaped plus an
  * object/array args key. Returns null when no candidate shape exists.
  * Values are never read into the signature.

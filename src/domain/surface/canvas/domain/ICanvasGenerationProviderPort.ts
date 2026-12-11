@@ -1,7 +1,7 @@
 /**
  * ICanvasGenerationProviderPort — abstract generation port for the Z-Canvas
  * engine (Marco G1). The CanvasPromptGenerationService depends exclusively
- * on this port: any provider (LLM SDK, local model, canned fixtures) plugs in
+ * on this port — every provider (LLM SDK, local model, canned fixtures) plugs in
  * behind it without leaking SDK types into the canvas domain.
  *
  * Contract: implementations return an UNTRUSTED structured payload of any

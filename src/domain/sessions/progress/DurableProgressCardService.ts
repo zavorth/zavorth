@@ -1,7 +1,7 @@
 /**
  * Durable progress card service.
  *
- * Single façade for recording, rehydrating, and streaming background task
+ * Single facade for recording, rehydrating, and streaming background task
  * progress. Every write persists to SQLite first, then broadcasts through
  * the event bus — a reload rehydrates from the store, never from memory.
  * The TaskManager records honest state-machine milestones; nothing here

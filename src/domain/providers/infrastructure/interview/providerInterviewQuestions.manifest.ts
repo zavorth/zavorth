@@ -4,7 +4,7 @@
  * Exhaustive catalog mapping every non-compatible probe observation to
  * actionable, structured interview questions and choices.
  *
- * Exhaustiveness is enforced at compile time: any new ProbeObservation
+ * Exhaustiveness is enforced at compile time — every new ProbeObservation
  * without an entry here will cause a TypeScript compilation failure.
  */
 

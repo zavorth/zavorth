@@ -3,8 +3,8 @@
  * intrinsic meta-tools (system_config, selfmod, knowledge).
  *
  * This is NOT a slash command. It is a plain domain service that meta-tools
- * can call when the operator speaks naturally about engines (e.g. "qual engine
- * está ativa?", "troque para podman", "use docker"). The Zavorth core remains
+ * can call when the operator speaks naturally about engines (e.g. "which engine
+ * is active?", "switch to podman", "use docker"). The Zavorth core remains
  * central; this service merely lets the meta-tools read and steer the CRM.
  *
  * Zero hardcoded engine names — engines are discovered through IEngineRegistry.

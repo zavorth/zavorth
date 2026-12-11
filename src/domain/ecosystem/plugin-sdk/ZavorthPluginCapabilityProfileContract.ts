@@ -9,7 +9,7 @@
  * Runtime defense: the attenuated context does not merely omit keys at the
  * type level — a Proxy traps `get` for unauthorized gateway fields and throws
  * CapabilityAccessDeniedException, so a plugin that bypasses the typed API
- * (e.g. `(ctx as any).fs`) still fails loudly instead of silently getting
+ * (e.g. casting the context to reach `.fs`) still fails loudly instead of silently getting
  * undefined.
  */
 

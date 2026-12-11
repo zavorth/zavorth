@@ -124,7 +124,7 @@ function maskSecret(secret: string): string {
 
 /**
  * Redacts known credentials from a message before it can reach logs or surfaces.
- * Security invariant: any error crossing the provider boundary passes through this.
+ * Security invariant — every error crossing the provider boundary passes through this.
  */
 export function redactProviderSecrets(text: string, candidates: readonly string[]): string {
   let result = text;

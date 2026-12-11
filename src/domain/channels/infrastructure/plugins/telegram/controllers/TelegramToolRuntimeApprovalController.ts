@@ -41,7 +41,7 @@ const MAX_LISTED_APPROVALS = 5;
  * (clearPendingSurfaceApprovalsByApprovalId). What deliberately stays outside
  * the spine is the DECISION itself: Echo permissions live in the external Echo
  * runtime's own permission store and are resolved through its HTTP client, so
- * the coordinator's universal-run gateway port can never see or decide them â€”
+ * the coordinator's universal-run gateway port can never see or decide them —
  * bridging those ids into ApprovalCoordinator would let chat tokens resolve
  * decisions owned by another runtime.
  */

@@ -98,8 +98,8 @@ export class RuntimeFailurePolicy {
   public decideAttemptRetry(failure: RuntimeModelFailure, fallbackAllowed: boolean): RuntimeAttemptDecision {
     const failureClass = failure.failureClass;
     // Cancellation and credential failures are never hidden behind a model or
-    // provider switch (plan §7.6: "Nunca trocar silenciosamente de provider
-    // após erro de autenticação").
+    // provider switch (plan §7.6: "Never silently switch providers
+    // after an authentication error").
     if (failureClass === 'aborted' || failureClass === 'authentication' || failureClass === 'authorization') {
       return { retryNextModel: false, switchProvider: false, surface: true };
     }

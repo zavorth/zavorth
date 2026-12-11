@@ -14,7 +14,7 @@ import type { SandboxMoldLanguage } from '../selection/SandboxMoldCatalog.js';
  * catalog (honest capabilities + live availability + hints), then CHOOSE a
  * mold. The choice is validated by the SelectionPlane/GrantKernel gates
  * inside the service — a choice is a candidate, never an order. Subagents
- * ride the same request path: any caller resolving a sandbox goes through
+ * ride the same request path — every caller resolving a sandbox goes through
  * the same catalog, gates and preparer.
  */
 export class SandboxSelectTool extends BaseTool {

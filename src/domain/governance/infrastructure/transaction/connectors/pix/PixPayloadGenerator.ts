@@ -5,7 +5,7 @@
  * DICT key validation, and multi-surface QR code formatting.
  * 
  * Conforms to:
- * - Manual de Padrões para Iniciação do PIX (Banco Central do Brasil)
+ * - PIX Initiation Standards Manual (Central Bank of Brazil)
  * - EMVCo QR Code Specification for Payment Systems (CPM/MPM)
  * - Strict typing (Zero any) and English-First architecture.
  */

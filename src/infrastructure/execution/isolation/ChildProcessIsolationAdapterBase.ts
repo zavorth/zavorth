@@ -235,7 +235,7 @@ export abstract class ChildProcessIsolationAdapterBase implements IIsolationRunt
   }
 
   /**
-   * Shared teardown: any live child for this handle is killed (SIGTERM, or
+   * Shared teardown — every live child for this handle is killed (SIGTERM, or
    * SIGKILL when force) and awaited, bounded by a safety net so the teardown
    * promise NEVER hangs. Engines with external resources (containers,
    * volumes) override this and call super for the child part.

@@ -74,7 +74,7 @@ function persistReceiptIsolated(record: () => void): void {
 }
 
 /**
- * The single decision spine: any surface resolves any decision type through
+ * The single decision spine — every surface resolves any decision type through
  * resolve(), which composes access gating, duplicate coalescing, the typed
  * decision port, scope memory, and cross-surface presenter dismissals.
  */

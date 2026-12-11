@@ -5,7 +5,7 @@
  * arrive as "5", booleans as "true", arrays as JSON strings. This module
  * coerces argument values to the types declared by the tool's parameter
  * schema before execution sees them, and reports what it could not coerce or
- * what the schema rejects ÔÇö never silently rewriting into a phantom shape.
+ * what the schema rejects — never silently rewriting into a phantom shape.
  */
 
 import type { ToolDefinition } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.js';

@@ -53,7 +53,7 @@ const SYSTEM_PROMPT =
   '{"topic": "<one of: general|news|consumer|medical|legal|scientific|technical|finance|sports|entertainment|public_policy|ai_news>", ' +
   '"freshness": "<one of: realtime|recent|historical|unknown>", ' +
   '"scope": "<one of: global|regional|local|unknown>", ' +
-  '"sourceAuthority": "<one of: any|official_preferred|official_required>", ' +
+  '"sourceAuthority": "<one of any, official_preferred, official_required>", ' +
   '"language": "<ISO 639-1 code or auto>", ' +
   '"confidence": <number between 0 and 1>}. No prose, no markdown fences.';
 

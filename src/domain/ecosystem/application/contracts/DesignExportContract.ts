@@ -26,7 +26,7 @@ import type {
 
 export const ZAVORTH_DESIGN_EXPORT_CONTRACT_VERSION = CONTRACTS.ZAVORTH_DESIGN_EXPORT;
 
-/** Well-known format ids. An open set: any renderer may register any slug. */
+/** Well-known format ids. An open set — every renderer may register any slug. */
 export const DESIGN_EXPORT_FORMAT_PDF = 'pdf' as const;
 export const DESIGN_EXPORT_FORMAT_PPTX = 'pptx' as const;
 export const DESIGN_EXPORT_FORMAT_GOOGLE_SLIDES = 'google-slides' as const;

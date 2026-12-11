@@ -217,7 +217,7 @@ export class ExternalAgentDiscoveryCacheStore {
     const cacheKey = computeDiscoveryCacheKey(filePath, mtimeMs);
     const row = this.rowByKey(cacheKey);
     if (!row) {
-      // A changed mtime means changed content: any surviving row for this
+      // A changed mtime means changed content — every surviving row for this
       // path is obsolete, so it is invalidated now and the caller re-probes.
       const invalidate = this.db.prepare('DELETE FROM external_agent_discovery_cache WHERE path = ?');
       invalidate.run(filePath.trim());

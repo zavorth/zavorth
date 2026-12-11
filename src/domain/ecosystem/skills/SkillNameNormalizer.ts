@@ -17,7 +17,7 @@ const HYPHEN_RUNS = /-{2,}/g;
 /**
  * Derives the canonical slug of a declared skill name.
  *
- * Unicode-aware: accents fold to base letters ("Análise" becomes "analise"),
+ * Unicode-aware: accents fold to base letters, so accented and unaccented spellings normalize identically,
  * any separator run collapses to a single hyphen, disallowed characters
  * (punctuation, emoji, symbols) are removed, and the result is trimmed of
  * hyphens. Returns an empty string when nothing usable remains, which the

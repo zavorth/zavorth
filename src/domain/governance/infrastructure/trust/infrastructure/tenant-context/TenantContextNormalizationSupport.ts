@@ -42,7 +42,7 @@ export function normalizeTenantPlatform(platform: unknown, chatId: string | null
 
   // Channel-agnostic: chat ids follow the '<channel>:<id>' mesh convention, so
   // the segment before the first separator self-identifies the channel. Any
-  // channel ÔÇö current or future ÔÇö is recognized without a name branch here.
+  // channel — current or future — is recognized without a name branch here.
   const chat = String(chatId || '').trim().toLowerCase();
   const separatorIndex = chat.indexOf(':');
   if (separatorIndex > 0) {
@@ -108,8 +108,8 @@ export function normalizeTenantOnboardingStatus(
     return 'internal';
   }
 
-  // Channel-agnostic: any surface declaring public-server semantics gates its
-  // onboarding on guild/channel allowlisting ÔÇö the platform is never named.
+  // Channel-agnostic — every surface declaring public-server semantics gates its
+  // onboarding on guild/channel allowlisting — the platform is never named.
   if (context.publicServerMode) {
     if (!context.guildId) {
       return 'pending_onboarding';

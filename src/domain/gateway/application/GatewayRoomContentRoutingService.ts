@@ -88,11 +88,11 @@ export class GatewayRoomContentRoutingService {
         return null;
       }
 
-      // Tenta correspondência exata primeiro (modelo segue a instrução)
+      // Try an exact match first (the model follows the instruction)
       let member = members.find((m) => m.sessionId === picked);
 
-      // Se não encontrou, tenta extrair o session ID mencionado no texto
-      // (modelo responde em linguagem natural, ex: "session-architect é o melhor")
+      // If not found, try to extract the session ID mentioned in the text
+      // (the model replies in natural language, e.g. "session-architect is the best")
       if (!member) {
         for (const m of members) {
           if (picked.includes(m.sessionId)) {
@@ -102,7 +102,7 @@ export class GatewayRoomContentRoutingService {
         }
       }
 
-      // Como último recurso, tenta corresponder pelo nome do membro
+      // As a last resort, try matching by member name
       if (!member) {
         for (const m of members) {
           if (m.name && picked.toLowerCase().includes(m.name.toLowerCase())) {

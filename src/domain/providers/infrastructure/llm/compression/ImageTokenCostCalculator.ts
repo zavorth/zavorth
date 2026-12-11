@@ -39,7 +39,7 @@ const DEFAULT_GEOMETRY: PageGeometry = {
   linesPerPage: 25,
 };
 
-/** Registry is intentionally empty ÔÇö no model families are hardcoded.
+/** Registry is intentionally empty — no model families are hardcoded.
  *  Providers register themselves via registerProvider(). Unknown models get
  *  conservative defaults (no image support) and the gate refuses compression. */
 import { DynamicModelCatalogService } from '../../../../../domain/providers/catalog/DynamicModelCatalogService.js';

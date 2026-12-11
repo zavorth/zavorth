@@ -39,7 +39,7 @@ export function isIsolatedExecutionReceipt(value: unknown): value is IsolatedExe
   return isolatedExecutionReceiptSchema.safeParse(value).success;
 }
 
-/** Fail-closed parse: any deviation rejects the whole receipt. */
+/** Fail-closed parse — every deviation rejects the whole receipt. */
 export function parseIsolatedExecutionReceipt(input: unknown): IsolatedExecutionReceipt | null {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return null;

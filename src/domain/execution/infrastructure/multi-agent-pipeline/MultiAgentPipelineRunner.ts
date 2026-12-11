@@ -14,7 +14,7 @@ import type { MultiAgentPipelineTaskSupport } from './MultiAgentPipelineTaskSupp
 import type { MultiAgentWorkflowPlannerService } from './MultiAgentWorkflowPlannerService.js';
 
 /**
- * Workflow surface reply port â€” structural, declared locally in the execution
+ * Workflow surface reply port — structural, declared locally in the execution
  * domain. The composition root binds the canonical channel implementation
  * (services/MultiAgentPipeline.ts), so execution never imports another domain
  * directly (architecture-boundary rule).

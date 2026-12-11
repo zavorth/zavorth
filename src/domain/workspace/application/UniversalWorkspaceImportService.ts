@@ -347,7 +347,7 @@ export class UniversalWorkspaceImportService {
       }
     }
 
-    // Dot agent-home: any directory starting with "." that contains skills or identity files
+    // Dot agent-home — every directory starting with "." that contains skills or identity files
     try {
       for (const entry of this.readdirSync(sourcePath, { withFileTypes: true }) as fs.Dirent[]) {
         if (!entry.isDirectory() || !entry.name.startsWith('.')) continue;
