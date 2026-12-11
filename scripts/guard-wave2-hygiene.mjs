@@ -21,7 +21,7 @@ const scanRoots = [path.join(scanBase, 'src'), path.join(scanBase, 'apps/zavorth
 
 const BASELINE = {
   anyType: 61,
-  anyAssert: 36,
+  anyAssert: 30,
   emptyCatch: 0,
   commentOnlyCatch: 4,
   consoleProd: 4,

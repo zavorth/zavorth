@@ -12,6 +12,8 @@ import type {
   ZavorthActionSchema,
 } from '../ZavorthActionContracts.js';
 import { ZavorthExtensionPluginSdkService } from '../../../../ecosystem/application/ZavorthExtensionPluginSdkService.js';
+import type { ZavorthExtensionPluginSdkInput } from '../../../../../contracts/external/ZavorthExtensionPluginSdkContract.js';
+import type { ZavorthTerminalBackendInput } from '../../../../../contracts/runtime/ZavorthTerminalBackendsContract.js';
 
 import { ZavorthTerminalBackendsService } from '../../../../../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 import { ZavorthSubagentRuntimeService } from '../../../../../domain/execution/agents/ZavorthSubagentRuntimeService.js';
@@ -120,14 +122,14 @@ function pluginSdk(input: ZavorthActionHandlerInput): ZavorthActionResult {
   const action = text(input.args.action, 'status');
   const service = new ZavorthExtensionPluginSdkService({ cwd: input.root });
   const snapshot = service.execute({
-    action: action as any, // eslint-disable-line @typescript-eslint/no-explicit-any
+    action: action as unknown as ZavorthExtensionPluginSdkInput['action'],
     manifestPath: text(input.args.manifestPath, ''),
     manifestJson: text(input.args.manifestJson, ''),
     pluginId: text(input.args.pluginId || input.args.plugin, ''),
-    lifecycle: text(input.args.lifecycle, ''),
+    lifecycleAction: text(input.args.lifecycle, '') as unknown as ZavorthExtensionPluginSdkInput['lifecycleAction'],
     approvalId: text(input.approvalId || input.args.approvalId, ''),
     workspace: input.root,
-  } as any); // eslint-disable-line @typescript-eslint/no-explicit-any
+  });
   const mutating = action.includes('apply') || ['install', 'enable', 'disable', 'uninstall', 'upgrade'].includes(text(input.args.lifecycle).toLowerCase());
   if (mutating && input.operation !== 'action.apply') {
     return result({
@@ -268,7 +270,7 @@ function terminalBackends(input: ZavorthActionHandlerInput): ZavorthActionResult
   const service = new ZavorthTerminalBackendsService({ cwd: input.root });
   const snapshot = service.execute({
     action: input.operation === 'action.apply' ? 'terminal.execute' : 'terminal.status',
-    backend: text(input.args.backend, ''),
+    backend: text(input.args.backend, '') as unknown as ZavorthTerminalBackendInput['backend'],
     command: text(input.args.command, ''),
     workspace: input.root,
     timeoutMs: Number(input.args.timeoutMs || 30000),
@@ -276,7 +278,7 @@ function terminalBackends(input: ZavorthActionHandlerInput): ZavorthActionResult
     approvalId: input.approvalId || text(input.args.approvalId, ''),
     dockerImage: text(input.args.dockerImage, ''),
     sshHost: text(input.args.sshHost, ''),
-  } as any); // eslint-disable-line @typescript-eslint/no-explicit-any
+  });
   return result({
     ok: !['blocked', 'needs-configuration'].includes(snapshot.status),
     actionId: input.actionId,
@@ -330,13 +332,13 @@ async function voiceBackends(input: ZavorthActionHandlerInput): Promise<ZavorthA
       const { MsEdgeTTS } = await import(/* webpackIgnore: true */ 'msedge-tts');
       const tts = new MsEdgeTTS();
       const voiceName = text(input.args.voice, process.env.ZAVORTH_AGENT_TTS_VOICE || 'en-US-JennyNeural');
-      await tts.setMetadata(voiceName, 'audio-24khz-48kbitrate-mono-mp3' as any); // eslint-disable-line @typescript-eslint/no-explicit-any
+      await tts.setMetadata(voiceName, 'audio-24khz-48kbitrate-mono-mp3');
       const artifactPath = path.join(outDir, `tts-${Date.now()}.mp3`);
       const { pipeline } = await import('node:stream/promises');
       const { createWriteStream } = await import('node:fs');
       const { audioStream } = tts.toStream(speechText) as unknown as { audioStream: NodeJS.ReadableStream };
-      await pipeline(audioStream as any, createWriteStream(artifactPath)); // eslint-disable-line @typescript-eslint/no-explicit-any
-      (tts as any).close?.(); // eslint-disable-line @typescript-eslint/no-explicit-any
+      await pipeline(audioStream as unknown as AsyncIterable<Uint8Array>, createWriteStream(artifactPath));
+      tts.close?.();
       const stat = await fsp.stat(artifactPath);
       return result({
         ok: true,
