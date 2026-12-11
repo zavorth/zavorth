@@ -30,12 +30,15 @@ export class WebAppRuntimeApprovalRouteService {
         visualReceipts,
         activeMissionUx,
       });
+      const cards = Array.isArray(approvalActionCardsUx.cards) ? approvalActionCardsUx.cards : [];
       deps.writeJson(
         res,
         {
           ok: true,
           live: false,
           generatedAt: approvalActionCardsUx.generatedAt,
+          // Flat contract alias: desktop consumers read `cards`/`approvals`.
+          cards,
           approvalActionCardsUx,
           safety: approvalActionCardsUx.zavorthControlProjection,
         },
