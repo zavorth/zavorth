@@ -10,7 +10,7 @@ import { VariantPickerModal } from '../presentation/VariantPickerModal.js';
 import { SessionPickerModal } from '../presentation/SessionPickerModal.js';
 import { SessionPersistenceService } from '../../../shared/infrastructure/storage/SessionPersistenceService.js';
 import { DynamicSwarmPlanner } from '../../../domain/execution/agents/DynamicSwarmPlanner.js';
-import { ProjectEvolutionMemoryService } from '../../../shared/infrastructure/storage/ProjectEvolutionMemoryService.js';
+import { ProjectEvolutionMemoryService, type MemoryRule } from '../../../shared/infrastructure/storage/ProjectEvolutionMemoryService.js';
 import { TerminalAudioNotifier } from '../presentation/TerminalAudioNotifier.js';
 import { SwarmTreeRenderer } from '../presentation/SwarmTreeRenderer.js';
 import { EmbeddedLspManager } from '../../../domain/providers/lsp/EmbeddedLspManager.js';
@@ -600,9 +600,9 @@ export class UnifiedSlashCommandHandler {
             return { ok: false, handled: true, output: [err], error: err };
           }
           const keys = key.split('.');
-          let current: any = config; // eslint-disable-line @typescript-eslint/no-explicit-any
+          let current: unknown = config;
           for (const k of keys) {
-            current = current?.[k];
+            current = (current as Record<string, unknown> | null | undefined)?.[k];
           }
           const output = `${key} = ${JSON.stringify(current)}`;
           writer.line(output);
@@ -796,7 +796,8 @@ export class UnifiedSlashCommandHandler {
         const sub = (args[0] || 'show').toLowerCase();
 
         if (sub === 'add') {
-          const category = (args[1] || 'general') as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+          const requestedCategory = (args[1] || 'general').toLowerCase();
+          const category: MemoryRule['category'] = (['architecture', 'code_style', 'security', 'testing', 'general'] as const).find((c) => c === requestedCategory) ?? 'general';
           const ruleText = args.slice(2).join(' ').trim();
           if (!ruleText) {
             const err = 'IconUsage: /memory add <architecture|code_style|testing|security|general> <rule text>';
@@ -972,7 +973,7 @@ export class UnifiedSlashCommandHandler {
           if (!activeSession || !activeSession.messages || activeSession.messages.length === 0) {
             lines.push(TerminalTheme.colors.dim('  Session message history is empty. No compaction required.'));
           } else {
-            const castMessages = activeSession.messages.map(m => ({ role: m.role as any, content: m.content })); // eslint-disable-line @typescript-eslint/no-explicit-any
+            const castMessages = activeSession.messages.map(m => ({ role: m.role, content: m.content })) as unknown as Parameters<typeof IntraTurnCompactor.compact>[0];
             const { metrics } = IntraTurnCompactor.compact(castMessages);
             lines.push(`  ${TerminalTheme.symbols.check} Compaction pass completed:`);
             lines.push(`     - Original Tokens: ${metrics.originalTokens}`);
