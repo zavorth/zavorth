@@ -75,6 +75,7 @@ Regras do programa:
 - **Exit**: toda tela/cluster com estado final + evidência; shims (C) explicitamente aposentados ou portados.
 
 ### Fase 4 — Decisão Swift (ADR própria, ex.: ADR-059)
+- **Posição do operador (2026-12-11)**: o cockpit deriva do OpenClaw (`Terceiros/openclaw`) — o ZavorthKit é o OpenClawKit renomeado (módulos 1:1, mesmos testes). O operador **não quer portar esse código** (comparação lado a lado exporia a cópia). A alternativa (iii) aposentar com tag de preservação é a preferida; portar só com decisão expressa em contrário.
 - Alternativas: (i) manter ZavorthKit como biblioteca viva — exige CI macOS com `swift build/test` verdes como evidência, após resolver os três bloqueios estáticos conhecidos (probe `node-version.mjs` ausente, `Resources/Mermaid` não gerado, mismatch de caminho com `apps/ios/project.yml`) e o acoplamento `tool-display.ts`/fixtures; (ii) portar só `ZavorthProtocol` (gerador) e aposentar o resto; (iii) aposentar o pacote inteiro com tag de preservação.
 - **Exit**: ADR aceita com evidência de build/teste (ou risco aceito por escrito) **antes** de qualquer remoção.
 
