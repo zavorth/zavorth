@@ -1,0 +1,1188 @@
+{
+  "generatedBy": "scripts/generate-parity-matrix.mjs",
+  "sourceDirective": "docs/migration/complete-desktop-migration.md + docs/migration/cockpit-inventory.md (ADR-058)",
+  "counts": {
+    "ported": 96,
+    "partial": 8,
+    "missing": 1,
+    "not-applicable": 42
+  },
+  "rows": [
+    {
+      "id": "cockpit-extensions:active-memory",
+      "predecessor": "apps/zavorth-cockpit/extensions/active-memory",
+      "successor": "src/domain/memory",
+      "state": "ported",
+      "evidenceTest": "tests/domain/ecosystem/tools/ActiveMemoryService.test.ts",
+      "note": "inventory Part 3 successor (verified path)"
+    },
+    {
+      "id": "cockpit-extensions:deep-research",
+      "predecessor": "apps/zavorth-cockpit/extensions/deep-research",
+      "successor": "src/domain/execution",
+      "state": "partial",
+      "evidenceTest": null,
+      "note": "inventory Part 3 successor (verified path)"
+    },
+    {
+      "id": "cockpit-extensions:discord",
+      "predecessor": "apps/zavorth-cockpit/extensions/discord",
+      "successor": "src/domain/channels/infrastructure/plugins/discord",
+      "state": "ported",
+      "evidenceTest": "tests/domain/channels/application/DiscordSurfacePolicyService.test.ts",
+      "note": "inventory Part 3 successor (verified path)"
+    },
+    {
+      "id": "cockpit-extensions:googlechat",
+      "predecessor": "apps/zavorth-cockpit/extensions/googlechat",
+      "successor": "src/domain/channels/infrastructure/plugins/simple",
+      "state": "partial",
+      "evidenceTest": null,
+      "note": "inventory Part 3 successor (verified path)"
+    },
+    {
+      "id": "cockpit-extensions:imessage",
+      "predecessor": "apps/zavorth-cockpit/extensions/imessage",
+      "successor": "src/domain/channels/infrastructure/plugins/imessage",
+      "state": "ported",
+      "evidenceTest": "tests/providers/openaiMessageConversion.test.ts",
+      "note": "inventory Part 3 successor (verified path)"
+    },
+    {
+      "id": "cockpit-extensions:knowledge",
+      "predecessor": "apps/zavorth-cockpit/extensions/knowledge",
+      "successor": "src/domain/memory",
+      "state": "ported",
+      "evidenceTest": "tests/domain/channels/infrastructure/plugins/telegram/controllers/TelegramKnowledgeController.test.ts",
+      "note": "inventory Part 3 successor (verified path)"
+    },
+    {
+      "id": "cockpit-extensions:memory-wiki",
+      "predecessor": "apps/zavorth-cockpit/extensions/memory-wiki",
+      "successor": "src/domain/memory",
+      "state": "partial",
+      "evidenceTest": null,
+      "note": "inventory Part 3 successor (verified path)"
+    },
+    {
+      "id": "cockpit-extensions:signal",
+      "predecessor": "apps/zavorth-cockpit/extensions/signal",
+      "successor": "src/domain/channels/infrastructure/plugins/signal",
+      "state": "ported",
+      "evidenceTest": "tests/domain/ecosystem/application/ZavorthCapabilityUsageSignalsService.test.ts",
+      "note": "inventory Part 3 successor (verified path)"
+    },
+    {
+      "id": "cockpit-extensions:slack",
+      "predecessor": "apps/zavorth-cockpit/extensions/slack",
+      "successor": "src/domain/channels/infrastructure/plugins/slack",
+      "state": "ported",
+      "evidenceTest": "tests/domain/channels/infrastructure/plugins/slack/SlackChannel.test.ts",
+      "note": "inventory Part 3 successor (verified path)"
+    },
+    {
+      "id": "cockpit-extensions:telegram",
+      "predecessor": "apps/zavorth-cockpit/extensions/telegram",
+      "successor": "src/domain/channels/infrastructure/plugins/telegram",
+      "state": "ported",
+      "evidenceTest": "tests/domain/channels/infrastructure/plugins/telegram/TelegramCallbackController.tool-runtime.test.ts",
+      "note": "inventory Part 3 successor (verified path)"
+    },
+    {
+      "id": "cockpit-extensions:workboard",
+      "predecessor": "apps/zavorth-cockpit/extensions/workboard",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/kanban",
+      "state": "ported",
+      "evidenceTest": "tests/application/services/WorkboardService.test.ts",
+      "note": "inventory Part 3 successor (verified path)"
+    },
+    {
+      "id": "cockpit-extensions:x",
+      "predecessor": "apps/zavorth-cockpit/extensions/x",
+      "successor": "src/domain/channels/infrastructure/plugins/x",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/audience-profiles-and-simple-mode.test.tsx",
+      "note": "inventory Part 3 successor (verified path)"
+    },
+    {
+      "id": "cockpit-packages:acp-core",
+      "predecessor": "apps/zavorth-cockpit/packages/acp-core",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:agent-core",
+      "predecessor": "apps/zavorth-cockpit/packages/agent-core",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:ai",
+      "predecessor": "apps/zavorth-cockpit/packages/ai",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:fs-safe",
+      "predecessor": "apps/zavorth-cockpit/packages/fs-safe",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:gateway-client",
+      "predecessor": "apps/zavorth-cockpit/packages/gateway-client",
+      "successor": "packages/gateway-client",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/gateway-client-conversation-contract.test.ts",
+      "note": "inventory Part 3 successor (verified path)"
+    },
+    {
+      "id": "cockpit-packages:gateway-protocol",
+      "predecessor": "apps/zavorth-cockpit/packages/gateway-protocol",
+      "successor": "packages/gateway-protocol",
+      "state": "partial",
+      "evidenceTest": null,
+      "note": "inventory Part 3 successor (verified path)"
+    },
+    {
+      "id": "cockpit-packages:libterminal",
+      "predecessor": "apps/zavorth-cockpit/packages/libterminal",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:llm-core",
+      "predecessor": "apps/zavorth-cockpit/packages/llm-core",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:markdown-core",
+      "predecessor": "apps/zavorth-cockpit/packages/markdown-core",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:media-core",
+      "predecessor": "apps/zavorth-cockpit/packages/media-core",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:media-generation-core",
+      "predecessor": "apps/zavorth-cockpit/packages/media-generation-core",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:media-understanding-common",
+      "predecessor": "apps/zavorth-cockpit/packages/media-understanding-common",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:memory-host-sdk",
+      "predecessor": "apps/zavorth-cockpit/packages/memory-host-sdk",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:mermaid-renderer",
+      "predecessor": "apps/zavorth-cockpit/packages/mermaid-renderer",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:model-catalog-core",
+      "predecessor": "apps/zavorth-cockpit/packages/model-catalog-core",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:net-policy",
+      "predecessor": "apps/zavorth-cockpit/packages/net-policy",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:normalization-core",
+      "predecessor": "apps/zavorth-cockpit/packages/normalization-core",
+      "successor": "packages/normalization-core",
+      "state": "partial",
+      "evidenceTest": null,
+      "note": "inventory Part 3 successor (verified path)"
+    },
+    {
+      "id": "cockpit-packages:plugin-package-contract",
+      "predecessor": "apps/zavorth-cockpit/packages/plugin-package-contract",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:plugin-sdk",
+      "predecessor": "apps/zavorth-cockpit/packages/plugin-sdk",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:proc-safe",
+      "predecessor": "apps/zavorth-cockpit/packages/proc-safe",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:retry",
+      "predecessor": "apps/zavorth-cockpit/packages/retry",
+      "successor": "packages/retry",
+      "state": "ported",
+      "evidenceTest": "tests/application/services/OutboxRetryService.test.ts",
+      "note": "inventory Part 3 successor (verified path)"
+    },
+    {
+      "id": "cockpit-packages:sdk",
+      "predecessor": "apps/zavorth-cockpit/packages/sdk",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:session-url-contract",
+      "predecessor": "apps/zavorth-cockpit/packages/session-url-contract",
+      "successor": "packages/session-url-contract",
+      "state": "partial",
+      "evidenceTest": null,
+      "note": "inventory Part 3 successor (verified path)"
+    },
+    {
+      "id": "cockpit-packages:terminal-core",
+      "predecessor": "apps/zavorth-cockpit/packages/terminal-core",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:tool-call-repair",
+      "predecessor": "apps/zavorth-cockpit/packages/tool-call-repair",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:uirouter",
+      "predecessor": "apps/zavorth-cockpit/packages/uirouter",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:workboard-contract",
+      "predecessor": "apps/zavorth-cockpit/packages/workboard-contract",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:worker-runtime",
+      "predecessor": "apps/zavorth-cockpit/packages/worker-runtime",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-packages:zavorth-id-protocol",
+      "predecessor": "apps/zavorth-cockpit/packages/zavorth-id-protocol",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "category C per inventory Part 3: superseded by canonical runtime; removal after sign-off"
+    },
+    {
+      "id": "cockpit-src:agents-execution",
+      "predecessor": "apps/zavorth-cockpit/src (agents, acp, system-agent, worker, process, cli, commands, flows, decisions)",
+      "successor": "src/domain/execution",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/onda-u4-agent-studio-ui.test.tsx",
+      "note": "canonical successor per cockpit-inventory.md"
+    },
+    {
+      "id": "cockpit-src:channels-surfaces",
+      "predecessor": "apps/zavorth-cockpit/src (channels, meeting-bot, tts, realtime-transcription)",
+      "successor": "src/domain/channels",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/phase2-governance-channels-nodes.test.tsx",
+      "note": "canonical successor per cockpit-inventory.md"
+    },
+    {
+      "id": "cockpit-src:gateway-protocol",
+      "predecessor": "apps/zavorth-cockpit/src (gateway, infra, state, config, secrets, security)",
+      "successor": "src/domain/gateway",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/f2-gateway-stage2-consumers.test.tsx",
+      "note": "canonical successor per cockpit-inventory.md"
+    },
+    {
+      "id": "cockpit-src:infra-gov",
+      "predecessor": "apps/zavorth-cockpit/src (audit, logging, bootstrap, context-engine, compat, interactive, link-understanding, projects, shared, storage, templates, trajectory)",
+      "successor": "src/domain/observability",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/conversation-audit-fixes.test.ts",
+      "note": "canonical successor per cockpit-inventory.md"
+    },
+    {
+      "id": "cockpit-src:mcp-tools-plugins",
+      "predecessor": "apps/zavorth-cockpit/src (mcp, plugins, plugin-sdk, plugin-state)",
+      "successor": "src/domain/ecosystem",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/frente-3-chrome-plugins.test.tsx",
+      "note": "canonical successor per cockpit-inventory.md"
+    },
+    {
+      "id": "cockpit-src:media",
+      "predecessor": "apps/zavorth-cockpit/src (media, media-generation, media-understanding, image-generation, music-generation, video-generation)",
+      "successor": "src/domain/ecosystem",
+      "state": "ported",
+      "evidenceTest": "tests/domain/channels/application/MediaGenerationLivePlaneService.test.ts",
+      "note": "canonical successor per cockpit-inventory.md"
+    },
+    {
+      "id": "cockpit-src:memory",
+      "predecessor": "apps/zavorth-cockpit/src (memory, memory-host-sdk, snapshot)",
+      "successor": "src/domain/memory",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/phase3-memory-import-workshop.test.tsx",
+      "note": "canonical successor per cockpit-inventory.md"
+    },
+    {
+      "id": "cockpit-src:models-providers",
+      "predecessor": "apps/zavorth-cockpit/src (llm, model-catalog, model-picker, provider-runtime, routing)",
+      "successor": "src/domain/providers",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/provider-truth.test.tsx",
+      "note": "canonical successor per cockpit-inventory.md"
+    },
+    {
+      "id": "cockpit-src:scheduling",
+      "predecessor": "apps/zavorth-cockpit/src (cron, daemon)",
+      "successor": "src/domain/execution",
+      "state": "ported",
+      "evidenceTest": "tests/application/services/ZavorthSchedulerPerceptionDeviceLiveCompletionService.test.ts",
+      "note": "canonical successor per cockpit-inventory.md"
+    },
+    {
+      "id": "cockpit-src:sessions-conversation",
+      "predecessor": "apps/zavorth-cockpit/src (sessions, transcripts, chat, talk, auto-reply, boards, session-cards)",
+      "successor": "src/domain/sessions",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/bot-session-localization.test.ts",
+      "note": "canonical successor per cockpit-inventory.md"
+    },
+    {
+      "id": "cockpit-src:ui-tui",
+      "predecessor": "apps/zavorth-cockpit/src (tui, canvas, wizard, status, pairing)",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/studio",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/onda-f3-f4-valuehub-and-studio.test.tsx",
+      "note": "canonical successor per cockpit-inventory.md"
+    },
+    {
+      "id": "cockpit-src:web-nodehost",
+      "predecessor": "apps/zavorth-cockpit/src (web, web-fetch, web-search, node-host, proxy-capture)",
+      "successor": "src/domain/nodes",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/phase2-governance-channels-nodes.test.tsx",
+      "note": "canonical successor per cockpit-inventory.md"
+    },
+    {
+      "id": "cockpit-swift:zavorthkit",
+      "predecessor": "apps/zavorth-cockpit/apps/shared/ZavorthKit",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "retired by operator decision (unused Swift package derived from OpenClawKit); deleted in commit aeefd8a2f, preserved in git history"
+    },
+    {
+      "id": "cockpit-ui:about",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/about",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "retired SOLID SPA surface per inventory category C; removal with Cockpit at Fase 6"
+    },
+    {
+      "id": "cockpit-ui:activity",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/activity",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "retired SOLID SPA surface per inventory category C; removal with Cockpit at Fase 6"
+    },
+    {
+      "id": "cockpit-ui:agents",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/agents",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/bots",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/bot-session-localization.test.ts",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:agents-home",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/agents-home",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/bots",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/bot-session-localization.test.ts",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:approval",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/approval",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/settings",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/DesktopSettingsModal.test.ts",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:approvals",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/approvals",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/settings",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/DesktopSettingsModal.test.ts",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:apps",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/apps",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "retired SOLID SPA surface per inventory category C; removal with Cockpit at Fase 6"
+    },
+    {
+      "id": "cockpit-ui:channels",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/channels",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/settings",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/DesktopSettingsModal.test.ts",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:chat",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/chat",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/conversations",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/chat-reasoning-display.test.tsx",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:cloud-workers",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/cloud-workers",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "retired SOLID SPA surface per inventory category C; removal with Cockpit at Fase 6"
+    },
+    {
+      "id": "cockpit-ui:codex",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/codex",
+      "successor": "apps/zavorth-desktop/src/app/codex",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/codex-view.test.tsx",
+      "note": "inventory category B"
+    },
+    {
+      "id": "cockpit-ui:config",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/config",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/settings",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/DesktopSettingsModal.test.ts",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:connection",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/connection",
+      "successor": "apps/zavorth-desktop/src/presentation/shell",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/remote-space-connection.test.ts",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:cron",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/cron",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/schedule",
+      "state": "ported",
+      "evidenceTest": "tests/application/services/ZavorthSchedulerPerceptionDeviceLiveCompletionService.test.ts",
+      "note": "inventory category B"
+    },
+    {
+      "id": "cockpit-ui:custodian",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/custodian",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "retired SOLID SPA surface per inventory category C; removal with Cockpit at Fase 6"
+    },
+    {
+      "id": "cockpit-ui:dashboards",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/dashboards",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "retired SOLID SPA surface per inventory category C; removal with Cockpit at Fase 6"
+    },
+    {
+      "id": "cockpit-ui:debug",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/debug",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "retired SOLID SPA surface per inventory category C; removal with Cockpit at Fase 6"
+    },
+    {
+      "id": "cockpit-ui:device",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/device",
+      "successor": "src/domain/gateway/zavorth-gateway-control-socket/controlSocketCockpitManage.ts",
+      "state": "ported",
+      "evidenceTest": "tests/agent/device-pairing-tool.test.ts",
+      "note": "inventory category B"
+    },
+    {
+      "id": "cockpit-ui:devices",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/devices",
+      "successor": "src/domain/gateway/zavorth-gateway-control-socket/controlSocketCockpitManage.ts",
+      "state": "ported",
+      "evidenceTest": "tests/domain/gateway/zavorth-gateway-control-socket/controlSocketCockpitManage.test.ts",
+      "note": "inventory category B"
+    },
+    {
+      "id": "cockpit-ui:labs",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/labs",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "retired SOLID SPA surface per inventory category C; removal with Cockpit at Fase 6"
+    },
+    {
+      "id": "cockpit-ui:logs",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/logs",
+      "successor": "apps/zavorth-desktop/src/presentation/shell",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/shell-direction.test.tsx",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:marketplace",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/marketplace",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/marketplace",
+      "state": "ported",
+      "evidenceTest": "tests/cli/plugins/ZavorthCliPluginsNamespace.scaffold-marketplace.test.ts",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:meetings",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/meetings",
+      "successor": "src/domain/meeting",
+      "state": "ported",
+      "evidenceTest": "tests/bootstrap/bootstrapMeetingRuntime.test.ts",
+      "note": "inventory category B"
+    },
+    {
+      "id": "cockpit-ui:memory-import",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/memory-import",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "retired SOLID SPA surface per inventory category C; removal with Cockpit at Fase 6"
+    },
+    {
+      "id": "cockpit-ui:model-providers",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/model-providers",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/settings",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/DesktopSettingsModal.test.ts",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:model-setup",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/model-setup",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/settings",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/DesktopSettingsModal.test.ts",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:new-session",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/new-session",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/conversations",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/conversation-sanitation.test.ts",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:plugin",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/plugin",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/plugins",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/frente-3-chrome-plugins.test.tsx",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:plugins",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/plugins",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/plugins",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/frente-3-chrome-plugins.test.tsx",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:portals",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/portals",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "retired SOLID SPA surface per inventory category C; removal with Cockpit at Fase 6"
+    },
+    {
+      "id": "cockpit-ui:profile",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/profile",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/profile",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/audience-profiles-and-simple-mode.test.tsx",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:question",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/question",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "retired SOLID SPA surface per inventory category C; removal with Cockpit at Fase 6"
+    },
+    {
+      "id": "cockpit-ui:search",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/search",
+      "successor": "apps/zavorth-desktop/src/presentation/shell",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/kernel-manager-health-and-search.test.tsx",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:secrets",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/secrets",
+      "successor": "apps/zavorth-desktop/src/core/settings/SecretsVaultClient.ts",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/p0-sidebar-triage-and-secrets.test.tsx",
+      "note": "inventory category B"
+    },
+    {
+      "id": "cockpit-ui:sessions",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/sessions",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/conversations",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/conversation-sanitation.test.ts",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:skill-workshop",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/skill-workshop",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/capabilities",
+      "state": "ported",
+      "evidenceTest": "tests/application/external-agents/TransportElevationAndCapabilities.test.ts",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:skills",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/skills",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/capabilities",
+      "state": "ported",
+      "evidenceTest": "tests/application/external-agents/TransportElevationAndCapabilities.test.ts",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:systems",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/systems",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "retired SOLID SPA surface per inventory category C; removal with Cockpit at Fase 6"
+    },
+    {
+      "id": "cockpit-ui:templates",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/templates",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/marketplace",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/templates-and-deeplink-ui.test.tsx",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:terminal",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/terminal",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/workspace",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/conversation-workspace-ui.test.tsx",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:usage",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/usage",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/usage",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/gateway-client-sessions-usage.test.ts",
+      "note": "inventory category A"
+    },
+    {
+      "id": "cockpit-ui:workboard",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/workboard",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/kanban",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/phase4-machines-terminal-kanban-refinements.test.tsx",
+      "note": "inventory category B"
+    },
+    {
+      "id": "cockpit-ui:worktrees",
+      "predecessor": "apps/zavorth-cockpit/ui/src/pages/worktrees",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "retired SOLID SPA surface per inventory category C; removal with Cockpit at Fase 6"
+    },
+    {
+      "id": "legacy-electron:backend",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (31 files)",
+      "successor": "apps/zavorth-desktop/electron/bridge",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/backend-pool-manager.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:companion",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (1 files)",
+      "successor": "apps/zavorth-desktop/electron/surfaces",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/companion-transfer.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:wire-protocol",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (1 files)",
+      "successor": "packages/gateway-protocol/src",
+      "state": "ported",
+      "evidenceTest": "tests/domain/channels/infrastructure/plugins/a2a/A2aProtocol.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:agents",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/agents",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/bots",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/bot-session-localization.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:artifacts",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/artifacts",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/artifacts",
+      "state": "ported",
+      "evidenceTest": "tests/domain/memory/application/MemoryArtifactsRuntimeLiveClosureService.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:bot-screen",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/bot-screen",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/workspace",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/conversation-workspace-ui.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy:bots",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/bots",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/bots",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/bot-session-localization.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:capabilities",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/capabilities",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/capabilities",
+      "state": "ported",
+      "evidenceTest": "tests/application/external-agents/TransportElevationAndCapabilities.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:chat",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/chat",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/conversations",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/chat-reasoning-display.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy:codex",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/codex",
+      "successor": "apps/zavorth-desktop/src/app/codex",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/codex-view.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy:command-center",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/command-center",
+      "successor": "apps/zavorth-desktop/src/presentation/shell/CommandPaletteModal.tsx",
+      "state": "partial",
+      "evidenceTest": "tests/apps/zavorth-desktop/DesktopP1SettingsCommandCenter.test.ts",
+      "note": "dedicated surface missing; command palette exists (partial)"
+    },
+    {
+      "id": "legacy:command-palette",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/command-palette",
+      "successor": "apps/zavorth-desktop/src/presentation/shell/CommandPaletteModal.tsx",
+      "state": "ported",
+      "evidenceTest": "tests/cli/ZavorthCliCommandPalette.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:companion",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/companion",
+      "successor": "apps/zavorth-desktop/src/app/companion",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/companion-transfer.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy:context-menu",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/context-menu",
+      "successor": null,
+      "state": "missing",
+      "evidenceTest": null,
+      "note": "no successor located in inventory mapping"
+    },
+    {
+      "id": "legacy:contrib",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/contrib",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/marketplace/McpInstallDeepLinkDialog.tsx",
+      "state": "ported",
+      "evidenceTest": "tests/runtime/agent/SystemPromptContributionProvenance.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:cron",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/cron",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/schedule",
+      "state": "ported",
+      "evidenceTest": "tests/application/services/ZavorthSchedulerPerceptionDeviceLiveCompletionService.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:floating-hud.ts",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/floating-hud.ts",
+      "successor": "apps/zavorth-desktop/src/presentation/shell",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/shell-direction.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy:gateway",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/gateway",
+      "successor": "apps/zavorth-desktop/src/core/gateway",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/f2-gateway-stage2-consumers.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy:hooks",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/hooks",
+      "successor": "apps/zavorth-desktop/src/core",
+      "state": "ported",
+      "evidenceTest": "tests/ai-gateway/db/WebhooksFilterColumn.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:hud",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/hud",
+      "successor": "apps/zavorth-desktop/src/presentation/shell",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/model-folders-and-hud.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy:index.tsx",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/index.tsx",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "plumbing/shared types, not a user surface"
+    },
+    {
+      "id": "legacy:island",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/island",
+      "successor": "apps/zavorth-desktop/src/app/island",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/island-native-transfer.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:layout-constants.ts",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/layout-constants.ts",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "plumbing/shared types, not a user surface"
+    },
+    {
+      "id": "legacy:learning",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/learning",
+      "successor": "src/domain/memory",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/phase3-memory-import-workshop.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy:master-detail.tsx",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/master-detail.tsx",
+      "successor": "apps/zavorth-desktop/src/presentation/shell",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/shell-direction.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy:messaging",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/messaging",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/conversations",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/conversation-sanitation.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:model-picker-overlay.tsx",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/model-picker-overlay.tsx",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/capabilities",
+      "state": "ported",
+      "evidenceTest": "tests/application/external-agents/TransportElevationAndCapabilities.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:model-visibility-overlay.tsx",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/model-visibility-overlay.tsx",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/capabilities",
+      "state": "ported",
+      "evidenceTest": "tests/application/external-agents/TransportElevationAndCapabilities.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:open-session.ts",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/open-session.ts",
+      "successor": "apps/zavorth-desktop/src/core/session",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/bot-session-localization.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:overlays",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/overlays",
+      "successor": "apps/zavorth-desktop/src/presentation/shell",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/shell-direction.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy:page-search-shell.tsx",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/page-search-shell.tsx",
+      "successor": "apps/zavorth-desktop/src/presentation/shell",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/shell-direction.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy:pet-generate",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/pet-generate",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/onboarding",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/onboarding-auto-open.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:pet-overlay",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/pet-overlay",
+      "successor": "apps/zavorth-desktop/src/app/pet-overlay",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/pet-overlay-transfer.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy:profiles",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/profiles",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/profile",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/audience-profiles-and-simple-mode.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy:quick-entry",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/quick-entry",
+      "successor": "apps/zavorth-desktop/src/app/quick-entry",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/quick-entry-legacy-transfer.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:right-sidebar",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/right-sidebar",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/sidebar",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/p0-sidebar-triage-and-secrets.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy:routes.ts",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/routes.ts",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "plumbing/shared types, not a user surface"
+    },
+    {
+      "id": "legacy:session",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/session",
+      "successor": "apps/zavorth-desktop/src/core/session",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/bot-session-localization.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:session-import",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/session-import",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/session-import",
+      "state": "partial",
+      "evidenceTest": null,
+      "note": "successor exists; no evidence test found by filename"
+    },
+    {
+      "id": "legacy:session-picker-overlay.tsx",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/session-picker-overlay.tsx",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/conversations",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/conversation-sanitation.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:session-switcher.tsx",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/session-switcher.tsx",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/conversations",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/conversation-sanitation.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:settings",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/settings",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/settings",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/DesktopSettingsModal.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:shell",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/shell",
+      "successor": "apps/zavorth-desktop/src/presentation/shell",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/shell-direction.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy:skills",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/skills",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/capabilities",
+      "state": "ported",
+      "evidenceTest": "tests/application/external-agents/TransportElevationAndCapabilities.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:starmap",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/starmap",
+      "successor": "apps/zavorth-desktop/src/app/starmap",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/extras-starmap-petgen-chatfirst.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy:types.ts",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/types.ts",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "plumbing/shared types, not a user surface"
+    },
+    {
+      "id": "legacy:updates-overlay.tsx",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/updates-overlay.tsx",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/settings",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/DesktopSettingsModal.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:wake-indicator",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/wake-indicator",
+      "successor": "apps/zavorth-desktop/src/app/wake-indicator",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/wake-indicator-transfer.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:webhooks",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/webhooks",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/schedule",
+      "state": "ported",
+      "evidenceTest": "tests/ai-gateway/db/WebhooksFilterColumn.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy:workbench",
+      "predecessor": "apps/zavorth-desktop-legacy/src/app/workbench",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/workspace",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/conversation-workspace-ui.test.tsx",
+      "note": ""
+    }
+  ]
+}

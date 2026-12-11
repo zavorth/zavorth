@@ -56,11 +56,13 @@ Regras do programa:
 ## 3. Fases (marcos atômicos, exit criteria)
 
 ### Fase 0 — Matriz de paridade executável
+- **Status 2026-12-11: implementada.** `scripts/generate-parity-matrix.mjs` gera `docs/migration/parity-matrix.json` (147 linhas: 96 ported, 8 partial, 1 missing — `legacy:context-menu`, 42 not-applicable); `scripts/guard-parity-matrix.mjs` trava o crescimento no `verify:fast`; `tests/scripts/parity-matrix.test.ts` prova red/green e ausência de drift.
 - Gerar `docs/migration/parity-matrix.json` a partir de `cockpit-inventory.md` + `git ls-files` (script versionado em `scripts/`): cada superfície/cluster → predecessor, sucessor, estado (`ported|partial|missing|not-applicable`), teste-evidência (ou `null`).
 - Ratchet no `verify:fast`: contagem de `missing + partial` sem teste só pode descer.
 - **Exit**: matriz no repo, gerador reproduzível, guard verde.
 
 ### Fase 1 — Unificação de testes + characterization base
+- **Status 2026-12-11: implementada (base).** Taxonomia registrada aqui: sufixos `-contract`/`-component`/`-live` por runner; lanes intencionais mantidas (jest raiz 20s, fast-lane 10s agressivo por desenho, vitest 30s) em vez de forçar um timeout único — alinhamento é de *nomeação e disciplina*, não de relógio. Pins de caracterização do estado atual em `apps/zavorth-desktop/tests/parity-characterization.test.ts` (gap do command-center, canais de templates, classificação do deeplink MCP). Dívida restante honesta: characterization comportamental por superfície além dos gaps nomeados entra junto de cada port (Fases 2–3), não em lote prévio.
 - Taxonomia de nomes aplicada; configs alinhadas (timeouts 30s já existem nos dois lados — manter).
 - Portar fixtures de comportamento do legacy (contas de estado persistido, formatos JSONL) como testes de contrato no desktop novo.
 - **Exit**: cada linha da matriz com estado ≠ `ported` tem ≥1 teste characterization nomeado (red esperado e documentado).
@@ -76,6 +78,7 @@ Regras do programa:
 
 ### Fase 4 — Decisão Swift (ADR própria, ex.: ADR-059)
 - **Posição do operador (2026-12-11)**: o cockpit deriva do OpenClaw (`Terceiros/openclaw`) — o ZavorthKit é o OpenClawKit renomeado (módulos 1:1, mesmos testes). O operador **não quer portar esse código** (comparação lado a lado exporia a cópia). A alternativa (iii) aposentar com tag de preservação é a preferida; portar só com decisão expressa em contrário.
+- **Outcome da parte Swift (2026-12-11)**: executada a alternativa (iii) para o pacote Swift — `apps/zavorth-cockpit/apps/` deletado porque não é usado por nenhum sistema (zero imports; única referência externa era string em allowlist). Commit `aefefd8a2`, código preservado no histórico git. O restante do cockpit (TypeScript) segue intacto até a Fase 6.
 - Alternativas: (i) manter ZavorthKit como biblioteca viva — exige CI macOS com `swift build/test` verdes como evidência, após resolver os três bloqueios estáticos conhecidos (probe `node-version.mjs` ausente, `Resources/Mermaid` não gerado, mismatch de caminho com `apps/ios/project.yml`) e o acoplamento `tool-display.ts`/fixtures; (ii) portar só `ZavorthProtocol` (gerador) e aposentar o resto; (iii) aposentar o pacote inteiro com tag de preservação.
 - **Exit**: ADR aceita com evidência de build/teste (ou risco aceito por escrito) **antes** de qualquer remoção.
 
