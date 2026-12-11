@@ -394,11 +394,6 @@ export class BudgetService {
     this.recordEvent(stored, cleanSparkId, 'debit', actualCost, !exhausted, remaining);
     this.persistOrganization(stored);
 
-    // Also consume from GrantKernel if available
-    if (this.grantKernel && sparkAssignment) {
-      // Would need grantId mapping - for now we skip
-      // const result = await this.grantKernel.consumeOperation(grantId, actualCost);
-    }
 
     return { success: true, message: 'Budget debited', data: { remaining: Math.max(0, remaining), exhausted } };
   }

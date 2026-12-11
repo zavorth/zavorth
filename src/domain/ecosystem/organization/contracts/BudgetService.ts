@@ -135,11 +135,3 @@ export interface BudgetServiceFactory {
 export interface BudgetServiceFactory {
   create(options?: BudgetServiceOptions): Promise<IBudgetService>;
 }
-
-// Factory function - implementation will be provided when application service is created
-// export async function createBudgetService(
-//   options?: BudgetServiceOptions
-// ): Promise<IBudgetService> {
-//   const { BudgetService } = await import('../../application/services/BudgetService.js');
-//   return new BudgetService(options);
-// }

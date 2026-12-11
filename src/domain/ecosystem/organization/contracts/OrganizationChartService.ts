@@ -179,11 +179,3 @@ export interface OrganizationChartServiceFactory {
 export interface OrganizationChartServiceFactory {
   create(options?: OrganizationChartServiceOptions): Promise<IOrganizationChartService>;
 }
-
-// Factory function - implementation will be provided when application service is created
-// export async function createOrganizationChartService(
-//   options?: OrganizationChartServiceOptions
-// ): Promise<IOrganizationChartService> {
-//   const { OrganizationChartService } = await import('../../application/services/OrganizationChartService.js');
-//   return new OrganizationChartService(options);
-// }

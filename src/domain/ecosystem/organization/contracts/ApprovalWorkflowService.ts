@@ -186,11 +186,3 @@ export interface IApprovalWorkflowService {
 export interface ApprovalWorkflowServiceFactory {
   create(options?: ApprovalWorkflowServiceOptions): Promise<IApprovalWorkflowService>;
 }
-
-// Factory function - implementation will be provided when application service is created
-// export async function createApprovalWorkflowService(
-//   options?: ApprovalWorkflowServiceOptions
-// ): Promise<IApprovalWorkflowService> {
-//   const { ApprovalWorkflowService } = await import('../../application/services/ApprovalWorkflowService.js');
-//   return new ApprovalWorkflowService(options);
-// }

@@ -71,9 +71,6 @@ function resolveString(
     return yamlVal.trim();
   }
 
-  // Vault placeholder (future): would read from encrypted store
-  // if (vaultVal) { sources.push('vault'); return vaultVal; }
-
   sources.push('(none)');
   // Don't throw here — caller decides whether missing is an error
   logger.debug('[credentials] unresolved', { ref: ref.name, sourcesChecked: sources });
@@ -114,9 +111,6 @@ function requireString(
     sources.push(`zavorth.yml:${yamlPath.join('.')}`);
     return yamlVal.trim();
   }
-
-  // Vault placeholder
-  // if (vaultVal) { sources.push('vault'); return vaultVal; }
 
   throw new MissingCredentialError(ref, sources);
 }
