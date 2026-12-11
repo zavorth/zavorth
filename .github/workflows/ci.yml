@@ -543,6 +543,12 @@ jobs:
       - name: Build runtime artifacts
         run: npm run runtime:build --silent
 
+      # @zavorth/plugin-sdk is consumed through its dist/ types. The package is
+      # a workspace link, so check:ai-gateway cannot resolve its declarations
+      # until the package is built in this job.
+      - name: Build plugin SDK artifacts
+        run: node packages/plugin-sdk/scripts/build.mjs
+
       - name: Run Full Invariants and Ratchets Gate
         run: npm run verify:full
         env:
