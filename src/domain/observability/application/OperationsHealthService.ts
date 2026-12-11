@@ -30,6 +30,19 @@ interface FirecrackerSandboxStatus {
   detail: string;
 }
 
+/** Structural view accepted by the snapshot mapper: the live probe returns
+ * only the first three fields; the cached/estimated builder returns all. */
+type FirecrackerStatusProbe = {
+  canRun: boolean;
+  detail: string;
+  firecrackerReachable: boolean;
+  transport?: 'direct' | 'wsl' | 'unknown';
+  bridgeReady?: boolean;
+  kvmAvailable?: boolean;
+  kernelPresent?: boolean;
+  rootfsPresent?: boolean;
+};
+
 type StorageHotspot = {
   id: string;
   label: string;
@@ -355,16 +368,16 @@ export class OperationsHealthService {
       },
     });
 
-    const mapFirecrackerStatus = (status: { canRun: boolean; detail: string; firecrackerReachable: boolean } | null) => ({
+    const mapFirecrackerStatus = (status: FirecrackerStatusProbe | null) => ({
       enabled: true,
       available: status?.firecrackerReachable ?? false,
       canRun: status?.canRun ?? false,
       detail: status?.detail ?? 'Unknown',
-      transport: (config as any).firecrackerTransport || 'direct',
-      bridgeReady: (config as any).firecrackerBridgeReady ?? false,
-      kvmAvailable: (config as any).firecrackerKvmAvailable ?? false,
-      kernelPresent: (config as any).firecrackerKernelPresent ?? false,
-      rootfsPresent: (config as any).firecrackerRootfsPresent ?? false,
+      transport: status?.transport ?? config.firecrackerTransport,
+      bridgeReady: status?.bridgeReady ?? false,
+      kvmAvailable: status?.kvmAvailable ?? false,
+      kernelPresent: status?.kernelPresent ?? false,
+      rootfsPresent: status?.rootfsPresent ?? false,
       recommendedAction: true ? 'npm run sandbox:firecracker:smoke' : null,
     });
 
