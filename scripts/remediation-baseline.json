@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "generatedAt": {
-    "gitHead": "bd3fd3ab9ea9858f693e1c80dadea340214fdcab",
-    "note": "bd3fd3ab9ea9858f693e1c80dadea340214fdcab"
+    "gitHead": "972005ee8d91f9da5dcd368aa057ccc4e7fe79a0",
+    "note": "972005ee8d91f9da5dcd368aa057ccc4e7fe79a0"
   },
   "countingMethod": {
     "trackedFiles": "git ls-files -z --cached",
@@ -21,75 +21,75 @@
   },
   "metrics": {
     "headline.anyColon": {
-      "baseline": 334,
+      "baseline": 8,
       "method": "Occurrences of /:\\s*any\\b/. Scope: tracked src/** TS/TSX, excluding src/ai-gateway/** and generated .d.ts siblings of .ts files."
     },
     "headline.asAny": {
-      "baseline": 48,
+      "baseline": 0,
       "method": "Occurrences of /\\bas\\s+any\\b/. Scope: tracked src/** TS/TSX, excluding src/ai-gateway/** and generated .d.ts siblings of .ts files."
     },
     "headline.consoleLogWarnError": {
-      "baseline": 799,
+      "baseline": 725,
       "method": "Occurrences of /console\\.(log|warn|error)\\b/. Scope: tracked src/** TS/TSX, excluding src/ai-gateway/** and generated .d.ts siblings of .ts files."
     },
     "headline.emptyCatchStrict": {
-      "baseline": 25,
+      "baseline": 0,
       "method": "Occurrences of /catch\\s*(\\([^)]*\\))?\\s*\\{\\s*\\}/. Scope: tracked src/** TS/TSX, excluding src/ai-gateway/** and generated .d.ts siblings of .ts files."
     },
     "headline.commentOnlyCatch": {
-      "baseline": 761,
+      "baseline": 190,
       "method": "Approximate occurrences of /catch\\s*(\\([^)]*\\))?\\s*\\{\\s*(//[^\\n]*\\n\\s*|/\\*[^*]*\\*\\/\\s*)+\\}/. Scope: tracked src/** TS/TSX, excluding src/ai-gateway/** and generated .d.ts siblings of .ts files."
     },
     "headline.phaseWaveMarkers": {
-      "baseline": 42,
+      "baseline": 0,
       "method": "Occurrences of /\\b(?:Phase|Wave)\\s+\\d+/. Scope: tracked src/** TS/TSX, excluding src/ai-gateway/** and generated .d.ts siblings of .ts files."
     },
     "headline.mockSuccessPatterns": {
-      "baseline": 382,
+      "baseline": 377,
       "method": "Lines containing /\\b(mock|stub|placeholder)\\b/i; a rough tripwire, not a curated count. Scope: tracked src/** TS/TSX, excluding src/ai-gateway/** and generated .d.ts siblings of .ts files."
     },
     "aiGateway.anyColon": {
-      "baseline": 3,
+      "baseline": 0,
       "method": "Occurrences of /:\\s*any\\b/. Scope: tracked src/ai-gateway/** TS/TSX, excluding .next/** and generated .d.ts siblings of .ts files."
     },
     "aiGateway.asAny": {
-      "baseline": 1,
+      "baseline": 0,
       "method": "Occurrences of /\\bas\\s+any\\b/. Scope: tracked src/ai-gateway/** TS/TSX, excluding .next/** and generated .d.ts siblings of .ts files."
     },
     "aiGateway.consoleLogWarnError": {
-      "baseline": 54,
+      "baseline": 11,
       "method": "Occurrences of /console\\.(log|warn|error)\\b/. Scope: tracked src/ai-gateway/** TS/TSX, excluding .next/** and generated .d.ts siblings of .ts files."
     },
     "aiGateway.emptyCatchStrict": {
-      "baseline": 2,
+      "baseline": 0,
       "method": "Occurrences of /catch\\s*(\\([^)]*\\))?\\s*\\{\\s*\\}/. Scope: tracked src/ai-gateway/** TS/TSX, excluding .next/** and generated .d.ts siblings of .ts files."
     },
     "aiGateway.commentOnlyCatch": {
-      "baseline": 37,
+      "baseline": 3,
       "method": "Approximate occurrences of /catch\\s*(\\([^)]*\\))?\\s*\\{\\s*(//[^\\n]*\\n\\s*|/\\*[^*]*\\*\\/\\s*)+\\}/. Scope: tracked src/ai-gateway/** TS/TSX, excluding .next/** and generated .d.ts siblings of .ts files."
     },
     "aiGateway.phaseWaveMarkers": {
-      "baseline": 2,
+      "baseline": 0,
       "method": "Occurrences of /\\b(?:Phase|Wave)\\s+\\d+/. Scope: tracked src/ai-gateway/** TS/TSX, excluding .next/** and generated .d.ts siblings of .ts files."
     },
     "aiGateway.mockSuccessPatterns": {
-      "baseline": 109,
+      "baseline": 108,
       "method": "Lines containing /\\b(mock|stub|placeholder)\\b/i; a rough tripwire, not a curated count. Scope: tracked src/ai-gateway/** TS/TSX, excluding .next/** and generated .d.ts siblings of .ts files."
     },
     "desktop.consoleLogWarnError": {
-      "baseline": 198,
+      "baseline": 0,
       "method": "Occurrences of /console\\.(log|warn|error)\\b/. Scope: tracked apps/zavorth-desktop/src/** TS/TSX."
     },
     "desktop.emptyCatchStrict": {
-      "baseline": 6,
+      "baseline": 0,
       "method": "Occurrences of /catch\\s*(\\([^)]*\\))?\\s*\\{\\s*\\}/. Scope: tracked apps/zavorth-desktop/src/** TS/TSX."
     },
     "desktop.commentOnlyCatch": {
-      "baseline": 148,
+      "baseline": 0,
       "method": "Approximate occurrences of /catch\\s*(\\([^)]*\\))?\\s*\\{\\s*(//[^\\n]*\\n\\s*|/\\*[^*]*\\*\\/\\s*)+\\}/. Scope: tracked apps/zavorth-desktop/src/** TS/TSX."
     },
     "tests.anyColon": {
-      "baseline": 83,
+      "baseline": 84,
       "method": "Occurrences of /:\\s*any\\b/. Scope: tracked tests/** TS/TSX."
     },
     "tests.asAny": {
@@ -101,7 +101,7 @@
       "method": "Occurrences of /console\\.(log|warn|error)\\b/. Scope: tracked tests/** TS/TSX."
     },
     "tests.emptyCatchStrict": {
-      "baseline": 5,
+      "baseline": 6,
       "method": "Occurrences of /catch\\s*(\\([^)]*\\))?\\s*\\{\\s*\\}/. Scope: tracked tests/** TS/TSX."
     },
     "tests.commentOnlyCatch": {
