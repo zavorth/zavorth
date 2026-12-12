@@ -321,7 +321,7 @@ describe('ChatStreamView authoritative runtime records', () => {
 
     expect(renderedText()).toContain('The supplied telemetry response is ready.');
     expect(renderedText()).toContain('supplied-model-v1');
-    expect(renderedText()).toContain('1,800 tokens');
+    expect(renderedText()).toContain('1.8k tokens');
     expect(renderedText()).not.toMatch(/\bUsage\b/i);
     expect(renderedText()).not.toMatch(/duck|higgsfield|simulator/i);
 

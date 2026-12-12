@@ -147,7 +147,7 @@ describe('Chat Feature Components', () => {
       expect(triggerBtn).toBeTruthy();
       if (triggerBtn) {
         await click(triggerBtn);
-        expect(view.container.textContent).toContain('Turn Telemetry');
+        expect(view.container.textContent).toContain('Prompt:');
         expect(view.container.textContent).toContain('Reasoning (Thinking):');
         expect(view.container.textContent).toContain('380');
       }

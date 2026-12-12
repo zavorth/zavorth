@@ -92,7 +92,7 @@ export async function activateGatewayControlSession(input: {
     sendPath: '/api/domain/surface/web/gateway/sessions/send',
     spawnPath: '/api/domain/surface/web/gateway/sessions/spawn',
     heartbeatIntervalMs: Number(input.deps.heartbeatIntervalMs || 15_000) || 15_000,
-    reconnectStrategy: 'reuse-session-state',
+    reconnectStrategy: 'reuse-session-state' as const,
     sessionId: input.sessionId,
     chatId,
   };

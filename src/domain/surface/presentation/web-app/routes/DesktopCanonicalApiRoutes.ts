@@ -200,7 +200,10 @@ export interface DesktopCanonicalRouteContext {
 
 const TogglePayloadSchema = z.object({
   id: z.string().min(1),
-  enabled: z.boolean(),
+  enabled: z.boolean().optional(),
+  enable: z.boolean().optional(),
+}).refine((v) => typeof v.enabled === 'boolean' || typeof v.enable === 'boolean', {
+  message: 'Either enabled or enable boolean is required.',
 });
 
 const KanbanTaskCreateSchema = z.object({
@@ -261,6 +264,7 @@ function listWorkspacePlugins(workspaceRoot: string, toggles: Readonly<Record<st
     readonly id: string;
     readonly name: string;
     readonly description: string;
+    readonly installed: boolean;
     readonly enabled: boolean;
     readonly kind: string;
   }> = [];
@@ -284,6 +288,7 @@ function listWorkspacePlugins(workspaceRoot: string, toggles: Readonly<Record<st
       id,
       name,
       description,
+      installed: true,
       enabled: toggles[id] ?? true,
       kind,
     });
@@ -357,28 +362,30 @@ export async function handleDesktopCanonicalApiRoutes(
   if (pathname === '/api/marketplace/plugins/toggle' && method === 'POST') {
     const parsed = TogglePayloadSchema.safeParse(await ctx.readJsonBody(req));
     if (!parsed.success) {
-      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      ctx.writeJson(res, { ok: false, error: 'Invalid toggle payload.' }, 400);
       return true;
     }
+    const nextEnabled = parsed.data.enabled ?? parsed.data.enable ?? true;
     const togglesFile = path.join(stateDir, 'plugin-toggles.json');
     const toggles = readJsonFile<Record<string, boolean>>(togglesFile, {});
-    toggles[parsed.data.id] = parsed.data.enabled;
+    toggles[parsed.data.id] = nextEnabled;
     writeJsonFileAtomic(togglesFile, toggles);
-    ctx.writeJson(res, { ok: true, id: parsed.data.id, enabled: parsed.data.enabled }, 200);
+    ctx.writeJson(res, { ok: true, id: parsed.data.id, enabled: nextEnabled }, 200);
     return true;
   }
 
   if (pathname === '/api/marketplace/skills/toggle' && method === 'POST') {
     const parsed = TogglePayloadSchema.safeParse(await ctx.readJsonBody(req));
     if (!parsed.success) {
-      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      ctx.writeJson(res, { ok: false, error: 'Invalid toggle payload.' }, 400);
       return true;
     }
+    const nextEnabled = parsed.data.enabled ?? parsed.data.enable ?? true;
     const togglesFile = path.join(stateDir, 'skill-toggles.json');
     const toggles = readJsonFile<Record<string, boolean>>(togglesFile, {});
-    toggles[parsed.data.id] = parsed.data.enabled;
+    toggles[parsed.data.id] = nextEnabled;
     writeJsonFileAtomic(togglesFile, toggles);
-    ctx.writeJson(res, { ok: true, id: parsed.data.id, enabled: parsed.data.enabled }, 200);
+    ctx.writeJson(res, { ok: true, id: parsed.data.id, enabled: nextEnabled }, 200);
     return true;
   }
 

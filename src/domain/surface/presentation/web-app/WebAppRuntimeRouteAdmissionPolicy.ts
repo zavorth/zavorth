@@ -23,6 +23,9 @@ const ADMITTED_PREFIXES = [
   '/api/identity',
   '/api/runtimes',
   '/api/approvals',
+  '/api/prism',
+  '/api/value-hub',
+  '/api/chat',
 ] as const;
 
 // MIGRATE namespaces promoted into the authenticated web app path.
