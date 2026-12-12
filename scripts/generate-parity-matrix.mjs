@@ -114,8 +114,8 @@ const LEGACY_SURFACE_SUCCESSORS = {
   webhooks: 'apps/zavorth-desktop/src/presentation/zones/schedule',
   overlays: 'apps/zavorth-desktop/src/presentation/shell',
   'command-palette': 'apps/zavorth-desktop/src/presentation/shell/CommandPaletteModal.tsx',
-  'command-center': 'apps/zavorth-desktop/src/presentation/shell/CommandPaletteModal.tsx',
-  'context-menu': null,
+  'command-center': 'apps/zavorth-desktop/src/presentation/zones/command-center/CommandCenterView.tsx',
+  'context-menu': 'apps/zavorth-desktop/src/presentation/shell/AppContextMenu.tsx',
   contrib: 'apps/zavorth-desktop/src/presentation/zones/marketplace/McpInstallDeepLinkDialog.tsx',
   hooks: 'apps/zavorth-desktop/src/core',
   'floating-hud.ts': 'apps/zavorth-desktop/src/presentation/shell',
@@ -193,8 +193,7 @@ for (const entry of topEntries(legacyAppDir)) {
     note = 'mapped successor path not found in tree';
   }
   if (name === 'command-center') {
-    note = 'dedicated surface missing; command palette exists (partial)';
-    state = 'partial';
+    note = 'dedicated surface ported (ADR-058 Fase 2); command palette remains the quick-action surface';
   }
   pushRow({ id: `legacy:${name}`, predecessor, successor: successorOk ? successor : null, state, evidenceTest: evidence, note });
 }

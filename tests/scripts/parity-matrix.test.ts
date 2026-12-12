@@ -64,7 +64,7 @@ describe('guard-parity-matrix', () => {
   });
 
   it('stays green on a clean fixture at baseline', () => {
-    const root = freshFixture([row('a', 'missing', null), row('b', 'partial'), row('c', 'ported')]);
+    const root = freshFixture([row('a', 'partial'), row('b', 'ported')]);
     const result = runGuard(root);
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain('PASS');

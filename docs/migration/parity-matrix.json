@@ -2,9 +2,9 @@
   "generatedBy": "scripts/generate-parity-matrix.mjs",
   "sourceDirective": "docs/migration/complete-desktop-migration.md + docs/migration/cockpit-inventory.md (ADR-058)",
   "counts": {
-    "ported": 96,
-    "partial": 8,
-    "missing": 1,
+    "ported": 99,
+    "partial": 6,
+    "missing": 0,
     "not-applicable": 42
   },
   "rows": [
@@ -867,10 +867,10 @@
     {
       "id": "legacy:command-center",
       "predecessor": "apps/zavorth-desktop-legacy/src/app/command-center",
-      "successor": "apps/zavorth-desktop/src/presentation/shell/CommandPaletteModal.tsx",
-      "state": "partial",
-      "evidenceTest": "tests/apps/zavorth-desktop/DesktopP1SettingsCommandCenter.test.ts",
-      "note": "dedicated surface missing; command palette exists (partial)"
+      "successor": "apps/zavorth-desktop/src/presentation/zones/command-center/CommandCenterView.tsx",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/command-center.test.tsx",
+      "note": "dedicated surface ported (ADR-058 Fase 2); command palette remains the quick-action surface"
     },
     {
       "id": "legacy:command-palette",
@@ -891,10 +891,10 @@
     {
       "id": "legacy:context-menu",
       "predecessor": "apps/zavorth-desktop-legacy/src/app/context-menu",
-      "successor": null,
-      "state": "missing",
-      "evidenceTest": null,
-      "note": "no successor located in inventory mapping"
+      "successor": "apps/zavorth-desktop/src/presentation/shell/AppContextMenu.tsx",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/context-menu.test.tsx",
+      "note": ""
     },
     {
       "id": "legacy:contrib",
@@ -1092,9 +1092,9 @@
       "id": "legacy:session-import",
       "predecessor": "apps/zavorth-desktop-legacy/src/app/session-import",
       "successor": "apps/zavorth-desktop/src/presentation/zones/session-import",
-      "state": "partial",
-      "evidenceTest": null,
-      "note": "successor exists; no evidence test found by filename"
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/session-import.test.ts",
+      "note": ""
     },
     {
       "id": "legacy:session-picker-overlay.tsx",
