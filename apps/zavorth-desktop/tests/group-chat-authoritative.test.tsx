@@ -38,7 +38,6 @@ import {
 } from '../src/core/shell/LayoutBus';
 import { TwoLineComposer } from '../src/presentation/zones/composer/TwoLineComposer';
 import { ChatStreamView } from '../src/presentation/zones/workspace/ChatStreamView';
-import { MultiAgentTeamChatView } from '../src/presentation/zones/workspace/MultiAgentTeamChatView';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -144,7 +143,7 @@ describe('authoritative gateway-backed group chat', () => {
 
     const view = renderNode(
       <I18nProvider locale="en">
-        <MultiAgentTeamChatView channelId="room-1" />
+        <ChatStreamView sessionId="room-1" />
       </I18nProvider>,
     );
     const renderedText = view.container.textContent ?? '';

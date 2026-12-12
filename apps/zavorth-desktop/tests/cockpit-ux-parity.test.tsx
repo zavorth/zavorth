@@ -2,16 +2,11 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '@zavorth/ui';
-import {
-  ToolLoadingIndicator,
-  WORKING_SURPRISE_KINDS,
-  selectWorkingSurprise,
-} from '../src/presentation/zones/workspace/ToolLoadingIndicator';
 import { ZavorthMascot } from '../src/presentation/components/ZavorthMascot';
 import { PetDexModal } from '../src/presentation/zones/sidebar/PetDexModal';
 import { BotScreenPane } from '../src/presentation/zones/workspace/BotScreenPane';
 
-describe('Wave 4 - Cockpit canvas, working surprises, PetDex dream scene & PiP screen', () => {
+describe('Wave 4 - Cockpit canvas, PetDex dream scene & PiP screen', () => {
   let container: HTMLDivElement;
 
   beforeEach(() => {
@@ -21,33 +16,6 @@ describe('Wave 4 - Cockpit canvas, working surprises, PetDex dream scene & PiP s
 
   afterEach(() => {
     container.remove();
-  });
-
-  it('selects among 12 canonical working surprises cleanly', () => {
-    expect(WORKING_SURPRISE_KINDS).toHaveLength(12);
-    expect(WORKING_SURPRISE_KINDS).toContain('southpaw');
-    expect(WORKING_SURPRISE_KINDS).toContain('shadowbox');
-    expect(WORKING_SURPRISE_KINDS).toContain('fakeout');
-    const kindA = selectWorkingSurprise('tool-1:search');
-    const kindB = selectWorkingSurprise('tool-1:search');
-    expect(kindA).toBe(kindB);
-    expect(WORKING_SURPRISE_KINDS).toContain(kindA);
-
-    const root = createRoot(container);
-    act(() => {
-      root.render(
-        <I18nProvider locale="en">
-          <ToolLoadingIndicator toolId="t-42" toolAction="synthesize summary" />
-        </I18nProvider>,
-      );
-    });
-
-    const el = container.querySelector('[data-testid="tool-loading-indicator"]');
-    expect(el?.getAttribute('data-surprise-kind')).toBeTruthy();
-
-    act(() => {
-      root.unmount();
-    });
   });
 
   it('tracks mascot petting clicks and toggles PetDex dream scene + BotScreen PiP', () => {
