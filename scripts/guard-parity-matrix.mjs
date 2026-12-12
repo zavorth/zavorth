@@ -20,7 +20,7 @@ const matrixPath = path.join(scanBase, 'docs/migration/parity-matrix.json');
 
 const BASELINE = {
   missing: 0,
-  partial: 6,
+  partial: 1,
 };
 
 const VALID_STATES = new Set(['ported', 'partial', 'missing', 'not-applicable']);

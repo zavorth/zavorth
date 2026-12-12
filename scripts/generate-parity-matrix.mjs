@@ -370,15 +370,30 @@ for (const kind of ['extensions', 'packages']) {
       (kind === 'extensions' ? EXTENSION_SUCCESSORS[name] : PACKAGE_A_SUCCESSORS[name]) ?? null;
     const evidence = successor ? findEvidence([name]) : null;
     const successorOk = successor ? exists(successor) : false;
+    let state = successorOk ? (evidence ? 'ported' : 'partial') : 'missing';
+    let note = successor
+      ? 'inventory Part 3 successor (verified path)'
+      : 'not in inventory Part 3 classification — classify in Fase 3';
+    if (kind === 'extensions' && name === 'deep-research') {
+      // Fase 3 audit: canonical DeepSearchService covers the search path
+      // (research/deepResearch routing pinned by evidence test), but the
+      // cockpit contract (source policy, budget caps, findings with quoted
+      // evidence, calculations, report pane) has no canonical counterpart.
+      state = 'partial';
+      note =
+        'partial by audit: search path ported (DeepSearchService routing evidence); cockpit research contract/UI not ported — retire with Cockpit at Fase 6 unless a consumer emerges';
+    }
+    if (kind === 'extensions' && name === 'memory-wiki') {
+      note =
+        'ported core (MemoryWikiService page operations evidence); plugin machinery residuals (vault generation, compiled cache, import runs, prompt section) retired with the plugin architecture';
+    }
     pushRow({
       id: `cockpit-${kind}:${name}`,
       predecessor,
       successor: successorOk ? successor : null,
-      state: successorOk ? (evidence ? 'ported' : 'partial') : 'missing',
+      state,
       evidenceTest: evidence,
-      note: successor
-        ? 'inventory Part 3 successor (verified path)'
-        : 'not in inventory Part 3 classification — classify in Fase 3',
+      note,
     });
   }
 }

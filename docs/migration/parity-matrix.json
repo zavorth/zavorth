@@ -2,8 +2,8 @@
   "generatedBy": "scripts/generate-parity-matrix.mjs",
   "sourceDirective": "docs/migration/complete-desktop-migration.md + docs/migration/cockpit-inventory.md (ADR-058)",
   "counts": {
-    "ported": 99,
-    "partial": 6,
+    "ported": 104,
+    "partial": 1,
     "missing": 0,
     "not-applicable": 42
   },
@@ -21,8 +21,8 @@
       "predecessor": "apps/zavorth-cockpit/extensions/deep-research",
       "successor": "src/domain/execution",
       "state": "partial",
-      "evidenceTest": null,
-      "note": "inventory Part 3 successor (verified path)"
+      "evidenceTest": "tests/parity-cockpit/deep-research-parity.test.ts",
+      "note": "partial by audit: search path ported (DeepSearchService routing evidence); cockpit research contract/UI not ported — retire with Cockpit at Fase 6 unless a consumer emerges"
     },
     {
       "id": "cockpit-extensions:discord",
@@ -36,8 +36,8 @@
       "id": "cockpit-extensions:googlechat",
       "predecessor": "apps/zavorth-cockpit/extensions/googlechat",
       "successor": "src/domain/channels/infrastructure/plugins/simple",
-      "state": "partial",
-      "evidenceTest": null,
+      "state": "ported",
+      "evidenceTest": "tests/parity-cockpit/googlechat-parity.test.ts",
       "note": "inventory Part 3 successor (verified path)"
     },
     {
@@ -60,9 +60,9 @@
       "id": "cockpit-extensions:memory-wiki",
       "predecessor": "apps/zavorth-cockpit/extensions/memory-wiki",
       "successor": "src/domain/memory",
-      "state": "partial",
-      "evidenceTest": null,
-      "note": "inventory Part 3 successor (verified path)"
+      "state": "ported",
+      "evidenceTest": "tests/parity-cockpit/memory-wiki-parity.test.ts",
+      "note": "ported core (MemoryWikiService page operations evidence); plugin machinery residuals (vault generation, compiled cache, import runs, prompt section) retired with the plugin architecture"
     },
     {
       "id": "cockpit-extensions:signal",
@@ -148,8 +148,8 @@
       "id": "cockpit-packages:gateway-protocol",
       "predecessor": "apps/zavorth-cockpit/packages/gateway-protocol",
       "successor": "packages/gateway-protocol",
-      "state": "partial",
-      "evidenceTest": null,
+      "state": "ported",
+      "evidenceTest": "tests/parity-cockpit/gateway-protocol-parity.test.ts",
       "note": "inventory Part 3 successor (verified path)"
     },
     {
@@ -236,8 +236,8 @@
       "id": "cockpit-packages:normalization-core",
       "predecessor": "apps/zavorth-cockpit/packages/normalization-core",
       "successor": "packages/normalization-core",
-      "state": "partial",
-      "evidenceTest": null,
+      "state": "ported",
+      "evidenceTest": "tests/parity-cockpit/normalization-core-parity.test.ts",
       "note": "inventory Part 3 successor (verified path)"
     },
     {
@@ -284,8 +284,8 @@
       "id": "cockpit-packages:session-url-contract",
       "predecessor": "apps/zavorth-cockpit/packages/session-url-contract",
       "successor": "packages/session-url-contract",
-      "state": "partial",
-      "evidenceTest": null,
+      "state": "ported",
+      "evidenceTest": "tests/parity-cockpit/session-url-contract-parity.test.ts",
       "note": "inventory Part 3 successor (verified path)"
     },
     {
