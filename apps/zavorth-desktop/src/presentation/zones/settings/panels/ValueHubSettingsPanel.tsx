@@ -84,7 +84,7 @@ export const ValueHubSettingsPanel: React.FC = () => {
       if (!bucketsRes.ok && !cardsRes.ok && !pixRes.ok) {
         setFeedback({
           tone: 'error',
-          text: bucketsRes.error || t('common.offline'),
+          text: bucketsRes.error || t('conversations.presence.offline'),
         });
         return;
       }
