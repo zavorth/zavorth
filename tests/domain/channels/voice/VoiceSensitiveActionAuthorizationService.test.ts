@@ -34,40 +34,75 @@ describe('VoiceSensitiveActionAuthorizationService', () => {
     expect(result.challenge).toBeNull();
   });
 
-  it('accepts affirmative confirmations without forcing one exact phrase', () => {
+  it('accepts structured decision and universal tokens without language bias', () => {
     const service = new VoiceSensitiveActionAuthorizationService({
       postureSource: { getPosture: () => 'approval' },
     });
-    const prepared = service.prepare({
+    const prepared1 = service.prepare({
       category: 'banking-or-payment',
       actionSummary: 'confirm the purchase',
       target: 'Example Store',
     });
-    const result = service.confirm({
-      challengeId: prepared.challenge!.challengeId,
-      confirmationText: 'pode seguir',
+    const structuredResult = service.confirm({
+      challengeId: prepared1.challenge!.challengeId,
+      decision: 'accept',
       actorId: 'operator',
       sourceSurface: 'voice',
     });
-    expect(result.ok).toBe(true);
-    expect(result.status).toBe('accepted');
-    expect(result.authorizationToken).toBeTruthy();
-  });
+    expect(structuredResult.ok).toBe(true);
+    expect(structuredResult.status).toBe('accepted');
+    expect(structuredResult.authorizationToken).toBeTruthy();
 
-  it('accepts English confirmation too', () => {
-    const service = new VoiceSensitiveActionAuthorizationService({
-      postureSource: { getPosture: () => 'approval' },
-    });
-    const prepared = service.prepare({
+    const prepared2 = service.prepare({
       category: 'banking-or-payment',
       actionSummary: 'confirm the purchase',
       target: 'Example Store',
     });
-    const result = service.confirm({
-      challengeId: prepared.challenge!.challengeId,
-      confirmationText: 'yes, go ahead',
+    const tokenResult = service.confirm({
+      challengeId: prepared2.challenge!.challengeId,
+      confirmationText: 'confirm',
     });
-    expect(result.status).toBe('accepted');
+    expect(tokenResult.status).toBe('accepted');
+  });
+
+  it('evaluates multilingual natural-language confirmations via injected semantic classifier', async () => {
+    const multilingualMap = new Map<string, 'accepted' | 'rejected' | 'ambiguous'>([
+      ['pode seguir', 'accepted'],
+      ['sí, adelante', 'accepted'],
+      ['oui, confirmer', 'accepted'],
+      ['はい、お願いします', 'accepted'],
+      ['non, annuler', 'rejected'],
+      ['talvez depois', 'ambiguous'],
+    ]);
+    const service = new VoiceSensitiveActionAuthorizationService({
+      postureSource: { getPosture: () => 'approval' },
+      asyncSemanticClassifier: async ({ confirmationText }) =>
+        multilingualMap.get(confirmationText.trim().toLowerCase()) ?? 'ambiguous',
+    });
+
+    for (const phrase of ['pode seguir', 'sí, adelante', 'oui, confirmer', 'はい、お願いします']) {
+      const prepared = service.prepare({
+        category: 'banking-or-payment',
+        actionSummary: 'confirm the purchase',
+        target: 'Example Store',
+      });
+      const result = await service.confirmAsync({
+        challengeId: prepared.challenge!.challengeId,
+        confirmationText: phrase,
+      });
+      expect(result.status).toBe('accepted');
+    }
+
+    const preparedReject = service.prepare({
+      category: 'banking-or-payment',
+      actionSummary: 'confirm the purchase',
+      target: 'Example Store',
+    });
+    const rejected = await service.confirmAsync({
+      challengeId: preparedReject.challenge!.challengeId,
+      confirmationText: 'non, annuler',
+    });
+    expect(rejected.status).toBe('rejected');
   });
 
   it('rejects ambiguous confirmations instead of guessing', () => {
@@ -98,12 +133,12 @@ describe('VoiceSensitiveActionAuthorizationService', () => {
     });
     const rejected = service.confirm({
       challengeId: prepared.challenge!.challengeId,
-      confirmationText: 'não, cancele',
+      confirmationText: 'cancel',
     });
     expect(rejected.status).toBe('rejected');
     const replay = service.confirm({
       challengeId: prepared.challenge!.challengeId,
-      confirmationText: 'sim',
+      confirmationText: 'confirm',
     });
     expect(replay.status).toBe('rejected');
     expect(replay.reason).toBe('challenge_not_found');
@@ -124,7 +159,7 @@ describe('VoiceSensitiveActionAuthorizationService', () => {
     clock += 11_000;
     const result = service.confirm({
       challengeId: prepared.challenge!.challengeId,
-      confirmationText: 'sim',
+      confirmationText: 'confirm',
     });
     expect(result.status).toBe('expired');
     expect(service.listPending()).toHaveLength(0);
@@ -142,7 +177,7 @@ describe('VoiceSensitiveActionAuthorizationService', () => {
     });
     const confirmed = service.confirm({
       challengeId: prepared.challenge!.challengeId,
-      confirmationText: 'sim',
+      confirmationText: 'confirm',
     });
     expect(confirmed.authorizationToken).toBeTruthy();
 

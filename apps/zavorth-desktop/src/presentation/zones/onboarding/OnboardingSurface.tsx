@@ -118,8 +118,10 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
   const [hasManualLocaleChoice, setHasManualLocaleChoice] = useState<boolean>(false);
   const [optionsMenuOpen, setOptionsMenuOpen] = useState<boolean>(false);
   const [resetDialogOpen, setResetDialogOpen] = useState<boolean>(false);
+  const [welcomeVisible, setWelcomeVisible] = useState<boolean>(false);
   const resetCancelRef = useRef<HTMLButtonElement | null>(null);
   const optionsMenuRef = useRef<HTMLDivElement | null>(null);
+  const welcomeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!optionsMenuOpen) {
@@ -289,17 +291,39 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
     return result;
   };
 
-  /**
-   * The hand-off out of onboarding.
-   *
-   * Closing the surface and offering the tour are one act: the workspace the
-   * tour points at is the one the operator just finished setting up, and a
-   * tour started any later would be advice about a screen they already left.
-   */
-  const completeOnboarding = useCallback(() => {
+  const finalizeOnboardingExit = useCallback(() => {
+    if (welcomeTimerRef.current !== null) {
+      window.clearTimeout(welcomeTimerRef.current);
+      welcomeTimerRef.current = null;
+    }
+    setWelcomeVisible(false);
     onNavigateBack?.();
     startGuidedTourIfEligible();
   }, [onNavigateBack]);
+
+  useEffect(() => {
+    return () => {
+      if (welcomeTimerRef.current !== null) {
+        window.clearTimeout(welcomeTimerRef.current);
+      }
+    };
+  }, []);
+
+  /**
+   * The hand-off out of onboarding.
+   *
+   * Shows a brief, refined welcome celebration before entering the configured
+   * workspace and starting the guided tour.
+   */
+  const completeOnboarding = useCallback(() => {
+    setWelcomeVisible(true);
+    if (welcomeTimerRef.current !== null) {
+      window.clearTimeout(welcomeTimerRef.current);
+    }
+    welcomeTimerRef.current = window.setTimeout(() => {
+      finalizeOnboardingExit();
+    }, 1850);
+  }, [finalizeOnboardingExit]);
 
   const handleQuickMission = async (templateId: string): Promise<unknown> => {
     const saved = await saveFirstMissionDraft(templateId);
@@ -788,6 +812,54 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
           </>
         )}
       </div>
+
+      {/* Welcome Celebration Overlay */}
+      {welcomeVisible &&
+        (() => {
+          const isPortuguese = copy.locale.toLowerCase().startsWith('pt');
+          const welcomeTitle = t('onboarding.welcome.title', {
+            defaultValue: 'Welcome to Zavorth',
+          });
+          const welcomeSubtitle = t('onboarding.welcome.subtitle', {
+            defaultValue: 'Your workspace is ready.',
+          });
+          const welcomeNode = (
+            <div
+              role="status"
+              aria-live="polite"
+              data-testid="onboarding-welcome-overlay"
+              onClick={finalizeOnboardingExit}
+              className="zv-welcome-backdrop fixed inset-0 z-50 flex flex-col items-center justify-center bg-zv-canvas/92 px-6 backdrop-blur-xl cursor-pointer select-none"
+            >
+              <div className="relative flex flex-col items-center text-center max-w-md space-y-5">
+                <div
+                  aria-hidden="true"
+                  className="zv-welcome-halo pointer-events-none absolute -top-10 size-44 rounded-full bg-zv-accent/20 blur-3xl"
+                />
+                <div className="relative flex size-16 items-center justify-center rounded-2xl border border-zv-line-subtle bg-zv-raised/90 shadow-zv-xl zv-mascot-float">
+                  <div className="flex items-center gap-2">
+                    <span className="h-3.5 w-1.5 rounded-full bg-zv-primary" />
+                    <span className="h-3.5 w-1.5 rounded-full bg-zv-primary" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <h2 className="zv-welcome-wordmark text-2xl sm:text-3xl font-semibold tracking-tight text-zv-primary">
+                    {welcomeTitle}
+                  </h2>
+                  <p className="zv-welcome-subtitle text-sm text-zv-secondary">
+                    {welcomeSubtitle}
+                  </p>
+                </div>
+                <div className="w-48 h-1 overflow-hidden rounded-full bg-zv-line-subtle/40">
+                  <div className="zv-welcome-progress-bar h-full w-full rounded-full bg-zv-primary" />
+                </div>
+              </div>
+            </div>
+          );
+          return typeof document !== 'undefined' && document.body
+            ? createPortal(welcomeNode, document.body)
+            : welcomeNode;
+        })()}
 
       {/* Reset Confirmation Dialog */}
       {resetDialogOpen &&

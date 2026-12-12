@@ -8,7 +8,7 @@ import { ProviderModelRegistry } from '../../src/domain/providers/application/se
 import { ClarificationDecisionStore } from '../../src/domain/memory/application/ClarificationDecisionStore.js';
 import { WorkflowChecklistRegistry } from '../../src/domain/execution/application/WorkflowChecklistRunner.js';
 
-describe('Wave R4: Planner/Executor Split, Agnostic Registry, Clarification Persistence & Workflows', () => {
+describe('Agent Role Routing, Agnostic Registry, Clarification Persistence & Workflows', () => {
   const tempDirs: string[] = [];
 
   afterEach(() => {

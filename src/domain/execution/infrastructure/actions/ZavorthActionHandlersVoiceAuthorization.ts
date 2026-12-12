@@ -58,9 +58,12 @@ export async function voiceSensitiveAuthorizationHandler(input: ZavorthActionHan
     return result({ ok: false, actionId: input.actionId, operation: input.operation, status: 'blocked', summary: 'Unsupported voice authorization operation.', lines: [input.operation] });
   }
 
+  const rawDecision = String(input.args.decision || '').trim().toLowerCase();
+  const decision = rawDecision === 'accept' || rawDecision === 'reject' ? rawDecision : undefined;
   const confirmation = service.confirm({
     challengeId: String(input.args.challengeId || '').trim(),
     confirmationText: String(input.args.confirmationText || input.args.text || '').trim(),
+    decision,
     actorId: input.actorId || null,
     sourceSurface: input.sourceSurface || 'voice',
   });

@@ -33,10 +33,10 @@ export class HostCommandRunnerService {
     // 1. Env sanitization - allowlist ONLY
     const allowedKeys = ['PATH', 'SYSTEMROOT', 'WINDIR', 'HOME', 'USERPROFILE', 'TEMP', 'TMP'];
     const sanitizedEnv: Record<string, string> = {};
-    for (const key of Object.keys(process.env)) {
+    for (const [key, value] of Object.entries(process.env)) {
       const upperKey = key.toUpperCase();
-      if (allowedKeys.includes(upperKey)) {
-        sanitizedEnv[key] = process.env[key] || '';
+      if (allowedKeys.includes(upperKey) && typeof value === 'string') {
+        sanitizedEnv[key] = value;
       }
     }
 

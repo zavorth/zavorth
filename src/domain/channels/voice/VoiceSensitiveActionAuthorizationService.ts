@@ -36,19 +36,24 @@ export type VoiceSensitiveAuthorizationConsumption = {
   category: RiskPolicyCategoryId | null;
 };
 
+export type VoiceConfirmationDecision = 'accepted' | 'rejected' | 'ambiguous';
+
+export type VoiceConfirmationSemanticClassifier = (input: {
+  confirmationText: string;
+  challenge: VoiceSensitiveAuthorizationChallenge;
+}) => VoiceConfirmationDecision;
+
+export type VoiceConfirmationAsyncClassifier = (input: {
+  confirmationText: string;
+  challenge: VoiceSensitiveAuthorizationChallenge;
+}) => Promise<VoiceConfirmationDecision>;
+
 type PendingChallenge = VoiceSensitiveAuthorizationChallenge & {
   audit: RiskPolicyAuditLedger | null;
 };
 
-const AFFIRMATIVE_PATTERNS = [
-  /\b(confirm|confirmed|approve|approved|authorize|authorized|yes|proceed|go ahead|do it|ok|okay)\b/i,
-  /\b(sim|s[ií]|pode|autorizo|confirmo|confirmado|aprovado|aprovo|prossiga|pode fazer|pode executar)\b/i,
-  /\b(ja pode|pode seguir|est[aá] autorizado)\b/i,
-];
-const NEGATIVE_PATTERNS = [
-  /\b(no|cancel|stop|deny|reject|don't|do not)\b/i,
-  /\b(n[aã]o|cancele|cancelar|pare|parar|recuso|negado|n[aã]o autoriza)\b/i,
-];
+const STRUCTURED_AFFIRMATIVE_TOKENS = new Set(['accept', 'accepted', 'approve', 'approved', 'confirm', 'confirmed', 'yes', 'ok', 'okay']);
+const STRUCTURED_NEGATIVE_TOKENS = new Set(['reject', 'rejected', 'cancel', 'cancelled', 'canceled', 'deny', 'denied', 'no']);
 
 function digestAction(input: { category: string; actionSummary: string; target: string; amount?: string | null }): string {
   return createHash('sha256').update(JSON.stringify({
@@ -59,12 +64,13 @@ function digestAction(input: { category: string; actionSummary: string; target: 
   })).digest('hex');
 }
 
-function isAffirmative(text: string): boolean {
-  return AFFIRMATIVE_PATTERNS.some((pattern) => pattern.test(text));
-}
-
-function isNegative(text: string): boolean {
-  return NEGATIVE_PATTERNS.some((pattern) => pattern.test(text));
+function classifyStructuredToken(text: string): VoiceConfirmationDecision {
+  const normalized = text.trim().toLowerCase();
+  if (!normalized) return 'ambiguous';
+  const singleToken = normalized.replace(/[.!?]+$/g, '');
+  if (STRUCTURED_NEGATIVE_TOKENS.has(singleToken)) return 'rejected';
+  if (STRUCTURED_AFFIRMATIVE_TOKENS.has(singleToken)) return 'accepted';
+  return 'ambiguous';
 }
 
 export class VoiceSensitiveActionAuthorizationService {
@@ -72,6 +78,8 @@ export class VoiceSensitiveActionAuthorizationService {
   private readonly ttlMs: number;
   private readonly postureSource: RiskPolicyPostureSource;
   private readonly audit: RiskPolicyAuditLedger | null;
+  private readonly semanticClassifier?: VoiceConfirmationSemanticClassifier;
+  private readonly asyncSemanticClassifier?: VoiceConfirmationAsyncClassifier;
   private readonly pending = new Map<string, PendingChallenge>();
   private readonly issuedTokens = new Map<string, { challengeId: string; actionDigest: string; category: RiskPolicyCategoryId; expiresAt: string }>();
 
@@ -80,11 +88,15 @@ export class VoiceSensitiveActionAuthorizationService {
     ttlMs?: number;
     postureSource?: RiskPolicyPostureSource;
     audit?: RiskPolicyAuditLedger | null;
+    semanticClassifier?: VoiceConfirmationSemanticClassifier;
+    asyncSemanticClassifier?: VoiceConfirmationAsyncClassifier;
   } = {}) {
     this.now = options.now || (() => new Date());
     this.ttlMs = Math.max(10_000, Math.min(options.ttlMs || 120_000, 15 * 60_000));
     this.postureSource = options.postureSource || getRiskPolicyPostureService();
     this.audit = options.audit === undefined ? new RiskPolicyAuditLedger() : options.audit;
+    this.semanticClassifier = options.semanticClassifier;
+    this.asyncSemanticClassifier = options.asyncSemanticClassifier;
   }
 
   public prepare(input: {
@@ -135,7 +147,13 @@ export class VoiceSensitiveActionAuthorizationService {
     return { ok: true, status: 'prepared', summary: challenge.prompt, challenge, authorizationToken: null, reason: 'pending_operator_confirmation' };
   }
 
-  public confirm(input: { challengeId: string; confirmationText: string; actorId?: string | null; sourceSurface?: string | null }): VoiceSensitiveAuthorizationResult {
+  public confirm(input: {
+    challengeId: string;
+    confirmationText?: string;
+    decision?: 'accept' | 'reject';
+    actorId?: string | null;
+    sourceSurface?: string | null;
+  }): VoiceSensitiveAuthorizationResult {
     const challenge = this.pending.get(String(input.challengeId || '').trim());
     if (!challenge) return { ok: false, status: 'rejected', summary: 'Voice authorization challenge was not found.', challenge: null, authorizationToken: null, reason: 'challenge_not_found' };
     if (Date.parse(challenge.expiresAt) <= this.now().getTime()) {
@@ -145,13 +163,55 @@ export class VoiceSensitiveActionAuthorizationService {
       return { ok: false, status: 'expired', summary: 'This voice authorization expired. Prepare the action again.', challenge, authorizationToken: null, reason: 'challenge_expired' };
     }
     const text = String(input.confirmationText || '').trim();
-    if (isNegative(text)) {
+    const resolvedDecision: VoiceConfirmationDecision = input.decision === 'accept'
+      ? 'accepted'
+      : input.decision === 'reject'
+        ? 'rejected'
+        : this.semanticClassifier
+          ? this.semanticClassifier({ confirmationText: text, challenge })
+          : classifyStructuredToken(text);
+    return this.applyDecision(challenge, resolvedDecision, input.actorId, input.sourceSurface);
+  }
+
+  public async confirmAsync(input: {
+    challengeId: string;
+    confirmationText?: string;
+    decision?: 'accept' | 'reject';
+    actorId?: string | null;
+    sourceSurface?: string | null;
+  }): Promise<VoiceSensitiveAuthorizationResult> {
+    if (input.decision || !this.asyncSemanticClassifier) {
+      return this.confirm(input);
+    }
+    const challenge = this.pending.get(String(input.challengeId || '').trim());
+    if (!challenge) return { ok: false, status: 'rejected', summary: 'Voice authorization challenge was not found.', challenge: null, authorizationToken: null, reason: 'challenge_not_found' };
+    if (Date.parse(challenge.expiresAt) <= this.now().getTime()) {
+      challenge.status = 'expired';
+      this.pending.delete(challenge.challengeId);
+      this.audit?.append({ eventType: 'voice.confirmation.rejected', category: challenge.category, posture: challenge.posture, actorId: input.actorId, sourceSurface: input.sourceSurface, reason: 'Challenge expired.' });
+      return { ok: false, status: 'expired', summary: 'This voice authorization expired. Prepare the action again.', challenge, authorizationToken: null, reason: 'challenge_expired' };
+    }
+    const text = String(input.confirmationText || '').trim();
+    const structured = classifyStructuredToken(text);
+    const resolvedDecision: VoiceConfirmationDecision = structured !== 'ambiguous'
+      ? structured
+      : await this.asyncSemanticClassifier({ confirmationText: text, challenge });
+    return this.applyDecision(challenge, resolvedDecision, input.actorId, input.sourceSurface);
+  }
+
+  private applyDecision(
+    challenge: PendingChallenge,
+    decision: VoiceConfirmationDecision,
+    actorId?: string | null,
+    sourceSurface?: string | null,
+  ): VoiceSensitiveAuthorizationResult {
+    if (decision === 'rejected') {
       challenge.status = 'rejected';
       this.pending.delete(challenge.challengeId);
-      this.audit?.append({ eventType: 'voice.confirmation.rejected', category: challenge.category, posture: challenge.posture, actorId: input.actorId, sourceSurface: input.sourceSurface, reason: 'Operator rejected the exact action.' });
+      this.audit?.append({ eventType: 'voice.confirmation.rejected', category: challenge.category, posture: challenge.posture, actorId, sourceSurface, reason: 'Operator rejected the exact action.' });
       return { ok: false, status: 'rejected', summary: 'The action was not authorized.', challenge, authorizationToken: null, reason: 'operator_rejected' };
     }
-    if (!isAffirmative(text)) {
+    if (decision !== 'accepted') {
       return { ok: false, status: 'ambiguous', summary: 'I could not determine whether you authorized this exact action.', challenge, authorizationToken: null, reason: 'ambiguous_confirmation' };
     }
     challenge.status = 'accepted';
@@ -163,7 +223,7 @@ export class VoiceSensitiveActionAuthorizationService {
       category: challenge.category,
       expiresAt: challenge.expiresAt,
     });
-    this.audit?.append({ eventType: 'voice.confirmation.accepted', category: challenge.category, posture: challenge.posture, actorId: input.actorId, sourceSurface: input.sourceSurface, reason: `Exact action authorized. digest=${challenge.actionDigest}` });
+    this.audit?.append({ eventType: 'voice.confirmation.accepted', category: challenge.category, posture: challenge.posture, actorId, sourceSurface, reason: `Exact action authorized. digest=${challenge.actionDigest}` });
     return { ok: true, status: 'accepted', summary: 'The exact action was authorized. The executor may proceed with this authorization token.', challenge, authorizationToken, reason: 'operator_confirmed' };
   }
 

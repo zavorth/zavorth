@@ -198,7 +198,7 @@ describe('CommandCenterView (legacy parity)', () => {
     await flush();
 
     expect(mocks.checkForUpdates).toHaveBeenCalled();
-    expect(container.querySelector('[data-testid="command-center-update-result"]')?.textContent).toContain('up-to-date');
+    expect(container.querySelector('[data-testid="command-center-update-result"]')?.textContent).toContain('Up to date');
   });
 
   it('embeds the usage view on the Usage tab', async () => {

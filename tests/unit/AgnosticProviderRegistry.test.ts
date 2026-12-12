@@ -12,7 +12,7 @@ import {
 import { ClarificationDecisionStore } from '../../src/domain/memory/application/ClarificationDecisionStore.js';
 import { WorkflowChecklistRegistry } from '../../src/domain/execution/application/WorkflowChecklistRunner.js';
 
-describe('Wave R4 Agnostic Hardening & Wiring', () => {
+describe('Agnostic Provider Registry & Clarification Persistence', () => {
   it('grants agnostic chat/tool/json/streaming capabilities to arbitrary custom provider types', () => {
     const caps = ProviderModelRegistry.getCapabilities('custom-non-openai-protocol', 'kimi-k3.1-pro');
     expect(caps.supportsChat).toBe(true);

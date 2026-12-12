@@ -588,7 +588,7 @@ Speak in the user's preferred language if known (default to Portuguese if histor
     if (!text || text.length > 120) {
       return null;
     }
-    if (/^(sim|não|nao|yes|no|ok|confirmar|confirm)$/i.test(text)) {
+    if (/^(yes|no|ok|confirm|cancel)$/i.test(text)) {
       return null;
     }
     return text;

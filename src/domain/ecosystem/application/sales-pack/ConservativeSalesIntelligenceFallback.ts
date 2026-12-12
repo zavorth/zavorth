@@ -15,44 +15,47 @@ import type {
 
 /**
  * Conservative, fail-safe offline fallback for commercial intelligence.
- * Handles standard English commercial intents when offline and defaults
- * to human supervisor handoff whenever there is commercial ambiguity.
- */
-/**
- * Deterministic commercial-intent heuristic shared by the synchronous inbound
- * path and the async engine fallback. The pack ships with Portuguese-first
- * operator copy, so both languages are recognized; anything else stays
- * `unknown` and is routed to conservative human review.
+ * Recognizes explicit English fail-safe commercial intents or delegates to an
+ * optional semantic classifier port; anything ambiguous stays `unknown` and
+ * is routed to conservative human supervisor handoff.
  */
 export function classifySalesIntentText(text: string): SalesIntent {
   const trimmed = text.trim();
-  if (/\b(expensive|price|pricing|cost|budget|caro|caros|preco|preço|preços|custo|orçamento)\b/i.test(trimmed)) {
+  if (/\b(expensive|price|pricing|cost|budget)\b/i.test(trimmed)) {
     return 'price_objection';
   }
-  if (/\b(availability|available|slot|slots|vaga|vagas|disponivel|disponível|disponibilidade|horario|horário|agenda)\b/i.test(trimmed)) {
+  if (/\b(availability|available|slot|slots|schedule)\b/i.test(trimmed)) {
     return 'availability';
   }
-  if (/\b(order|status|delivery|shipping|tracking|pedido|pedidos|entrega|entregue|rastreio|rastreamento|encomenda)\b/i.test(trimmed)) {
+  if (/\b(order|status|delivery|shipping|tracking)\b/i.test(trimmed)) {
     return 'order_status';
   }
-  if (/\b(cancel|refund|return|cancelar|cancelamento|reembolso|devolver|devolucao|devolução)\b/i.test(trimmed)) {
+  if (/\b(cancel|refund|return)\b/i.test(trimmed)) {
     return 'cancellation';
   }
-  if (/\b(payment|pay|checkout|pagamento|pagar|pix|boleto)\b/i.test(trimmed)) {
+  if (/\b(payment|pay|checkout)\b/i.test(trimmed)) {
     return 'payment';
   }
-  if (/^(hi|hello|hey|good\s+(morning|afternoon|evening)|oi|ola|olá|bom\s+dia|boa\s+tarde|boa\s+noite)\b/i.test(trimmed)) {
+  if (/^(hi|hello|hey|good\s+(morning|afternoon|evening))\b/i.test(trimmed)) {
     return 'greeting';
   }
   return 'unknown';
 }
 
 export class ConservativeSalesIntelligenceFallback implements ISalesIntelligenceEngine {
+  private readonly intentClassifier?: (text: string, context?: SalesClassificationContext) => SalesIntent;
+
+  constructor(options: {
+    intentClassifier?: (text: string, context?: SalesClassificationContext) => SalesIntent;
+  } = {}) {
+    this.intentClassifier = options.intentClassifier;
+  }
+
   public async classifyIntent(
     text: string,
-    _context?: SalesClassificationContext,
+    context?: SalesClassificationContext,
   ): Promise<SalesIntentClassificationResult> {
-    const intent = classifySalesIntentText(text);
+    const intent = this.intentClassifier ? this.intentClassifier(text, context) : classifySalesIntentText(text);
 
     return {
       intent,
