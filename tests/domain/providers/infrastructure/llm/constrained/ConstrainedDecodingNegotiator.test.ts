@@ -158,6 +158,26 @@ describe('ConstrainedDecodingNegotiator (F9)', () => {
     });
   });
 
+  describe('tool-only native delivery (ADR-058)', () => {
+    it('negotiates native_constrained for a tool-only call on a tool-capable openai_compatible route without structured output', () => {
+      const plan = negotiateConstrainedDecoding({
+        request: { enabled: true },
+        tools,
+        inspection: { protocolFamily: 'openai_compatible', structuredOutput: false, supportsNativeTools: true },
+      });
+      expect(plan).toEqual({ mode: 'json_schema', receipt: 'native_constrained', family: 'openai' });
+    });
+
+    it('keeps dsl_fallback for a tool-only call when the route declares no native tool support', () => {
+      const plan = negotiateConstrainedDecoding({
+        request: { enabled: true },
+        tools,
+        inspection: { protocolFamily: 'openai_compatible', structuredOutput: false, supportsNativeTools: false },
+      });
+      expect(plan?.receipt).toBe('dsl_fallback');
+    });
+  });
+
   describe('purity', () => {
     it('is deterministic and does not mutate frozen inputs', () => {
       const inputs = frozenInputs({

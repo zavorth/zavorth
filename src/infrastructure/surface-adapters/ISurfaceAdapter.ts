@@ -87,6 +87,8 @@ export const RuntimeEventAliases: Record<string, string> = {
   // handing back control restarts the agent run on the surface.
   'agent-control.turn.taken': InternalRunEventTypes.Interrupt,
   'agent-control.turn.handed_back': InternalRunEventTypes.RunStarted,
+  'agent.widget.state_changed': InternalRunEventTypes.StateDelta,
+  'agent.widget.state': InternalRunEventTypes.StateSnapshot,
 };
 
 /**

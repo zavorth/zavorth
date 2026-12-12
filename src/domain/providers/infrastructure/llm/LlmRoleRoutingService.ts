@@ -193,6 +193,8 @@ export class LlmRoleRoutingService {
       default?: LlmRoleBinding | null;
       strong?: LlmRoleBinding | null;
       background?: LlmRoleBinding | null;
+      planner?: LlmRoleBinding | null;
+      executor?: LlmRoleBinding | null;
       taskStrong?: LlmRoleRoutingConfig['taskStrong'];
       strongOnDefaultFailure?: boolean;
       source?: LlmRoleRoutingConfig['source'];
@@ -202,11 +204,13 @@ export class LlmRoleRoutingService {
     if (input.default !== undefined) cfg.default = input.default;
     if (input.strong !== undefined) cfg.strong = input.strong;
     if (input.background !== undefined) cfg.background = input.background;
+    if (input.planner !== undefined) cfg.planner = input.planner;
+    if (input.executor !== undefined) cfg.executor = input.executor;
     if (input.taskStrong) cfg.taskStrong = { ...cfg.taskStrong, ...input.taskStrong };
     if (typeof input.strongOnDefaultFailure === 'boolean') {
       cfg.strongOnDefaultFailure = input.strongOnDefaultFailure;
     }
-    cfg.rolesConfigured = Boolean(cfg.default || cfg.strong || cfg.background);
+    cfg.rolesConfigured = Boolean(cfg.default || cfg.strong || cfg.background || cfg.planner || cfg.executor);
     cfg.pendingConfirmation = null;
     cfg.awaitingSetup = false;
     cfg.source = input.source || cfg.source || 'system';
@@ -361,6 +365,12 @@ export class LlmRoleRoutingService {
     if (request.role === 'background') {
       role = 'background';
       reason = 'explicit_background_role';
+    } else if (request.role === 'planner' || request.taskKind === 'planning') {
+      role = 'planner';
+      reason = request.role === 'planner' ? 'explicit_planner_role' : 'planning_task_uses_planner';
+    } else if (request.role === 'executor') {
+      role = 'executor';
+      reason = 'explicit_executor_role';
     } else if (request.forceStrong || request.role === 'strong' || forceActive) {
       role = 'strong';
       reason =
@@ -404,9 +414,13 @@ export class LlmRoleRoutingService {
     const binding =
       role === 'background'
         ? cfg.background || cfg.default
-        : role === 'strong'
-          ? cfg.strong || cfg.default
-          : cfg.default;
+        : role === 'planner'
+          ? cfg.planner || cfg.strong || cfg.default
+          : role === 'executor'
+            ? cfg.executor || cfg.default
+            : role === 'strong'
+              ? cfg.strong || cfg.default
+              : cfg.default;
 
     return this.materialize(role, binding, reason, fallbackProvider, fallbackModel, isProviderUsable);
   }

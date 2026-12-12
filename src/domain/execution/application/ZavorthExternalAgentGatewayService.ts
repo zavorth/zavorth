@@ -1137,7 +1137,7 @@ export class ZavorthExternalAgentGatewayService {
       endpoint,
       acp: {
         serverId: clean(input.acpServerId),
-        transport: input.acpTransport || (adapter === 'acp' ? 'mock-jsonrpc' : null),
+        transport: input.acpTransport || (adapter === 'acp' ? 'local-jsonrpc' : null),
       },
       promptMode,
       sessionResume: sanitizeSessionResume(input.sessionResume),

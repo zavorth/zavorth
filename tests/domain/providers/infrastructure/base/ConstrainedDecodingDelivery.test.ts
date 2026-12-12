@@ -89,7 +89,7 @@ describe('Constrained decoding payload delivery (F9)', () => {
     const bodies = installOpenAiTransport(provider);
 
     await provider.chat([{ role: 'user', content: 'hi' }], tools, {
-      constrainedDecoding: { enabled: true, forcedToolName: 'read_file' },
+      constrainedDecoding: { enabled: true, forcedToolName: 'read_file', strict: true },
     });
 
     expect(bodies[0]?.tool_choice).toEqual({ type: 'function', function: { name: 'read_file' } });
@@ -248,7 +248,7 @@ describe('Constrained decoding payload delivery (F9)', () => {
     const adapter = new OpenAICompatibleAdapter();
 
     await adapter.chat(adapterConfig(), [{ role: 'user', content: 'hi' }], tools, {
-      constrainedDecoding: { enabled: true, forcedToolName: 'read_file' },
+      constrainedDecoding: { enabled: true, forcedToolName: 'read_file', strict: true },
     });
 
     const body = capturedBody();

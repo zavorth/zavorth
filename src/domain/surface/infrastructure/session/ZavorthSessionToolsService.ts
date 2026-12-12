@@ -98,7 +98,10 @@ export class ZavorthSessionToolsService {
   constructor(runtime: ZavorthSessionToolsRuntime = {}) {
     this.now = runtime.now || (() => new Date());
     this.taskManager = runtime.taskManager || null;
-    this.surfaceIdentity = runtime.surfaceIdentityService || new SurfaceIdentityService();
+    const identityCandidate = runtime.surfaceIdentityService;
+    this.surfaceIdentity = identityCandidate && typeof identityCandidate.resolveRuntimeUserId === 'function'
+      ? identityCandidate
+      : new SurfaceIdentityService();
     this.continuityService =
       runtime.continuityService ||
       (this.taskManager

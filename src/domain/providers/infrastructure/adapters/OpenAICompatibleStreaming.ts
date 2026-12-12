@@ -26,6 +26,7 @@ type ToolCallAccumulator = {
 export async function* streamOpenAICompatibleCompletion(
   stream: AsyncIterable<OpenAICompatibleStreamChunk>,
   metadata?: Record<string, unknown>,
+  wireToOriginalToolNames?: ReadonlyMap<string, string>,
 ): AsyncIterable<LlmStreamEvent> {
   const streamMetadata = {
     ...(metadata || {}),
@@ -82,12 +83,15 @@ export async function* streamOpenAICompatibleCompletion(
           existing.argumentsText += rawToolCall.function.arguments;
         }
         toolCalls.set(index, existing);
+        const mappedName = existing.name
+          ? (wireToOriginalToolNames?.get(existing.name) ?? existing.name)
+          : undefined;
         yield {
           type: 'tool_call_delta',
           toolCallDelta: {
             index,
             id: existing.id,
-            name: existing.name || undefined,
+            name: mappedName,
             argumentsDelta: rawToolCall.function?.arguments,
             arguments: existing.argumentsText || undefined,
           },
@@ -101,7 +105,7 @@ export async function* streamOpenAICompatibleCompletion(
 
   const response: LlmResponse = {
     content: accumulated || null,
-    toolCalls: buildToolCalls(toolCalls),
+    toolCalls: buildToolCalls(toolCalls, wireToOriginalToolNames),
     finishReason,
     metadata: streamMetadata,
   };
@@ -131,13 +135,16 @@ function normalizeContentDelta(value: unknown): string {
   return '';
 }
 
-function buildToolCalls(toolCalls: Map<number, ToolCallAccumulator>): ToolCall[] {
+function buildToolCalls(
+  toolCalls: Map<number, ToolCallAccumulator>,
+  wireToOriginalToolNames?: ReadonlyMap<string, string>,
+): ToolCall[] {
   return Array.from(toolCalls.values())
     .sort((a, b) => a.index - b.index)
     .filter((toolCall) => toolCall.name)
     .map((toolCall) => ({
       id: toolCall.id,
-      name: toolCall.name,
+      name: wireToOriginalToolNames?.get(toolCall.name) ?? toolCall.name,
       arguments: parseToolArguments(toolCall.argumentsText),
     }));
 }

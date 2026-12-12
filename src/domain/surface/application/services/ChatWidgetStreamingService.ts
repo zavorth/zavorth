@@ -41,6 +41,7 @@ export interface WidgetStreamPayload {
   readonly html?: string;
   readonly jsFunctions?: string;
   readonly jsExpressions?: string;
+  readonly report?: unknown;
 }
 
 export class ChatWidgetStreamingService {
@@ -109,9 +110,11 @@ export class ChatWidgetStreamingService {
         try {
           new vm.Script(trimmed, { filename: 'statement-check.js' });
         } catch {
-          // If statement-level validation fails in isolation, retain the whole script intact
+          // If statement-level validation fails in isolation, retain the whole script once and stop splitting it
           jsFunctions += (jsFunctions ? '\n' : '') + script;
-          continue;
+          fnStatements.length = 0;
+          exprStatements.length = 0;
+          break;
         }
 
         const isDeclaration =

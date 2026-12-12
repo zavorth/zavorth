@@ -13,7 +13,7 @@ import {
 } from '../../domain/ports/ILanguageModelProvider.js';
 import { buildOpenAiCompatibleNativeToolPayload } from '../adapters/ProviderNativeToolPayload.js';
 import type { OpenAiFunctionTool, ProviderSpecificNativeTool } from '../adapters/ProviderNativeToolPayload.js';
-import { buildProviderRequestOptions, isProviderAbortError } from '../adapters/ProviderAbort.js';
+import { abortableDelay, buildProviderRequestOptions, isProviderAbortError, resolveRateLimitDelayMs } from '../adapters/ProviderAbort.js';
 import { buildOpenAiReasoningEffortBody } from '../adapters/reasoningEffortPayload.js';
 import { buildEnabledOpenAiConstrainedPayload } from '../llm/constrained/OpenAiStructuredOutputsFormatter.js';
 import { streamOpenAICompatibleCompletion } from '../adapters/OpenAICompatibleStreaming.js';
@@ -42,6 +42,9 @@ export abstract class OpenAICompatibleProvider implements ILlmProvider {
       apiKey: config.apiKey,
       baseURL: config.baseURL,
       defaultHeaders: config.defaultHeaders,
+      // Retries are owned by this class so 429 waits follow Retry-After
+      // instead of the SDK's blind immediate replays of a huge prompt.
+      maxRetries: 0,
     });
   }
 
@@ -66,7 +69,7 @@ export abstract class OpenAICompatibleProvider implements ILlmProvider {
     options?: ProviderChatOptions,
   ): Promise<LlmResponse> {
     let lastError: unknown;
-    for (let attempt = 0; attempt < 2; attempt += 1) {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
       try {
         const nativeToolPayload = buildOpenAiCompatibleNativeToolPayload({
           providerName: this.name,
@@ -93,7 +96,7 @@ export abstract class OpenAICompatibleProvider implements ILlmProvider {
 
         const choice = response.choices[0];
         if (!choice) {
-          return { content: 'No model response.', toolCalls: [], finishReason: 'error' };
+          throw new Error(`${this.name} returned an empty completion response (no choices).`);
         }
 
         const toolCalls: ToolCall[] = extractFunctionToolCalls(choice.message.tool_calls);
@@ -106,22 +109,41 @@ export abstract class OpenAICompatibleProvider implements ILlmProvider {
           : undefined;
 
         return {
-          content: choice.message.content || reasoningContent || null,
+          // Never promote reasoning_content into visible content: reasoning
+          // models (e.g. NVIDIA VL) return it separately, and leaking the
+          // chain-of-thought as the answer is a correctness bug (ADR-058).
+          content: choice.message.content ?? null,
           toolCalls,
           finishReason: choice.finish_reason || 'stop',
           metadata: {
             ...nativeToolPayload.metadata,
             ...this.providerMetadata,
+            ...(reasoningContent ? { reasoningContent } : {}),
           },
           tokens,
         };
       } catch (error: unknown) {
-        if (isProviderAbortError(error, options?.signal)) {
+        const status = (error as { status?: number })?.status;
+        if (
+          isProviderAbortError(error, options?.signal) ||
+          status === 400 ||
+          status === 401 ||
+          status === 402 ||
+          status === 403 ||
+          status === 404 ||
+          status === 422
+        ) {
           throw error;
         }
         lastError = error;
+        const rateLimitDelayMs = resolveRateLimitDelayMs(error, attempt);
+        const canRetry = attempt === 0 || (rateLimitDelayMs !== null && attempt < 3);
+        if (!canRetry) throw error;
+        if (rateLimitDelayMs !== null) {
+          await abortableDelay(rateLimitDelayMs, options?.signal);
+        }
         if (attempt === 0) {
-          logger.warn(`[${this.name}] Request failed, retrying: ${errorMessage(error)}`);
+          logger.warn(`[${this.name}] Request failed, retrying${rateLimitDelayMs !== null ? ` after ${rateLimitDelayMs}ms` : ''}: ${errorMessage(error)}`);
         }
       }
     }
@@ -134,7 +156,7 @@ export abstract class OpenAICompatibleProvider implements ILlmProvider {
     options?: ProviderChatOptions,
   ): AsyncIterable<LlmStreamEvent> {
     let lastError: unknown;
-    for (let attempt = 0; attempt < 2; attempt += 1) {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
       try {
         const nativeToolPayload = buildOpenAiCompatibleNativeToolPayload({
           providerName: this.name,
@@ -147,7 +169,8 @@ export abstract class OpenAICompatibleProvider implements ILlmProvider {
         const stream = await this.client.chat.completions.create({
           model: options?.modelName || this.defaultModel,
           messages: convertChatMessagesToOpenAI(messages),
-          max_tokens: this.maxTokens,
+          max_tokens: options?.maxTokens ?? this.maxTokens,
+          temperature: options?.temperature,
           tools: requestTools,
           tool_choice: constrainedPayload?.tool_choice ?? (requestTools ? 'auto' : undefined),
           ...(constrainedPayload?.response_format
@@ -165,12 +188,27 @@ export abstract class OpenAICompatibleProvider implements ILlmProvider {
         });
         return;
       } catch (error: unknown) {
-        if (isProviderAbortError(error, options?.signal)) {
+        const status = (error as { status?: number })?.status;
+        if (
+          isProviderAbortError(error, options?.signal) ||
+          status === 400 ||
+          status === 401 ||
+          status === 402 ||
+          status === 403 ||
+          status === 404 ||
+          status === 422
+        ) {
           throw error;
         }
         lastError = error;
+        const rateLimitDelayMs = resolveRateLimitDelayMs(error, attempt);
+        const canRetry = attempt === 0 || (rateLimitDelayMs !== null && attempt < 3);
+        if (!canRetry) throw error;
+        if (rateLimitDelayMs !== null) {
+          await abortableDelay(rateLimitDelayMs, options?.signal);
+        }
         if (attempt === 0) {
-          logger.warn(`[${this.name}] Streaming failed, retrying: ${errorMessage(error)}`);
+          logger.warn(`[${this.name}] Streaming failed, retrying${rateLimitDelayMs !== null ? ` after ${rateLimitDelayMs}ms` : ''}: ${errorMessage(error)}`);
         }
       }
     }

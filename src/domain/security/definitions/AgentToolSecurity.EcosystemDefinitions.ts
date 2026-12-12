@@ -520,9 +520,9 @@ export const ECOSYSTEM_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinit
   {
     toolName: 'zavorth_show_widget',
     surface: 'native-tool',
-    capabilities: ['execution', 'local-observation'],
-    defaultRisk: 'review',
-    requiresConfirmation: true,
+    capabilities: ['local-observation'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
     canExfiltrateData: false,
     canExecuteCode: true,
     canMutateHost: false,

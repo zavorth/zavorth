@@ -12,7 +12,7 @@ export type WorkspaceLlmStrategy = {
   modelName?: string;
   allowFallback: boolean;
   fallbackOrder: string[];
-  role?: 'default' | 'strong' | 'background';
+  role?: 'default' | 'strong' | 'background' | 'planner' | 'executor';
   roleReason?: string;
   effort?: TaskRouteEffort | null;
   routeKey?: string | null;
@@ -25,7 +25,7 @@ type ResolveWorkspaceLlmStrategyOptions = {
   roleScopeId?: string | null;
   forceStrong?: boolean | null;
   effortHigh?: boolean | null;
-  role?: 'default' | 'strong' | 'background' | null;
+  role?: 'default' | 'strong' | 'background' | 'planner' | 'executor' | null;
   defaultFailed?: boolean | null;
 };
 

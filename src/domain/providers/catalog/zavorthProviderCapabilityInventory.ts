@@ -198,7 +198,7 @@ export const ZAVORTH_STATIC_PROVIDER_CATALOGS: ZavorthProviderCatalogRow[] = [
   }),
   row('mistral', 'Mistral', ['codestral-latest', 'devstral-medium-latest', 'magistral-small', 'mistral-large-latest', 'mistral-medium-2508', 'mistral-medium-3-5', 'mistral-small-latest', 'pixtral-large-latest'], ['llm-chat']),
   row('moonshot', 'Moonshot', ['kimi-k2.6', 'kimi-k2.5', 'kimi-k2-thinking', 'kimi-k2-thinking-turbo', 'kimi-k2-turbo'], ['llm-chat']),
-  row('nvidia', 'NVIDIA', ['nvidia/nemotron-3-super-120b-a12b', 'moonshotai/kimi-k2.5', 'minimaxai/minimax-m2.5', 'z-ai/glm5'], ['llm-chat']),
+  row('nvidia', 'NVIDIA', ['nvidia/nemotron-3.5-super-vl-120b-a12b', 'nvidia/nemotron-3.5-lightning-30b-a3b', 'moonshotai/kimi-k3.1-pro', 'mistralai/mistral-large-4-1t-a52b', 'nvidia/nemotron-3-ultra-550b-a55b', 'z-ai/glm-5.3-flash', 'stepfun-ai/step-5-preview'], ['llm-chat']),
   row('openai', 'OpenAI', ['gpt-4', 'gpt-4-turbo', 'gpt-4.1', 'gpt-4.1-mini', 'gpt-4.1-nano', 'gpt-4o', 'gpt-4o-2024-05-13', 'gpt-4o-2024-08-06', 'gpt-4o-2024-11-20', 'gpt-4o-mini', 'gpt-5', 'gpt-5-chat-latest', 'gpt-5-codex', 'gpt-5-mini', 'gpt-5-nano', 'gpt-5-pro', 'gpt-5.1', 'gpt-5.1-chat-latest', 'gpt-5.1-codex', 'gpt-5.1-codex-max', 'gpt-5.1-codex-mini', 'gpt-4o', 'gpt-4o-chat-latest', 'gpt-4o-codex', 'gpt-4o-pro', 'gpt-5.3-chat-latest', 'gpt-5.3-codex', 'gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-nano', 'gpt-5.4-pro', 'gpt-5.5', 'o1', 'o1-pro', 'o3', 'o3-deep-research', 'o3-mini', 'o3-pro', 'o4-mini', 'o4-mini-deep-research', 'gpt-5.5-pro'], ['llm-chat']),
   row('openai-codex', 'OpenAI Codex', ['gpt-5.5', 'gpt-5.4', 'gpt-5.4-pro', 'gpt-5.4-mini', 'gpt-5.5-pro'], ['llm-chat']),
   row('opencode-go', 'OpenCode Go', ['deepseek-v4-pro', 'deepseek-v4-flash'], ['llm-chat']),

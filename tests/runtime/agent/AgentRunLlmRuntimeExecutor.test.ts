@@ -398,6 +398,39 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
     );
   });
 
+  it('fails instead of completing when the model returns no visible text and no tool executes', async () => {
+    const llmRuntime = {
+      chatDetailed: jest.fn().mockResolvedValue({
+        providerName: 'gemini',
+        modelName: 'test-model',
+        route: route(),
+        response: {
+          content: '',
+          toolCalls: [],
+          finishReason: 'stop',
+        },
+      }),
+      getPreferredProviderName: jest.fn(() => 'gemini'),
+    };
+    const toolRuntime = {
+      getToolDefinitions: jest.fn(() => [readFileTool()]),
+      executeTool: jest.fn().mockResolvedValue('should not run'),
+      hasTool: jest.fn((name: string) => name === 'read_file'),
+      isAvailable: jest.fn(() => true),
+    };
+    const executor = new AgentRunLlmRuntimeExecutor({
+      llmRuntime: asPartial(llmRuntime),
+      toolRuntime,
+    });
+
+    const result = await executor.executeIfAvailable(run(), request());
+
+    expect(toolRuntime.executeTool).not.toHaveBeenCalled();
+    expect(result?.status).toBe('failed');
+    expect(result?.summary).toContain('no visible text');
+    expect(result?.replyText).toContain('returned no visible text');
+  });
+
   it('blocks untrusted native side-effect tool calls at the effect boundary', async () => {
     const llmRuntime = {
       chatDetailed: jest

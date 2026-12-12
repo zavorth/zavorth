@@ -135,18 +135,23 @@ export function classifyAgentRunCostEffortRoute(
       }
       const fallbackProvider = resolvedLadderTarget?.providerId || String(meta.providerName || meta.llmProvider || '').trim();
       const fallbackModel = resolvedLadderTarget?.modelId || String(meta.modelName || meta.llmModel || '').trim() || undefined;
+      const rawTaskKind = String((request as { taskKind?: string } | undefined)?.taskKind || '') || null;
       const resolved = new LlmRoleRoutingService().resolveRole(
         scopeId,
-        { effortHigh: true, taskKind: String((request as { taskKind?: string } | undefined)?.taskKind || '') || null },
+        {
+          effortHigh: true,
+          taskKind: rawTaskKind,
+          ...(rawTaskKind === 'planning' ? { role: 'planner' as const } : {}),
+        },
         fallbackProvider,
         fallbackModel,
         () => true,
       );
-      if (resolved.role === 'strong' && (resolved.modelName || resolved.providerName)) {
+      if ((resolved.role === 'strong' || resolved.role === 'planner') && (resolved.modelName || resolved.providerName)) {
         suggested = {
           modelName: resolved.modelName || null,
           providerName: resolved.providerName || null,
-          source: 'llm_role_strong',
+          source: resolved.role === 'planner' ? 'llm_role_planner' : 'llm_role_strong',
           hopReason: resolved.reason,
         };
         reason = `${reason}; ${resolved.reason}`;

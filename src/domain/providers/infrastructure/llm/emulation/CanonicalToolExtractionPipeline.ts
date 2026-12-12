@@ -296,7 +296,10 @@ export class CanonicalToolExtractionPipeline {
           }
 
           const paramStart = innerContent.indexOf(argsTagOpen);
-          const paramEnd = innerContent.indexOf(argsTagClose, paramStart + argsTagOpen.length);
+          let paramEnd = paramStart >= 0 ? innerContent.indexOf(argsTagClose, paramStart + argsTagOpen.length) : -1;
+          if (paramStart >= 0 && paramEnd < 0 && section.argsTag === 'parameters') {
+            paramEnd = innerContent.indexOf('</parameter>', paramStart + argsTagOpen.length);
+          }
 
           let rawParamString = '{}';
           if (paramStart >= 0 && paramEnd > paramStart) {

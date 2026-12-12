@@ -212,7 +212,7 @@ export class ChannelGovernanceEnvelopeService {
     if (actionCandidates.some((candidate) => candidate.requiresApproval || candidate.requiresPreview || candidate.risk !== 'safe')) {
       return 'mutation_request';
     }
-    if (/^\/(branch|commit|pr|export|new|side|btw|steer)\b/iu.test(text) || /\b(write|delete|modify|commit|merge|push)\b/iu.test(text)) {
+    if (/^\/(branch|commit|pr|export)\b/iu.test(text)) {
       return 'mutation_request';
     }
     if (/^\//u.test(text)) {

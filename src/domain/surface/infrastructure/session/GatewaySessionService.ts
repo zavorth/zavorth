@@ -201,7 +201,10 @@ export class GatewaySessionService {
       getRecentTasksByChat: () => [],
     };
     this.permissionService = resolvedRuntime.permissionService || null;
-    this.surfaceIdentity = resolvedRuntime.surfaceIdentityService || new SurfaceIdentityService();
+    const identityCandidate = resolvedRuntime.surfaceIdentityService;
+    this.surfaceIdentity = identityCandidate && typeof identityCandidate.resolveRuntimeUserId === 'function'
+      ? identityCandidate
+      : new SurfaceIdentityService();
     this.continuity =
       resolvedRuntime.sessionContinuityService ||
       (this.taskManager

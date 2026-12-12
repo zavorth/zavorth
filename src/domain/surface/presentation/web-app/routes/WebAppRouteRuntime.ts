@@ -16,7 +16,7 @@ import { getChannelPairingService } from '../../../../channels/infrastructure/se
 import { defaultChannelGatewayRegistry } from '../../../../channels/infrastructure/gateway/ChannelGatewayRegistry.js';
 import { McpManifestWriterService } from '../../../../ecosystem/mcp/McpManifestWriterService.js';
 import { McpSecurityGuard } from '../../../../ecosystem/mcp/McpSecurityGuard.js';
-import { TemplatesService } from '../../../../templates/TemplatesService.js';
+import { TemplatesService, type TemplateSelection } from '../../../../templates/TemplatesService.js';
 import { McpToolPolicyFileService } from '../../../../workspace/application/McpToolPolicyFileService.js';
 import { SkillWebScraper } from '../../../../ecosystem/skills/marketplace/SkillWebScraper.js';
 import {
@@ -50,6 +50,19 @@ import {
   normalizeExternalAgentNetwork,
 } from '../WebAppRuntimeStateRouteService.js';
 import { logger } from '../../../../../logger.js';
+
+/** Normalizes an operator template selection from a request body; omitted groups mean "all". */
+function templateSelectionFromBody(body: Record<string, unknown> | null | undefined): TemplateSelection | undefined {
+  const raw = asRecord(body?.selection);
+  if (!raw) return undefined;
+  const list = (value: unknown): string[] | undefined =>
+    Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : undefined;
+  return {
+    skills: list(raw.skills),
+    integrations: list(raw.integrations),
+    automations: list(raw.automations),
+  };
+}
 
 export async function handleRuntimeRoutes(
   service: WebAppRuntimeStateRouteService,
@@ -453,7 +466,17 @@ export async function handleRuntimeRoutes(
           }
         }
 
-        deps.writeJson(res, { ok: true, total: discovered.length, skills: discovered }, 200);
+        deps.writeJson(
+          res,
+          {
+            ok: true,
+            total: discovered.length,
+            skills: discovered,
+            // Contract alias: desktop marketplace consumers read `entries`.
+            entries: discovered,
+          },
+          200,
+        );
         return true;
       }
 
@@ -685,7 +708,7 @@ export async function handleRuntimeRoutes(
         const body = asRecord(await deps.readJsonBody(req));
         const id = typeof body?.id === 'string' ? body.id.trim() : '';
         const templates = new TemplatesService({ env: process.env });
-        const plan = await templates.buildPlan(id);
+        const plan = await templates.buildPlan(id, templateSelectionFromBody(body));
         if (!plan) {
           deps.writeJson(res, { ok: false, error: 'Template not found.' }, 404);
           return true;
@@ -703,6 +726,7 @@ export async function handleRuntimeRoutes(
           agentName: typeof body?.agentName === 'string' ? body.agentName : undefined,
           planIntegrity: typeof body?.planIntegrity === 'string' ? body.planIntegrity : undefined,
           confirmRisk: body?.confirmRisk === true,
+          selection: templateSelectionFromBody(body),
         });
         deps.writeJson(res, { ok: result.ok, result }, result.ok ? 200 : 400);
         return true;
@@ -1311,12 +1335,25 @@ export async function handleRuntimeRoutes(
         return true;
       }
 
-      if (pathname === '/api/channels/pairing/decide' && req.method === 'POST') {
+      const channelPairingDecisionMatch = pathname.match(
+        /^\/api\/channels\/pairing\/requests\/([^/]+)\/decision$/,
+      );
+      if (channelPairingDecisionMatch && req.method === 'POST') {
+        let requestId = '';
+        try {
+          requestId = decodeURIComponent(channelPairingDecisionMatch[1] ?? '').trim();
+        } catch {
+          requestId = '';
+        }
         const body = asRecord(await deps.readJsonBody(req));
-        const requestId = typeof body?.requestId === 'string' ? body.requestId.trim() : '';
+        const bodyRequestId = typeof body?.requestId === 'string' ? body.requestId.trim() : '';
         const decision = body?.decision === 'approved' || body?.decision === 'rejected' ? body.decision : null;
         if (!requestId || !decision) {
           deps.writeJson(res, { ok: false, error: 'requestId and decision (approved|rejected) are required.' }, 400);
+          return true;
+        }
+        if (bodyRequestId && bodyRequestId !== requestId) {
+          deps.writeJson(res, { ok: false, error: 'requestId in body does not match the request path.' }, 400);
           return true;
         }
         const updated = getChannelPairingService().decidePendingRequest(requestId, decision);
@@ -1344,12 +1381,15 @@ export async function handleRuntimeRoutes(
           visualReceipts,
           activeMissionUx,
         });
+        const cards = Array.isArray(approvalActionCardsUx.cards) ? approvalActionCardsUx.cards : [];
         deps.writeJson(
           res,
           {
             ok: true,
             live: false,
             generatedAt: approvalActionCardsUx.generatedAt,
+            // Flat contract alias: desktop consumers read `cards`/`approvals`.
+            cards,
             approvalActionCardsUx,
             safety: approvalActionCardsUx.zavorthControlProjection,
           },

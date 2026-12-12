@@ -119,16 +119,10 @@ export class ModelSelectionService {
       // but in runtime Router it might throw missing_key.
     }
 
-    // local / No-Auth can work without key.
-    if (!provider.requiresApiKey && provider.type === 'openai-compatible') {
-       // local openai compatible
-       configured = true;
-       runtimeReady = true;
-    }
-
-    if (provider.type === 'ollama') {
-       configured = true;
-       runtimeReady = true;
+    // Local / no-auth providers can work without a key regardless of protocol type.
+    if (!provider.requiresApiKey || provider.type === 'ollama') {
+      configured = true;
+      runtimeReady = true;
     }
 
     // Build standard capabilities list

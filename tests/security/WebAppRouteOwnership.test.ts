@@ -76,8 +76,33 @@ describe('embedded WebApp route ownership', () => {
       : path.join(repositoryRoot, 'src/domain/surface/application/WebAppService.ts');
     const webAppSource = fs.readFileSync(webAppServicePath, 'utf8');
 
-    expect(helpersSource).toContain("pathname.startsWith('/api/web')");
+    expect(helpersSource).toContain('isWebAppRuntimeRouteAdmitted(req.method, pathname)');
+    expect(webAppSource).toContain('isWebAppRuntimeRouteAdmitted(req.method, pathname)');
     expect(webAppSource).toContain("pathname.startsWith('/api/v1')");
     expect(webAppSource).toContain('/api/web/zavorthControl');
+  });
+
+  it('keeps DM pairing on the canonical route and channel pairing on the request-scoped route', () => {
+    const repositoryRoot = path.resolve(__dirname, '..', '..');
+    const runtimeSource = fs.readFileSync(
+      path.join(
+        repositoryRoot,
+        'src/domain/surface/presentation/web-app/routes/WebAppRouteRuntime.ts',
+      ),
+      'utf8',
+    );
+    const canonicalSource = fs.readFileSync(
+      path.join(
+        repositoryRoot,
+        'src/domain/surface/presentation/web-app/routes/DesktopCanonicalApiRoutes.ts',
+      ),
+      'utf8',
+    );
+
+    // Channel pairing decisions live under /api/channels/pairing/requests/{id}/decision.
+    expect(runtimeSource).toContain('/api\\/channels\\/pairing\\/requests\\/');
+    // The legacy runtime table no longer shadows the canonical DM pairing route.
+    expect(runtimeSource).not.toContain("'/api/channels/pairing/decide'");
+    expect(canonicalSource).toContain("'/api/channels/pairing/decide'");
   });
 });

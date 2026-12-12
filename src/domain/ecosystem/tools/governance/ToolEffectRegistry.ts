@@ -25,6 +25,7 @@ const OBSERVATION_TOOLS = new Set([
   'zavorth_design_critique',
   'zavorth_design_preview',
   'zavorth_web_capture',
+  'zavorth_show_widget',
 ]);
 
 const DRAFT_TOOLS = new Set([
@@ -174,6 +175,15 @@ export function buildDefaultToolEffectDescriptors(): ToolEffectDescriptor[] {
     descriptor('zavorth_design_tweak', 'workspace_mutation', 'apply design tweak', 'workspace', 'Apply zero-token or parametric styling tweak to canvas.'),
     descriptor('zavorth_design_direct_edit', 'workspace_mutation', 'direct edit design markup', 'workspace', 'Apply targeted AST/DOM mutation to canvas artifact.'),
     descriptor('zavorth_sandbox_serve', 'workspace_mutation', 'serve sandbox preview', 'process', 'Spin up sandboxed preview server on local loopback.'),
+    descriptor(
+      'zavorth_show_widget',
+      'observation',
+      'render interactive widget to the surface',
+      'workspace',
+      'Renders a generative or native UI widget on the user surface. Presentation-only: never mutates workspace data.',
+      undefined,
+      { drawer: true },
+    ),
     descriptor('zavorth_web_capture', 'observation', 'capture web design tokens and screenshot', 'network', 'Navigate safely to external URL, extract concise design tokens, and optionally take screenshot.', undefined, {
       ambientProbe: true,
       networkObservation: true,

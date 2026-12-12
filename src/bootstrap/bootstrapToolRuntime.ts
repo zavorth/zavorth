@@ -64,19 +64,29 @@ export {
 };
 
 export function createBootstrapToolRuntime(logRepo: LogRepository) {
+  const bootStartedAt = Date.now();
+  const markBootStage = (label: string): void => {
+    logger.info(`[BOOT-TIMING] ${label} ${Date.now() - bootStartedAt}ms`);
+  };
   const toolRegistry = new ToolRegistry();
 
   bootstrapExternalAgentGateway();
+  markBootStage('external-agent-gateway');
 
   registerCoreToolCategory(toolRegistry);
   registerCoreBoardTools(toolRegistry);
+  markBootStage('core-tools');
   registerDeveloperTools(toolRegistry);
+  markBootStage('developer-tools');
   registerChannelMediaTools(toolRegistry);
+  markBootStage('channel-media-tools');
   registerWebEcosystemTools(toolRegistry);
+  markBootStage('web-ecosystem-tools');
   registerGovernanceTools(toolRegistry);
   registerHarnessReflectionTools(toolRegistry);
   registerProviderConnectTools(toolRegistry);
   registerExternalAgentTools(toolRegistry);
+  markBootStage('governance-and-extension-tools');
 
   bindCoreMemoryConsolidator();
 
@@ -88,6 +98,7 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
   toolRegistry.register(new ZavorthPackageManagementTool(), undefined);
   registerOperationalChatTools(toolRegistry, { logRepo });
   toolRegistry.assertNoFallbackSecurityDefinitions();
+  markBootStage('command-and-operational-tools');
 
   logger.info('[BOOT] tools-ready (' + toolRegistry.size + ' tools registered)');
   if (commandToolsRegistered > 0) {
@@ -96,6 +107,7 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
 
   const { telemetryRuntime, hookPipelineService, memoryConsolidator, spineDisposers } =
     createToolRuntimeSpineServices();
+  markBootStage('spine-services');
 
   try {
     setPluginOsHookPipeline(hookPipelineService);
@@ -133,8 +145,11 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
     telemetryRuntime,
   });
 
+  markBootStage('tool-executor-and-composition');
   const { mcpRuntime, mcpCapabilityControlPlaneService } = initializeMcpRuntime(toolRegistry, logRepo);
+  markBootStage('mcp-runtime');
   const { plugins, pluginOs, disposePluginRuntime } = initializePluginRuntime(toolRegistry, hookPipelineService);
+  markBootStage('plugin-runtime');
 
   const dispose = () => {
     for (const spineDisposer of spineDisposers.reverse()) {

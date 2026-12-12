@@ -152,7 +152,7 @@ export class BotHttpChannelLiveClient {
   }
 
   public isConfigured(): boolean {
-    return Boolean(this.config.endpointUrl && (this.config.bearerToken || this.config.apiKey || true));
+    return Boolean(this.config.endpointUrl && (this.config.bearerToken || this.config.apiKey));
   }
 
   public async sendText(input: ChannelLongTailSendInput): Promise<ChannelLongTailSendReceipt> {

@@ -92,40 +92,70 @@ export class CodexSupervisorService {
     const start = Date.now();
 
     try {
-      const { execFileSync } = await import('child_process');
+      const { spawn } = await import('child_process');
       const cwd = options?.working_directory || process.cwd();
-
       const env = { ...process.env, ...options?.env };
-
       const shell = process.platform === 'win32' ? 'powershell' : 'sh';
       const shellArgs = process.platform === 'win32' ? ['-Command', task.command] : ['-c', task.command];
 
-      const result = execFileSync(shell, shellArgs, {
-        timeout: task.timeout_ms,
-        maxBuffer: 10 * 1024 * 1024,
-        cwd,
-        env,
+      const execResult = await new Promise<{ stdout: string; stderr: string; code: number; timedOut: boolean }>((resolve) => {
+        const child = spawn(shell, shellArgs, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
+        if (child.pid) {
+          this.runningProcesses.set(task.id, { pid: child.pid });
+        }
+        let stdout = '';
+        let stderr = '';
+        let timedOut = false;
+        const timer = setTimeout(() => {
+          timedOut = true;
+          try {
+            child.kill('SIGTERM');
+          } catch (killErr) {
+            logger.debug('Failed to terminate timed-out task', killErr);
+          }
+        }, task.timeout_ms);
+
+        child.stdout?.on('data', (chunk: Buffer) => {
+          if (stdout.length < 50000) stdout += chunk.toString('utf8');
+        });
+        child.stderr?.on('data', (chunk: Buffer) => {
+          if (stderr.length < 50000) stderr += chunk.toString('utf8');
+        });
+        child.on('error', (spawnErr) => {
+          clearTimeout(timer);
+          resolve({ stdout, stderr: spawnErr.message, code: 1, timedOut });
+        });
+        child.on('close', (code) => {
+          clearTimeout(timer);
+          resolve({ stdout, stderr, code: code ?? 0, timedOut });
+        });
       });
 
-      task.stdout = result.toString().slice(0, 50000);
-      task.exit_code = 0;
-      task.status = 'completed';
-    } catch (error: unknown) {
-      const err = asErrorLike(error) as { code?: number; stdout?: Buffer | string; stderr?: Buffer | string; message?: string };
-      task.exit_code = err.code || 1;
-      task.stdout = (err.stdout?.toString() || '').slice(0, 50000);
-      task.stderr = (err.stderr?.toString() || err.message || '').slice(0, 50000);
+      this.runningProcesses.delete(task.id);
+      task.stdout = execResult.stdout.slice(0, 50000);
+      task.stderr = execResult.stderr.slice(0, 50000);
+      task.exit_code = execResult.code;
 
-      if (task.stderr.includes('ETIMEDOUT') || task.stderr.includes('timeout')) {
-        task.status = 'timeout';
-      } else if (task.retries < task.max_retries) {
-        task.retries++;
-        task.status = 'pending';
-        this.runTask(task, options);
-        return;
-      } else {
-        task.status = 'failed';
+      if (task.status !== 'killed') {
+        if (execResult.timedOut) {
+          task.status = 'timeout';
+        } else if (execResult.code === 0) {
+          task.status = 'completed';
+        } else if (task.retries < task.max_retries) {
+          task.retries++;
+          task.status = 'pending';
+          void this.runTask(task, options);
+          return;
+        } else {
+          task.status = 'failed';
+        }
       }
+    } catch (error: unknown) {
+      this.runningProcesses.delete(task.id);
+      const err = asErrorLike(error) as { code?: number; message?: string };
+      task.exit_code = err.code || 1;
+      task.stderr = (err.message || '').slice(0, 50000);
+      task.status = 'failed';
     }
 
     task.completed_at = new Date().toISOString();
@@ -162,7 +192,7 @@ export class CodexSupervisorService {
     task.completed_at = new Date().toISOString();
     this.runningProcesses.delete(taskId);
 
-    return `Task "${taskId}" morta.`;
+    return `Task "${taskId}" killed.`;
   }
 
   public getStatus(taskId: string): string {

@@ -1,3 +1,5 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import type {
   ExternalAgentHarnessAdapter,
   HarnessConnection,
@@ -8,6 +10,8 @@ import type {
 } from './ExternalAgentHarnessAdapter.js';
 import { ApprovalPostureResolver } from '../../../../domain/governance/posture/ApprovalPostureResolver.js';
 import type { ApprovalPostureProfilePolicy } from '../../../../domain/governance/posture/ApprovalPostureContract.js';
+
+const execFileAsync = promisify(execFile);
 
 /**
  * Model Context Protocol (MCP) Tool Bridge Adapter.
@@ -31,13 +35,43 @@ export class McpToolBridgeAdapter implements ExternalAgentHarnessAdapter {
         };
       }
 
+      if (target.endpoint) {
+        const res = await fetch(target.endpoint, {
+          method: 'HEAD',
+          signal: AbortSignal.timeout(2500),
+        });
+        const latencyMs = Math.max(1, Date.now() - startTime);
+        if (res.status >= 500) {
+          return {
+            protocolKind: this.protocolKind,
+            reachable: false,
+            latencyMs,
+            capabilities: [],
+            metadata: { status: res.status, reason: `Endpoint returned HTTP ${res.status}` },
+          };
+        }
+        return {
+          protocolKind: this.protocolKind,
+          reachable: true,
+          latencyMs,
+          capabilities: ['tools/list', 'tools/call', 'resources/read'],
+          metadata: { protocolVersion: '2024-11-05', status: res.status },
+        };
+      }
+
+      const binary = String(target.command || '').trim().split(/\s+/)[0] || '';
+      await execFileAsync(process.platform === 'win32' ? 'where' : 'which', [binary], {
+        cwd: target.cwd,
+        timeout: 2500,
+      });
+
       const latencyMs = Math.max(1, Date.now() - startTime);
       return {
         protocolKind: this.protocolKind,
         reachable: true,
         latencyMs,
         capabilities: ['tools/list', 'tools/call', 'resources/read'],
-        metadata: { protocolVersion: '2024-11-05' },
+        metadata: { protocolVersion: '2024-11-05', binary },
       };
     } catch (error) {
       return {
@@ -51,12 +85,18 @@ export class McpToolBridgeAdapter implements ExternalAgentHarnessAdapter {
   }
 
   public async connect(session: { sessionId: string; target: unknown }): Promise<HarnessConnection> {
+    const probeResult = await this.probe(session.target);
+    if (!probeResult.reachable) {
+      throw new Error(
+        `MCP target unreachable for session ${session.sessionId}: ${String(probeResult.metadata?.error ?? 'probe failed')}`,
+      );
+    }
     return {
       sessionId: session.sessionId,
       protocolKind: this.protocolKind,
       connectedAt: new Date().toISOString(),
       disconnect: async () => {
-        // Disconnect bridge
+        // Session closed
       },
     };
   }
@@ -65,20 +105,24 @@ export class McpToolBridgeAdapter implements ExternalAgentHarnessAdapter {
     yield {
       kind: 'status',
       status: 'connecting',
-      message: 'Initializing MCP bridge session...',
+      message: 'Probing MCP bridge target...',
       timestampIso: new Date().toISOString(),
     };
+
+    const probeResult = await this.probe((input as { target?: unknown }).target ?? {});
+    if (!probeResult.reachable) {
+      yield {
+        kind: 'error',
+        error: `MCP bridge target is unreachable: ${String(probeResult.metadata?.error ?? 'no reachable MCP endpoint or binary')}`,
+        timestampIso: new Date().toISOString(),
+      };
+      return;
+    }
 
     yield {
       kind: 'status',
       status: 'running',
-      message: `MCP bridge running with ${this.exposedTools.size} tools exposed.`,
-      timestampIso: new Date().toISOString(),
-    };
-
-    yield {
-      kind: 'output_chunk',
-      text: `Task dispatched via MCP bridge: ${input.prompt.slice(0, 100)}`,
+      message: `MCP bridge connected (${probeResult.latencyMs}ms) with ${this.exposedTools.size} tools exposed.`,
       timestampIso: new Date().toISOString(),
     };
 

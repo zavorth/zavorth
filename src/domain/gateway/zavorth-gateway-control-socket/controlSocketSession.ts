@@ -80,36 +80,31 @@ export async function activateGatewayControlSession(input: {
 
   input.deps.ensureSession(input.sessionId);
   input.state.sessionId = input.sessionId;
-  await input.deps.captureBaseline(input.sessionId);
 
   const chatId = input.deps.getChatId(input.sessionId);
-  const runtime = await input.deps.buildRuntime({
+  const immediateControlPlane = {
+    preferredTransport: 'ws' as const,
+    availableTransports: ['http', 'sse', 'ws'] as const,
+    websocketPath: '/api/domain/surface/web/gateway/ws',
+    ssePath: '/api/domain/surface/web/events',
+    statePath: '/api/domain/surface/web/state',
+    historyPath: '/api/domain/surface/web/gateway/sessions/history',
+    sendPath: '/api/domain/surface/web/gateway/sessions/send',
+    spawnPath: '/api/domain/surface/web/gateway/sessions/spawn',
+    heartbeatIntervalMs: Number(input.deps.heartbeatIntervalMs || 15_000) || 15_000,
+    reconnectStrategy: 'reuse-session-state',
     sessionId: input.sessionId,
     chatId,
-    userId: input.deps.getUserId(),
-  });
-  input.state.controlPlane = runtime.controlPlane;
+  };
+  input.state.controlPlane = immediateControlPlane;
 
+  // Emit `ready` and attach realtime listener immediately so the client can
+  // send RPCs (`ping`, `agents.list`, `session.create`) without stalling 20s+.
   input.send(buildGatewayControlReadyEvent({
     sessionId: input.sessionId,
     chatId,
-    controlPlane: runtime.controlPlane,
+    controlPlane: immediateControlPlane,
   }));
-
-  input.send({
-    type: 'runtime',
-    sessionId: input.sessionId,
-    payload: runtime,
-  });
-
-  const hydrateEvent = await buildGatewayControlHydrateEvent({
-    sessionId: input.sessionId,
-    replayMode: input.replayMode,
-    deps: input.deps,
-  });
-  if (hydrateEvent) {
-    input.send(hydrateEvent);
-  }
 
   input.state.unsubscribe = input.deps.subscribeRealtime(input.sessionId, (event) => {
     input.send({
@@ -122,6 +117,31 @@ export async function activateGatewayControlSession(input: {
       },
     });
   });
+
+  void (async () => {
+    await input.deps.captureBaseline(input.sessionId);
+    const runtime = await input.deps.buildRuntime({
+      sessionId: input.sessionId,
+      chatId,
+      userId: input.deps.getUserId(),
+    });
+    input.state.controlPlane = runtime.controlPlane;
+
+    input.send({
+      type: 'runtime',
+      sessionId: input.sessionId,
+      payload: runtime,
+    });
+
+    const hydrateEvent = await buildGatewayControlHydrateEvent({
+      sessionId: input.sessionId,
+      replayMode: input.replayMode,
+      deps: input.deps,
+    });
+    if (hydrateEvent) {
+      input.send(hydrateEvent);
+    }
+  })().catch(() => undefined);
 
   // Resource collection spawns external OS probes (WSL/Docker); emit in the
   // background so initial WS readiness and RPC dispatch never stall.

@@ -45,8 +45,8 @@ export const CORE_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinition[]
     toolName: 'deep_search',
     surface: 'native-tool',
     capabilities: ['network', 'untrusted-input'],
-    defaultRisk: 'review',
-    requiresConfirmation: true,
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
     description: 'Performs deeper multi-source web research for thorough investigation, comparison, or verification and returns results as untrusted content.',
   },
   {

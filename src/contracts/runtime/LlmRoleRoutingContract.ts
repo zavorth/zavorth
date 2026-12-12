@@ -1,4 +1,10 @@
-export type LlmRoleName = 'default' | 'strong' | 'background';
+export type LlmRoleName = 'default' | 'strong' | 'background' | 'planner' | 'executor';
+
+export function resolveEffectiveBaseRole(role: LlmRoleName): 'default' | 'strong' | 'background' {
+  if (role === 'planner') return 'strong';
+  if (role === 'executor') return 'default';
+  return role;
+}
 
 export type LlmRoleBinding = {
   provider: string;
@@ -26,6 +32,8 @@ export type LlmRoleRoutingConfig = {
   default: LlmRoleBinding | null;
   strong: LlmRoleBinding | null;
   background: LlmRoleBinding | null;
+  planner?: LlmRoleBinding | null;
+  executor?: LlmRoleBinding | null;
   taskStrong: LlmTaskStrongBindings;
   strongOnDefaultFailure: boolean;
   rolesConfigured: boolean;

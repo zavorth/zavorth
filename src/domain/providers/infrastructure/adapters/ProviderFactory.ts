@@ -220,7 +220,7 @@ export class ProviderFactory {
         modelName: inputObj.modelName,
         runtimeSupported: true,
         adapterKind: 'openai_compatible',
-        apiKey: inputObj?.apiKey !== undefined ? inputObj.apiKey : process.env[inputObj.credentialRef || 'OPENAI_API_KEY'],
+        apiKey: inputObj?.apiKey !== undefined ? inputObj.apiKey : (inputObj.credentialRef ? process.env[inputObj.credentialRef] : undefined),
         baseUrl: inputObj.baseUrl,
         firstClassProvider: false,
         genericCompatible: true,
@@ -246,11 +246,11 @@ export class ProviderFactory {
         providerName: provider.id,
         modelName,
         runtimeSupported: true,
-        adapterKind: 'openai_compatible',
+        adapterKind: provider.protocol || 'openai_compatible',
         apiKey: inputObj?.apiKey !== undefined ? inputObj.apiKey : (provider.apiKeyEnv ? process.env[provider.apiKeyEnv] : '') || '',
         baseUrl: inputObj?.baseUrl || provider.baseUrl || '',
         firstClassProvider: false,
-        genericCompatible: true,
+        genericCompatible: !provider.protocol || provider.protocol === 'openai_compatible',
         explanation: match.explanation,
       };
     }

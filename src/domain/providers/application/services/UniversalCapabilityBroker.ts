@@ -68,6 +68,7 @@ export interface UniversalCapabilityBrokerOptions {
   dialectLearning?: boolean;
   forceStructuredOutput?: boolean;
   enableVisionPolyfill?: boolean;
+  debugToolLoop?: boolean;
   visionDistiller?: IVisionDistillerEngine;
 }
 
@@ -201,7 +202,9 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
       receipts,
     );
 
-    // 3. Tool Calling emulation injection
+    // 3. Tool Calling emulation injection (skipped when the route honors
+    // native constrained tools: schemas already travel in the payload and
+    // a textual spec would only compete with them — ADR-058).
     const extraction = this.buildExtractionOptions(tools);
     const injectedMessages = this.maybeInjectEmulationPrompt(
       structuredOutputPrepared,
@@ -209,6 +212,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
       providerName,
       modelName,
       receipts,
+      constrainedPlan?.receipt === 'native_constrained',
     );
 
     // 4. Context budgeting and compression
@@ -264,6 +268,19 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     receipts: CapabilityCompensationReceipt[],
   ): Promise<LlmResponse> {
     const { providerName, modelName, extraction, finalMessages, interceptorCtx } = prepared;
+
+    if (this.runtime.debugToolLoop === true) {
+      logger.debug('[Broker] finalize raw', {
+        providerName,
+        modelName,
+        contentLen: rawResponse.content?.length ?? 0,
+        thinkingLen: (rawResponse as { thinking?: string }).thinking?.length ?? 0,
+        reasoningLen: (rawResponse.metadata?.reasoningContent as string | undefined)?.length ?? 0,
+        toolCalls: rawResponse.toolCalls?.length ?? 0,
+        finishReason: rawResponse.finishReason,
+        contentHead: (rawResponse.content || '').slice(0, 120),
+      });
+    }
 
     // 6. Process tool calling extraction
     let processed = this.processResponse(rawResponse, providerName, modelName, extraction, receipts);
@@ -432,17 +449,25 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     options: ProviderChatOptions | undefined,
     modelDef: ModelDefinition | null,
   ): ConstrainedDecodingPlan | null {
-    const request = options?.constrainedDecoding;
-    if (!request?.enabled) {
-      return null;
-    }
     const inspection: ConstrainedDecodingInspectionInputs = {
       protocolFamily: this.runtime.protocolFamily,
       structuredOutput: modelDef?.structured_output ?? this.runtime.structuredOutput,
       supportsNativeTools: modelDef?.tool_call ?? this.runtime.supportsNativeTools,
       deploymentGrammarSupport: this.runtime.deploymentGrammarSupport,
     };
-    return negotiateConstrainedDecoding({ request, tools, inspection });
+    const callerRequest = options?.constrainedDecoding;
+    if (callerRequest?.enabled) {
+      return negotiateConstrainedDecoding({ request: callerRequest, tools, inspection });
+    }
+    // ADR-058: general chat callers never set constrainedDecoding, but
+    // native tools are only attached by adapters when the flag travels.
+    // When tools are present and the route declares native tool support,
+    // synthesize the request here — the single negotiation owner — instead
+    // of silently downgrading every turn to textual emulation.
+    if (tools && tools.length > 0 && inspection.supportsNativeTools === true) {
+      return negotiateConstrainedDecoding({ request: { enabled: true }, tools, inspection });
+    }
+    return null;
   }
 
   /**
@@ -457,10 +482,15 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     options: ProviderChatOptions | undefined,
     prepared: CanonicalRequestPreparation,
   ): ProviderChatOptions | undefined {
-    if (!options?.constrainedDecoding) {
-      return options;
-    }
     if (prepared.constrainedPlan?.receipt === 'native_constrained') {
+      // ADR-058: the broker may have synthesized the request (caller did
+      // not set it); the flag must travel so the inner adapter attaches
+      // native tools instead of dropping them silently.
+      return options?.constrainedDecoding
+        ? options
+        : { ...(options ?? {}), constrainedDecoding: { enabled: true } };
+    }
+    if (!options?.constrainedDecoding) {
       return options;
     }
     const { constrainedDecoding: _nativeConstraintDropped, ...rest } = options;
@@ -477,7 +507,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
       return messages;
     }
 
-    const supportsVision = modelDef?.attachment ?? true;
+    const supportsVision = modelDef?.attachment ?? false;
     if (supportsVision) {
       return messages;
     }
@@ -591,7 +621,11 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     providerName?: string,
     modelName?: string | null,
     receipts?: CapabilityCompensationReceipt[],
+    skipForNativeTools = false,
   ): ChatMessage[] {
+    if (skipForNativeTools) {
+      return messages;
+    }
     if (!tools || tools.length === 0) {
       return messages;
     }

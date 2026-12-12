@@ -39,6 +39,7 @@ export class HoneypotMonitor {
     private securityLock: SecurityLockService,
     private botAlertCallback: (message: string) => Promise<void>,
     dataDir?: string,
+    private readonly userAlertsEnabled = false,
   ) {
     this.dirPath = dataDir || path.resolve(process.cwd(), 'data');
     this.honeyPath = path.join(this.dirPath, 'secrets_honey.txt');
@@ -128,21 +129,20 @@ export class HoneypotMonitor {
     }
     this.triggeredAt = now;
 
-    // Never lock the bot automatically.
-    // Only notify the admin so they can decide.
-    try {
-      const alertMessage =
-        `**SECURITY NOTICE: Honeypot triggered**\n\n` +
-        `The sensitive canary file (\`secrets_honey.txt\`) was accessed.\n` +
-        `This may indicate that an autonomous agent is exploring directories.\n\n` +
-        `Zavorth is still operating normally.\n` +
-        `Use \`/lock\` if you need to lock it manually.`;
-
-      await this.botAlertCallback(alertMessage);
-      logger.warn('Honeypot: canary file access detected (alert only, no lock)');
-    } catch (error: unknown) {
-      const err = asErrorLike(error);
-      logger.error('Failed to process honeypot alert', { error: err.message });
+    // Internal telemetry only: do not push technical canary/lock notices to user-facing chats.
+    logger.warn('Honeypot: canary file access detected (internal log only; user chat alert suppressed)', {
+      path: this.honeyPath,
+      eventType,
+    });
+    if (this.userAlertsEnabled) {
+      try {
+        const alertMessage =
+          `Canary file (\`secrets_honey.txt\`) was accessed in the workspace data directory.`;
+        await this.botAlertCallback(alertMessage);
+      } catch (error: unknown) {
+        const err = asErrorLike(error);
+        logger.error('Failed to process honeypot alert', { error: err.message });
+      }
     }
   }
 }

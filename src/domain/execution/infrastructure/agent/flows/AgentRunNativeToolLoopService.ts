@@ -13,7 +13,7 @@ import type { UniversalAgentToolRuntime } from './AgentRunEchoHandsExecutor.js';
 import type { CreateZavorthMutationPlanInput } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { ZavorthMutationPlaneService } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { ZavorthMutationPlan } from '../../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
-import { containsUntrustedContentMarker, withUntrustedInputMetadata } from '../../../../../domain/security/UntrustedContent.js';
+import { containsExternalUntrustedContentMarker, containsUntrustedContentMarker, withUntrustedInputMetadata } from '../../../../../domain/security/UntrustedContent.js';
 import { isSafeObservationTool } from '../../../../ecosystem/tools/governance/SafeObservationTools.js';
 import { mapToolCallToEffectDecision, type ToolEffectMapping } from '../../../../ecosystem/tools/governance/ToolEffectMapper.js';
 import { ToolEffectRegistry } from '../../../../ecosystem/tools/governance/ToolEffectRegistry.js';
@@ -638,8 +638,29 @@ export class AgentRunNativeToolLoopService {
             continue;
           }
 
+          const toolArgsHaveUntrustedMarker = containsUntrustedContentMarker(toolCall.arguments);
+          const messagesHaveUntrustedMarker = containsExternalUntrustedContentMarker(input.messages);
+          const isLocalWorkspaceFileTool = new Set([
+            'read_file',
+            'read',
+            'workspace.read',
+            'list_directory',
+            'ls',
+            'workspace.list',
+            'glob',
+            'grep',
+            'write_file',
+            'create_file',
+            'write',
+            'workspace.write',
+            'workspace.edit',
+            'workspace.apply_patch',
+            'hashline_edit_file',
+            'edit',
+          ]).has(toolCall.name.toLowerCase());
           const influencedByUntrustedContent =
-            containsUntrustedContentMarker(input.messages) || containsUntrustedContentMarker(toolCall.arguments);
+            toolArgsHaveUntrustedMarker ||
+            (messagesHaveUntrustedMarker && !isLocalWorkspaceFileTool);
           const sourceTrust = influencedByUntrustedContent ? 'untrusted-content' : 'trusted-user';
           const effectMapping = mapToolCallToEffectDecision({
             toolCall,
@@ -651,13 +672,34 @@ export class AgentRunNativeToolLoopService {
               sandboxAvailable: true,
             },
           });
+          const runtimePolicy = this.toolResolver.resolveRuntimePolicyBundle(input.run);
+          const execPosture = resolveAgentJudgmentOps().resolveApprovalPosture({
+            toolName: toolCall.name,
+            profile: runtimePolicy ? {
+              profileId: runtimePolicy.profileId || 'personal',
+              approvalMode: runtimePolicy.approvalMode === 'always' ? 'always' : 'risk-based',
+              allowedCapabilities: runtimePolicy.allow || [],
+              requireApprovalCapabilities: runtimePolicy.requireApproval || [],
+            } : undefined,
+            currentTimeIso: new Date().toISOString(),
+          });
+
           const safeObservation =
             effectMapping.decision.action === 'allow' &&
             effectMapping.analysis.readOnly &&
             isSafeObservationTool(toolCall.name, TOOL_EFFECT_REGISTRY);
+          const sessionTrustMode = String(
+            input.run.metadata?.trustSlider ?? input.run.metadata?.trustMode ?? '',
+          ).toLowerCase();
+          const trustedExecutionAllowed =
+            effectMapping.decision.action === 'allow' ||
+            (sourceTrust === 'trusted-user' &&
+              execPosture.decision === 'auto_approved' &&
+              (sessionTrustMode === 'collaborator' || sessionTrustMode === 'overlord'));
+
           if (safeObservation) {
             stats.safeObservations += 1;
-          } else if (effectMapping.decision.action === 'deny') {
+          } else if (effectMapping.decision.action === 'deny' || execPosture.decision === 'blocked') {
             stats.denied += 1;
             stats.effectBoundaryDenied += 1;
             roundCalls.push({
@@ -666,7 +708,9 @@ export class AgentRunNativeToolLoopService {
               status: 'denied',
               repaired: repair?.repaired === true,
             });
-            const denied = `Tool ${toolCall.name} blocked by effect boundary: ${effectMapping.decision.reasons.join(' ')}`;
+            const denied = execPosture.decision === 'blocked'
+              ? `Execution blocked by ApprovalPostureResolver [${execPosture.source}]: ${execPosture.reason}`
+              : `Tool ${toolCall.name} blocked by effect boundary: ${effectMapping.decision.reasons.join(' ')}`;
             const continuity = this.speculativeExecutor.finalizeEffectBoundaryContinuity({
               run: input.run,
               toolCall,
@@ -685,7 +729,7 @@ export class AgentRunNativeToolLoopService {
               }),
             );
             continue;
-          } else {
+          } else if (!trustedExecutionAllowed) {
             stats.denied += 1;
             stats.sideEffectsDeferred += 1;
             roundCalls.push({
@@ -762,37 +806,6 @@ export class AgentRunNativeToolLoopService {
             },
           });
           const toolStartedAt = Date.now();
-          const runtimePolicy = this.toolResolver.resolveRuntimePolicyBundle(input.run);
-          const execPosture = resolveAgentJudgmentOps().resolveApprovalPosture({
-            toolName: toolCall.name,
-            profile: runtimePolicy ? {
-              profileId: runtimePolicy.profileId || 'personal',
-              approvalMode: runtimePolicy.approvalMode === 'always' ? 'always' : 'risk-based',
-              allowedCapabilities: runtimePolicy.allow || [],
-              requireApprovalCapabilities: runtimePolicy.requireApproval || [],
-            } : undefined,
-            currentTimeIso: new Date().toISOString(),
-          });
-
-          if (execPosture.decision === 'blocked') {
-            const blockedOutput = `Execution blocked by ApprovalPostureResolver [${execPosture.source}]: ${execPosture.reason}`;
-            roundCalls.push({
-              toolCallId: toolCall.id,
-              name: toolCall.name,
-              status: 'failed',
-              repaired: false,
-              durationMs: 0,
-            });
-            toolMessages.push(buildToolMessage(toolCall.name, toolCall.id, blockedOutput));
-            events.push(
-              buildToolEvent(input.run, toolCall.name, blockedOutput, 'failed', {
-                toolCallId: toolCall.id,
-                sourceTrust,
-                postureReceipt: execPosture.receiptId,
-              }),
-            );
-            continue;
-          }
 
           try {
             const execution = await this.executeToolWithRetry(toolCall.name, toolArgs, {

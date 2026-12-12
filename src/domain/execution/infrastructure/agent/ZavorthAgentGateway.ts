@@ -38,6 +38,8 @@ import {
   type UniversalApprovalIntentDecisionResult,
   type UniversalApprovalIntentResolveInput,
 } from './UniversalApprovalIntentResolver.js';
+import { ProceduralSkillSynthesizer } from '../../../ecosystem/skills/ProceduralSkillSynthesizer.js';
+import { logger } from '../../../../logger.js';
 import {
   MemoryAgentWorkflowQueueStore,
   type AgentRunWorkflowCommitRequest,
@@ -1106,6 +1108,7 @@ export class ZavorthAgentGateway {
       && (this.workflowQueueStore.describe().kind !== 'memory' || this.runStore instanceof MemoryAgentRunStore);
     if (!atomicCommitAvailable) {
       this.persistRun(result.run);
+      this.scheduleSkillSynthesis(result);
       return result;
     }
 
@@ -1137,7 +1140,41 @@ export class ZavorthAgentGateway {
       return result;
     }
     result.run = committed.run || result.run;
+    this.scheduleSkillSynthesis(result);
     return result;
+  }
+
+  private scheduleSkillSynthesis(result: UniversalAgentRunResult): void {
+    if (!result.ok || result.run.status !== 'completed') return;
+    const toolEvents = result.run.events.filter(
+      (event) => event.kind === 'tool' && event.status === 'done' && Boolean(event.title),
+    );
+    const distinctTools = Array.from(new Set(toolEvents.map((event) => String(event.title))));
+    if (distinctTools.length < 3) return;
+    const finalReply = result.replies.map((reply) => reply.text).filter(Boolean).join('\n') || result.run.summary;
+    if (!finalReply) return;
+    const synthesizer = new ProceduralSkillSynthesizer();
+    void synthesizer
+      .maybeSynthesize({
+        taskId: result.run.id,
+        trajectory: [
+          { turnIndex: 0, role: 'user', content: result.run.input },
+          {
+            turnIndex: 1,
+            role: 'assistant',
+            content: finalReply,
+            toolCalls: distinctTools.map((name) => ({ name, args: {} })),
+          },
+          { turnIndex: 2, role: 'tool', content: `Completed with tools: ${distinctTools.join(', ')}` },
+        ],
+        succeeded: true,
+      })
+      .catch((err: unknown) => {
+        logger.debug('[ZavorthAgentGateway] Procedural skill synthesis skipped', {
+          runId: result.run.id,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      });
   }
 
   private persistRun(run: UniversalAgentRun): UniversalAgentRun {

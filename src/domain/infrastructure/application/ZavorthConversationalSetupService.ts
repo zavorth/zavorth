@@ -430,7 +430,18 @@ ${history.map((msg) => `${msg.role.toUpperCase()}: ${msg.content}`).join('\n')}
       }
     } catch (error: unknown) {
       const err = asErrorLike(error);
-      logger.error('Extraction from onboarding history failed', err);
+      logger.error('Extraction from onboarding history failed; deferring to main agent runtime', err);
+      // ADR-058 anti-loop: when extraction is unavailable but the user is
+      // clearly replying to the pending question (an assistant question
+      // already exists in history and the latest message is theirs),
+      // record the raw reply deterministically for free-text questions
+      // instead of discarding it and re-asking the same question forever.
+      // Without a deterministic assignment, fall through with an empty
+      // extraction so the deterministic next-question prompt still runs.
+      const deterministic = this.deterministicAnswerFromHistory(history);
+      if (deterministic) {
+        extracted = deterministic;
+      }
     }
 
     if (extracted.isDirectTaskOrQuestion === true) {
@@ -451,7 +462,31 @@ ${history.map((msg) => `${msg.role.toUpperCase()}: ${msg.content}`).join('\n')}
       detailLevel: extracted.detailLevel,
       primaryUse: extracted.primaryUse,
     };
-    const snapshot = this.buildSnapshot(draftAnswers);
+    let snapshot = this.buildSnapshot(draftAnswers);
+
+    // ADR-058 anti-loop (post-extraction): LLM extraction often succeeds
+    // with an empty/partial object instead of throwing, which used to
+    // re-ask the same pending question forever. When the latest user
+    // message is a reply to the last assistant question and extraction
+    // left that free-text question unanswered, record the raw reply
+    // deterministically for the pending field.
+    const pendingTextQuestion = snapshot.questions.find(
+      (q) => q.status === 'pending' && q.required && q.kind === 'text',
+    );
+    if (pendingTextQuestion) {
+      const answer = this.deterministicTextAnswerFromHistory(history, pendingTextQuestion.id);
+      if (answer) {
+        if (pendingTextQuestion.id === 'agent-name') {
+          draftAnswers.agentName = answer;
+        } else if (pendingTextQuestion.id === 'user-name') {
+          draftAnswers.userName = answer;
+          draftAnswers.preferredAddress = answer;
+        } else if (pendingTextQuestion.id === 'preferred-language') {
+          draftAnswers.language = answer;
+        }
+        snapshot = this.buildSnapshot(draftAnswers);
+      }
+    }
 
     const isAllAnswered = snapshot.questions.every((q) => q.status === 'answered' || !q.required);
 
@@ -499,6 +534,64 @@ Speak in the user's preferred language if known (default to Portuguese if histor
         status: 'collecting',
       };
     }
+  }
+
+  /**
+   * Deterministic extraction fallback (ADR-058): when LLM extraction is
+   * unavailable but the user is replying to an already-asked question,
+   * assign their raw reply to the pending free-text question so the flow
+   * advances instead of looping on the same prompt.
+   */
+  private deterministicAnswerFromHistory(
+    history: ChatMessage[],
+  ): Record<string, unknown> | null {
+    const lastUser = [...history].reverse().find((msg) => msg.role === 'user');
+    const hasAssistantMessage = history.some((msg) => msg.role === 'assistant');
+    if (!lastUser || !hasAssistantMessage) return null;
+    const text = clean(lastUser.content);
+    if (!text || text.length > 120) return null;
+    const snapshot = this.buildSnapshot({});
+    const pending = snapshot.questions.find((q) => q.status === 'pending' && q.required && q.kind === 'text');
+    if (!pending) return null;
+    switch (pending.id) {
+      case 'agent-name':
+        return { agentName: text };
+      case 'user-name':
+        return { userName: text };
+      case 'preferred-language':
+        return { language: text };
+      default:
+        return null;
+    }
+  }
+
+  /**
+   * Raw reply text for the pending free-text question when the latest user
+   * message directly follows the last assistant question (ADR-058).
+   * Returns null for choice questions, meta-answers, or when the user is
+   * still opening the conversation (no assistant question yet).
+   */
+  private deterministicTextAnswerFromHistory(
+    history: ChatMessage[],
+    pendingQuestionId: string,
+  ): string | null {
+    if (!['agent-name', 'user-name', 'preferred-language'].includes(pendingQuestionId)) {
+      return null;
+    }
+    const roles = history.map((msg) => msg.role);
+    const lastAssistantIndex = roles.lastIndexOf('assistant');
+    const lastUserIndex = roles.lastIndexOf('user');
+    if (lastAssistantIndex < 0 || lastUserIndex <= lastAssistantIndex) {
+      return null;
+    }
+    const text = clean(history[lastUserIndex]?.content);
+    if (!text || text.length > 120) {
+      return null;
+    }
+    if (/^(sim|não|nao|yes|no|ok|confirmar|confirm)$/i.test(text)) {
+      return null;
+    }
+    return text;
   }
 
   private resolveUiLanguage(explicitLocale?: unknown): ZavorthConversationalSetupLanguage {

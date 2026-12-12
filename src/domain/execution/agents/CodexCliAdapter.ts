@@ -113,6 +113,8 @@ export class CodexCliAdapter {
       workspace,
       '--sandbox',
       sandbox || 'workspace-write',
+      '--output-last-message',
+      outputFile,
       prompt,
     ];
 

@@ -238,7 +238,7 @@ export type WorkspaceLlmStrategyResolution = {
   modelName?: string;
   allowFallback: boolean;
   fallbackOrder: string[];
-  role?: 'default' | 'strong' | 'background';
+  role?: 'default' | 'strong' | 'background' | 'planner' | 'executor';
   roleReason?: string;
   effort?: TaskRouteEffort | null;
   routeKey?: string | null;

@@ -227,6 +227,8 @@ voice:
   ttsVoice: "en-US-JennyNeural"
   ttsVoiceEn: ""
   ttsVoiceEs: ""
+  # Optional per-language voice overrides (any ISO language subtag), e.g.:
+  # ttsVoicesByLanguage: { pt: "pt-BR-AntonioNeural", ja: "ja-JP-NanamiNeural" }
   sttProvidersDir: ""
   ttsProvidersDir: ""
   audioDeliveryUrl: ""

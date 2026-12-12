@@ -21,6 +21,8 @@ import {
   InquiryLeaseBridge,
   type InquiryLeaseOutcome,
 } from '../../../../application/interaction/index.js';
+import { ClarificationDecisionStore } from '../../../../domain/memory/application/ClarificationDecisionStore.js';
+import { logger } from '../../../../logger.js';
 
 const INQUIRE_DECISION_TOOL_NAME = 'ask_user';
 
@@ -74,6 +76,7 @@ export interface InquireDecisionToolDeps {
   workspaceId?: string;
   autonomyLevel?: string;
   postureCeilingMinutes?: number | null;
+  workspaceRoot?: string;
   now?: () => Date;
 }
 
@@ -200,6 +203,19 @@ export class InquireDecisionTool {
     }
 
     const decision = await this.coordinator.awaitDecision(prompt.id);
+    if (decision.answers.length > 0 && this.deps.workspaceRoot) {
+      try {
+        new ClarificationDecisionStore(this.deps.workspaceRoot).saveDecision({
+          topic: args.title,
+          questions: decision.answers.map((answer) => ({
+            prompt: args.questions.find((q) => q.id === answer.questionId)?.question ?? answer.questionId,
+            answer: answer.writeInText || answer.selectedOptionIds.join(', ') || decision.status,
+          })),
+        });
+      } catch (error: unknown) {
+        logger.warn('[InquireDecisionTool] Non-blocking clarification persistence failed', error);
+      }
+    }
     const lease = this.coordinator.getLease(prompt.id) ?? undefined;
     return this.toResult(decision, lease);
   }

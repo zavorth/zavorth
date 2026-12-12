@@ -22,6 +22,7 @@ export const TIER_0_INTRINSIC_META_TOOLS: readonly string[] = [
   'system_introspect',
   'system_config',
   'ui_extension',
+  'zavorth_show_widget',
   'subagent_spawn',
   'selfmod',
   'knowledge_recall',

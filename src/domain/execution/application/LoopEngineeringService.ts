@@ -6,6 +6,7 @@ import { getRuntimeCompositionRoot } from '../infrastructure/agent/RuntimeCompos
 import { MemoryService } from '../../memory/infrastructure/persistence/MemoryService.js';
 import { memoryScopeProvider } from '../../memory/application/scope/MemoryScopeProvider.js';
 import { createMemoryCitation } from '../../memory/domain/MemoryCitation.js';
+import { ClarificationDecisionStore } from '../../memory/application/ClarificationDecisionStore.js';
 import type { ChatMessage } from '../../providers/domain/ports/ILanguageModelProvider.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
@@ -254,6 +255,22 @@ ${answersContext ? `User-provided answers:\n${answersContext}` : ''}`;
   public async runGrillLoop(sessionId: string, userId: string, task: string, answers: string[]): Promise<string> {
     const state = await this.getSessionState(sessionId);
     const questions = state.grillState?.questions || [];
+    if (questions.length > 0) {
+      try {
+        new ClarificationDecisionStore(process.cwd()).saveDecision({
+          topic: task,
+          questions: questions.map((prompt, index) => ({
+            prompt,
+            answer: answers[index] || '',
+          })),
+        });
+      } catch (error: unknown) {
+        logger.warn('Failed to persist grill clarification decision', {
+          sessionId,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
     const answersContext = questions.map((questionText, index) => `Q: ${questionText}\nA: ${answers[index] || ''}`).join('\n\n');
     const rubric = await this.generateRubric(task, answersContext);
     return this.executeEngine(sessionId, userId, task, rubric);

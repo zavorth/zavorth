@@ -58,11 +58,8 @@ const SHELL_TOOLS = new Set([
 const NETWORK_TOOLS = new Set([
   'network_fetch',
   'network.fetch',
-  'web_search',
-  'web-search',
   'web_fetch',
   'browser.open',
-  'deep_search',
   'query_external_ai',
 ]);
 

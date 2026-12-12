@@ -28,8 +28,31 @@ export type ToolOutputTrustInput = {
   capabilities?: AgentToolCapability[] | null;
 };
 
+const TRUSTED_LOCAL_INTROSPECTION_TOOLS = new Set<string>([
+  'system_introspect',
+  'get_datetime',
+  'datetime',
+  'time.now',
+  'tool_search',
+  'zavorth_tool_catalog',
+  'zavorth_tool_plan',
+  'load_capability_tools',
+  'activate_capabilities',
+  'zavorth_tool_availability',
+  'zavorth_tool_policy',
+  'zavorth_show_widget',
+  'update_steps',
+  'list_directory',
+  'workspace.list',
+  'ls',
+  'glob',
+]);
+
 export function shouldTreatToolOutputAsUntrusted(input: ToolOutputTrustInput | string): boolean {
-  const toolName = typeof input === 'string' ? input : input.toolName;
+  const toolName = (typeof input === 'string' ? input : input.toolName).trim().toLowerCase();
+  if (TRUSTED_LOCAL_INTROSPECTION_TOOLS.has(toolName)) {
+    return false;
+  }
   const capabilities = typeof input === 'string' || !input.capabilities
     ? resolveDefaultAgentToolSecurityDefinition(toolName).capabilities
     : input.capabilities;

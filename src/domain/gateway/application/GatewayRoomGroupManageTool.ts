@@ -95,7 +95,8 @@ export class GatewayRoomGroupManageTool extends PluginCapabilityTool {
       });
     }
 
-    if (!this.actorSessionId) {
+    const actorSessionId = String(args.actorSessionId || this.actorSessionId || '').trim();
+    if (!actorSessionId) {
       return JSON.stringify({
         ok: false,
         op: 'group_manage',
@@ -107,6 +108,7 @@ export class GatewayRoomGroupManageTool extends PluginCapabilityTool {
     try {
       const result = await this.runOp(op, {
         ...params,
+        actorSessionId,
         ...(groupId ? { groupId } : {}),
       });
 

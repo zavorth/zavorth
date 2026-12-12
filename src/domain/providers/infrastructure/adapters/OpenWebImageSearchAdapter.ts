@@ -7,8 +7,10 @@ import type {
 
 const WIKIMEDIA_COMMONS_API = 'https://commons.wikimedia.org/w/api.php';
 const WIKIMEDIA_FAVICON = 'https://commons.wikimedia.org/favicon.ico';
+const OPENVERSE_IMAGES_API = 'https://api.openverse.org/v1/images/';
+const OPENVERSE_FAVICON = 'https://openverse.org/favicon.ico';
 const DEFAULT_MIN_WIDTH = 220;
-const DEFAULT_LIMIT = 4;
+const DEFAULT_LIMIT = 8;
 const DEFAULT_TIMEOUT_MS = 4500;
 
 const ALLOWED_IMAGE_MIME_TYPES = new Set([
@@ -44,6 +46,20 @@ interface WikimediaQueryPayload {
   readonly query?: {
     readonly pages?: Record<string, WikimediaPageEntry>;
   };
+}
+
+interface OpenverseImageEntry {
+  readonly title?: string;
+  readonly url?: string;
+  readonly thumbnail?: string;
+  readonly foreign_landing_url?: string;
+  readonly width?: number;
+  readonly height?: number;
+  readonly filetype?: string;
+}
+
+interface OpenverseQueryPayload {
+  readonly results?: readonly OpenverseImageEntry[];
 }
 
 export type ImageSearchFetchFn = (
@@ -95,16 +111,36 @@ export class OpenWebImageSearchAdapter implements IImageSearchAdapter {
     const query = String(request.query ?? '').trim();
     if (!query) return [];
 
-    const limit = Math.max(1, Math.min(request.limit ?? DEFAULT_LIMIT, 8));
+    const limit = Math.max(1, Math.min(request.limit ?? DEFAULT_LIMIT, 12));
     const minWidth = Math.max(120, request.minWidth ?? DEFAULT_MIN_WIDTH);
     const timeoutMs = Math.max(1000, request.timeoutMs ?? DEFAULT_TIMEOUT_MS);
 
+    const seenUrls = new Set<string>();
+    const results: ImageSearchResultItem[] = [];
+
+    await this.appendWikimediaCommonsResults(query, limit, minWidth, timeoutMs, seenUrls, results);
+
+    if (results.length < limit && !this.fetchFn) {
+      await this.appendOpenverseResults(query, limit, minWidth, timeoutMs, seenUrls, results);
+    }
+
+    return results;
+  }
+
+  private async appendWikimediaCommonsResults(
+    query: string,
+    limit: number,
+    minWidth: number,
+    timeoutMs: number,
+    seenUrls: Set<string>,
+    results: ImageSearchResultItem[],
+  ): Promise<void> {
     const params = new URLSearchParams({
       action: 'query',
       generator: 'search',
       gsrnamespace: '6',
       gsrsearch: query,
-      gsrlimit: String(Math.min(limit * 3, 18)),
+      gsrlimit: String(Math.min(limit * 3, 24)),
       prop: 'imageinfo',
       iiprop: 'url|size|mime',
       iiurlwidth: '960',
@@ -139,17 +175,14 @@ export class OpenWebImageSearchAdapter implements IImageSearchAdapter {
             { serviceName: 'open web image search' },
           );
 
-      if (!response.ok) return [];
+      if (!response.ok) return;
       const payload = (await response.json().catch(() => null)) as WikimediaQueryPayload | null;
       const pages = payload?.query?.pages;
-      if (!pages || typeof pages !== 'object') return [];
+      if (!pages || typeof pages !== 'object') return;
 
       const orderedPages = Object.values(pages).sort(
         (a, b) => (a.index ?? Number.MAX_SAFE_INTEGER) - (b.index ?? Number.MAX_SAFE_INTEGER),
       );
-
-      const seenUrls = new Set<string>();
-      const results: ImageSearchResultItem[] = [];
 
       for (const page of orderedPages) {
         const info = page.imageinfo?.[0];
@@ -187,10 +220,94 @@ export class OpenWebImageSearchAdapter implements IImageSearchAdapter {
 
         if (results.length >= limit) break;
       }
-
-      return results;
     } catch {
-      return [];
+      return;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private async appendOpenverseResults(
+    query: string,
+    limit: number,
+    minWidth: number,
+    timeoutMs: number,
+    seenUrls: Set<string>,
+    results: ImageSearchResultItem[],
+  ): Promise<void> {
+    const remaining = limit - results.length;
+    if (remaining <= 0) return;
+
+    const params = new URLSearchParams({
+      q: query,
+      page_size: String(Math.min(remaining * 2, 16)),
+    });
+    const endpoint = `${OPENVERSE_IMAGES_API}?${params.toString()}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const response = await safeFetch(
+        endpoint,
+        {
+          method: 'GET',
+          headers: {
+            Accept: 'application/json',
+            'User-Agent': 'ZavorthDesktop/1.0 (OpenWebImageSearch)',
+          },
+          signal: controller.signal,
+        },
+        { serviceName: 'openverse image search' },
+      );
+
+      if (!response.ok) return;
+      const payload = (await response.json().catch(() => null)) as OpenverseQueryPayload | null;
+      const items = payload?.results;
+      if (!Array.isArray(items)) return;
+
+      const seenTitles = new Set(results.map((r) => (r.title ?? '').toLowerCase()));
+
+      for (const entry of items) {
+        const imageUrl = (entry.thumbnail || entry.url || '').trim();
+        const sourceUrl = (entry.foreign_landing_url || entry.url || '').trim();
+        if (!imageUrl || !sourceUrl || !isAllowedImageUrl(imageUrl) || !isAllowedImageUrl(sourceUrl)) {
+          continue;
+        }
+        if (seenUrls.has(imageUrl)) continue;
+
+        const width = entry.width ?? 0;
+        const height = entry.height ?? 0;
+        if (width > 0 && width < minWidth) continue;
+        if (height > 0 && height < 140) continue;
+
+        const title = String(entry.title ?? '').trim() || query;
+        if (seenTitles.has(title.toLowerCase())) continue;
+        if (isRejectedAsset(title, imageUrl)) continue;
+
+        let sourceHost = 'openverse.org';
+        try {
+          sourceHost = new URL(sourceUrl).hostname.replace(/^www\./, '') || 'openverse.org';
+        } catch {
+          sourceHost = 'openverse.org';
+        }
+
+        seenUrls.add(imageUrl);
+        seenTitles.add(title.toLowerCase());
+        results.push({
+          imageUrl,
+          sourceUrl,
+          sourceHost,
+          title,
+          faviconUrl: OPENVERSE_FAVICON,
+          width: width || undefined,
+          height: height || undefined,
+          providerId: 'open_web_openverse',
+        });
+
+        if (results.length >= limit) break;
+      }
+    } catch {
+      return;
     } finally {
       clearTimeout(timer);
     }

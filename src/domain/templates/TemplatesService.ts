@@ -56,6 +56,17 @@ export interface TemplateReviewPlan {
   readonly risks: readonly TemplateRiskSummary[];
 }
 
+/**
+ * The subset of a template the operator chose to install. An omitted list
+ * means "everything in that group"; an empty list means "none of it". The
+ * agent instructions themselves are not selectable — they are the agent.
+ */
+export interface TemplateSelection {
+  readonly skills?: readonly string[];
+  readonly integrations?: readonly string[];
+  readonly automations?: readonly string[];
+}
+
 export interface TemplateItemReceipt {
   readonly kind: TemplateCreateItem['kind'];
   readonly id: string;
@@ -149,9 +160,12 @@ export class TemplatesService {
     return BUILTIN_TEMPLATES.find((def) => def.id === id) ?? null;
   }
 
-  private requirementsFor(def: TemplateDefinition): TemplateRequirement[] {
+  private requirementsFor(
+    def: TemplateDefinition,
+    integrations: readonly TemplateIntegrationDefinition[] = def.contents.integrations,
+  ): TemplateRequirement[] {
     const requirements: TemplateRequirement[] = [];
-    for (const integration of def.contents.integrations) {
+    for (const integration of integrations) {
       for (const key of integration.envKeys ?? []) {
         if (!this.env[key] || !String(this.env[key]).trim()) {
           requirements.push({ kind: 'env', owner: integration.id, key });
@@ -161,13 +175,43 @@ export class TemplatesService {
     return requirements;
   }
 
-  private createsFor(def: TemplateDefinition): TemplateCreateItem[] {
+  private createsFor(def: TemplateDefinition, contents: TemplateDefinition['contents'] = def.contents): TemplateCreateItem[] {
     return [
       { kind: 'agent', id: agentIdFor(def.id) },
-      ...def.contents.skills.map((s) => ({ kind: 'skill' as const, id: s.slug })),
-      ...def.contents.integrations.map((i) => ({ kind: 'mcp' as const, id: i.id })),
-      ...def.contents.automations.map((a) => ({ kind: 'automation' as const, id: a.name })),
+      ...contents.skills.map((s) => ({ kind: 'skill' as const, id: s.slug })),
+      ...contents.integrations.map((i) => ({ kind: 'mcp' as const, id: i.id })),
+      ...contents.automations.map((a) => ({ kind: 'automation' as const, id: a.name })),
     ];
+  }
+
+  /**
+   * Resolves the operator's selection against the template definition.
+   * Unknown identifiers are reported, never silently dropped, so apply can
+   * refuse a selection that does not belong to this template.
+   */
+  private contentsFor(
+    def: TemplateDefinition,
+    selection?: TemplateSelection,
+  ): { contents: TemplateDefinition['contents']; unknown: string[] } {
+    const unknown: string[] = [];
+    const pick = <T>(items: readonly T[], chosen: readonly string[] | undefined, keyOf: (item: T) => string): T[] => {
+      if (!chosen) return [...items];
+      const wanted = new Set(chosen);
+      const known = new Set(items.map(keyOf));
+      for (const id of wanted) {
+        if (!known.has(id)) unknown.push(id);
+      }
+      return items.filter((item) => wanted.has(keyOf(item)));
+    };
+    return {
+      contents: {
+        instructions: def.contents.instructions,
+        skills: pick(def.contents.skills, selection?.skills, (s) => s.slug),
+        integrations: pick(def.contents.integrations, selection?.integrations, (i) => i.id),
+        automations: pick(def.contents.automations, selection?.automations, (a) => a.name),
+      },
+      unknown,
+    };
   }
 
   private async riskFor(integration: TemplateIntegrationDefinition): Promise<TemplateRiskSummary> {
@@ -198,19 +242,20 @@ export class TemplatesService {
     }
   }
 
-  public async buildPlan(id: string): Promise<TemplateReviewPlan | null> {
+  public async buildPlan(id: string, selection?: TemplateSelection): Promise<TemplateReviewPlan | null> {
     const def = this.getTemplate(id);
     if (!def) return null;
+    const { contents } = this.contentsFor(def, selection);
     const risks: TemplateRiskSummary[] = [];
-    for (const integration of def.contents.integrations) {
+    for (const integration of contents.integrations) {
       risks.push(await this.riskFor(integration));
     }
     return {
       operation: 'add',
       templateId: def.id,
       planIntegrity: templateDigest(def),
-      creates: this.createsFor(def),
-      requirements: this.requirementsFor(def),
+      creates: this.createsFor(def, contents),
+      requirements: this.requirementsFor(def, contents.integrations),
       risks,
     };
   }
@@ -226,6 +271,7 @@ export class TemplatesService {
     readonly agentName?: string;
     readonly planIntegrity?: string;
     readonly confirmRisk?: boolean;
+    readonly selection?: TemplateSelection;
     readonly userId?: string;
   }): Promise<TemplateApplyResult> {
     const def = this.getTemplate(input.id);
@@ -240,6 +286,18 @@ export class TemplatesService {
         error: `Unknown template "${input.id}".`,
       };
     }
+    const { contents, unknown } = this.contentsFor(def, input.selection);
+    if (unknown.length > 0) {
+      return {
+        ok: false,
+        agentId: null,
+        status: 'blocked',
+        readiness: { ready: false, requirements: this.requirementsFor(def, contents.integrations) },
+        receipts: [],
+        error: `Selection items do not belong to template "${def.id}": ${unknown.join(', ')}.`,
+      };
+    }
+    const selectedRequirements = this.requirementsFor(def, contents.integrations);
     if (input.planIntegrity && input.planIntegrity !== templateDigest(def)) {
       return {
         ok: false,
@@ -272,7 +330,7 @@ export class TemplatesService {
     }
 
     // Skills as SKILL.md files (same writer shape as marketplace custom skill).
-    for (const skill of def.contents.skills) {
+    for (const skill of contents.skills) {
       const slug = skill.slug.trim().toLowerCase();
       if (!SLUG_RE.test(slug)) {
         receipts.push({ kind: 'skill', id: skill.slug, status: 'failed', detail: 'Invalid skill slug.' });
@@ -311,7 +369,7 @@ export class TemplatesService {
     }
 
     // Integrations (MCP servers) via guard + manifest writer.
-    for (const integration of def.contents.integrations) {
+    for (const integration of contents.integrations) {
       const risk = await this.riskFor(integration);
       if (risk.blocked && input.confirmRisk !== true) {
         receipts.push({ kind: 'mcp', id: integration.id, status: 'blocked', detail: risk.summary });
@@ -346,11 +404,11 @@ export class TemplatesService {
     }
 
     // Automations via the unified scheduler engine (cron.manage semantics).
-    if (def.contents.automations.length > 0) {
+    if (contents.automations.length > 0) {
       try {
         const engine = await this.resolveScheduler();
         const userId = input.userId?.trim() || 'web-operator';
-        for (const automation of def.contents.automations) {
+        for (const automation of contents.automations) {
           try {
             const task = await engine.scheduleTaskAsync(automation.prompt, automation.cron, userId, {
               intentText: automation.name,
@@ -367,7 +425,7 @@ export class TemplatesService {
           }
         }
       } catch (err: unknown) {
-        for (const automation of def.contents.automations) {
+        for (const automation of contents.automations) {
           receipts.push({
             kind: 'automation',
             id: automation.name,
@@ -392,7 +450,7 @@ export class TemplatesService {
       ok: agentOk && !hasFailure,
       agentId: agentOk ? agentId : null,
       status: hasFailure ? 'partial' : 'applied',
-      readiness: { ready: requirements.length === 0 && !hasFailure, requirements },
+      readiness: { ready: selectedRequirements.length === 0 && !hasFailure, requirements: selectedRequirements },
       receipts,
       ...(agentOk ? { botDefinition } : {}),
     };

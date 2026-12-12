@@ -14,7 +14,11 @@ import type { OpenAICompatibleStreamChunk } from './OpenAICompatibleStreaming.js
 import { throwProviderHttpError, classifyFailureByStatus } from '../protocols/ProviderFailure.js';
 import type { ProviderErrorDetails } from '../protocols/ProviderFailure.js';
 import type { TokenUsage } from '../protocols/ProviderCost.js';
-import { buildEnabledOpenAiConstrainedPayload } from '../llm/constrained/OpenAiStructuredOutputsFormatter.js';
+import {
+  buildEnabledOpenAiConstrainedPayload,
+  buildOpenAiToolNameMap,
+  sanitizeOpenAiToolName,
+} from '../llm/constrained/OpenAiStructuredOutputsFormatter.js';
 import { buildOpenAiReasoningEffortBody } from './reasoningEffortPayload.js';
 import { buildOpenAIUserContent } from '../utils/openaiConversion.js';
 import type OpenAI from 'openai';
@@ -119,8 +123,10 @@ export class OpenAICompatibleAdapter implements ProtocolAdapter {
     messages: ChatMessage[],
     tools: ToolDefinition[] | undefined,
     options: ProviderChatOptions | undefined,
-    stream: boolean
+    stream: boolean,
+    originalToWire?: ReadonlyMap<string, string>,
   ): OpenAIChatRequest {
+    const toWireName = (name: string): string => originalToWire?.get(name) ?? sanitizeOpenAiToolName(name);
     const body: OpenAIChatRequest = {
       model: options?.modelName ?? config.defaultModel,
       messages: messages.map((m) => {
@@ -137,7 +143,7 @@ export class OpenAICompatibleAdapter implements ProtocolAdapter {
             mapped.tool_call_id = m.toolCallId;
           }
           if (m.toolName) {
-            mapped.name = m.toolName;
+            mapped.name = toWireName(m.toolName);
           }
         }
         if (m.role === 'assistant' && Array.isArray(m.toolCalls) && m.toolCalls.length > 0) {
@@ -145,7 +151,7 @@ export class OpenAICompatibleAdapter implements ProtocolAdapter {
             id: toolCall.id,
             type: 'function',
             function: {
-              name: toolCall.name,
+              name: toWireName(toolCall.name),
               arguments: JSON.stringify(toolCall.arguments ?? {})
             }
           }));
@@ -180,12 +186,18 @@ export class OpenAICompatibleAdapter implements ProtocolAdapter {
     return body;
   }
 
-  private parseResponse(data: OpenAIChatResponse): LlmResponse {
+  private parseResponse(
+    data: OpenAIChatResponse,
+    wireToOriginal?: ReadonlyMap<string, string>,
+  ): LlmResponse {
     const choice = data.choices?.[0];
+    const parsedToolCalls = extractNativeToolCalls(choice?.message?.tool_calls);
     return {
       content: choice?.message?.content ?? '',
       finishReason: choice?.finish_reason ?? 'stop',
-      toolCalls: extractNativeToolCalls(choice?.message?.tool_calls),
+      toolCalls: wireToOriginal && parsedToolCalls
+        ? parsedToolCalls.map((tc) => ({ ...tc, name: wireToOriginal.get(tc.name) ?? tc.name }))
+        : parsedToolCalls,
       tokens: parseOpenAiUsage(data.usage),
       metadata: {
         ...(choice?.message?.reasoning_content
@@ -207,6 +219,7 @@ export class OpenAICompatibleAdapter implements ProtocolAdapter {
     tools: ToolDefinition[] | undefined,
     options: ProviderChatOptions | undefined
   ): Promise<LlmResponse> {
+    const nameMap = buildOpenAiToolNameMap(tools);
     const endpoint = `${config.baseUrl}/chat/completions`;
     const { response, done } = await fetchWithTimeout(
       sanitizedProviderFetch,
@@ -218,7 +231,7 @@ export class OpenAICompatibleAdapter implements ProtocolAdapter {
           ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
           ...this.extraHeaders(config)
         },
-        body: JSON.stringify(this.buildRequestBody(config, messages, tools, options, false)),
+        body: JSON.stringify(this.buildRequestBody(config, messages, tools, options, false, nameMap.originalToWire)),
         timeoutMs: options?.timeoutMs,
         signal: options?.signal
       }
@@ -232,7 +245,7 @@ export class OpenAICompatibleAdapter implements ProtocolAdapter {
         );
       }
       const data = (await response.json()) as OpenAIChatResponse;
-      return this.parseResponse(data);
+      return this.parseResponse(data, nameMap.wireToOriginal);
     } finally {
       done();
     }
@@ -244,35 +257,58 @@ export class OpenAICompatibleAdapter implements ProtocolAdapter {
     tools: ToolDefinition[] | undefined,
     options: ProviderChatOptions | undefined
   ): AsyncIterable<LlmStreamEvent> {
+    const nameMap = buildOpenAiToolNameMap(tools);
     const endpoint = `${config.baseUrl}/chat/completions`;
-    const { response, done } = await fetchWithTimeout(
-      sanitizedProviderFetch,
-      endpoint,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
-          ...this.extraHeaders(config)
-        },
-        body: JSON.stringify(this.buildRequestBody(config, messages, tools, options, true)),
-        timeoutMs: options?.timeoutMs,
-        signal: options?.signal
-      }
-    );
-    try {
-      if (!response.ok || !response.body) {
-        throwProviderHttpError(
-          response.status,
-          `OpenAI-compatible Streaming Error: ${response.status}`,
-          response.headers.get('Retry-After'),
-        );
-      }
-      yield* streamOpenAICompatibleCompletion(
-        readJsonPayloads(response.body, { linePrefix: 'data:' }) as AsyncIterable<OpenAICompatibleStreamChunk>
+    const maxAttempts = 4;
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      const { response, done } = await fetchWithTimeout(
+        sanitizedProviderFetch,
+        endpoint,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
+            ...this.extraHeaders(config)
+          },
+          body: JSON.stringify(this.buildRequestBody(config, messages, tools, options, true, nameMap.originalToWire)),
+          timeoutMs: options?.timeoutMs,
+          signal: options?.signal
+        }
       );
-    } finally {
-      done();
+      try {
+        if (!response.ok || !response.body) {
+          const errorText = await response.text().catch(() => '');
+          const retryAfter = response.headers.get('Retry-After');
+          if ((response.status === 429 || response.status === 503) && attempt + 1 < maxAttempts) {
+            const retrySec = retryAfter ? Number(retryAfter) : NaN;
+            const waitMs = Number.isFinite(retrySec) && retrySec > 0
+              ? Math.min(15_000, retrySec * 1000)
+              : 3_000 * (attempt + 1);
+            await new Promise<void>((resolve, reject) => {
+              const timer = setTimeout(resolve, waitMs);
+              options?.signal?.addEventListener('abort', () => {
+                clearTimeout(timer);
+                reject(Object.assign(new Error('Aborted during rate-limit backoff'), { name: 'AbortError' }));
+              }, { once: true });
+            });
+            continue;
+          }
+          throwProviderHttpError(
+            response.status,
+            `OpenAI-compatible Streaming Error: ${response.status}${errorText ? ` - ${errorText}` : ''}`,
+            retryAfter,
+          );
+        }
+        yield* streamOpenAICompatibleCompletion(
+          readJsonPayloads(response.body, { linePrefix: 'data:' }) as AsyncIterable<OpenAICompatibleStreamChunk>,
+          undefined,
+          nameMap.wireToOriginal,
+        );
+        return;
+      } finally {
+        done();
+      }
     }
   }
 }

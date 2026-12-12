@@ -1732,6 +1732,45 @@ export async function handleGatewayControlSocketMessage(input: {
       return;
     }
 
+    if (method === 'widget.state_changed' || method === 'widget.state_delta') {
+      const widgetId = typeof params.widgetId === 'string' ? params.widgetId.trim() : '';
+      if (!widgetId) {
+        input.sendError(requestId, 'invalid_params', 'widgetId is required for widget state sync.');
+        return;
+      }
+      const rawDelta = Array.isArray(params.delta) ? params.delta : null;
+      const rawPatch =
+        params.patch && typeof params.patch === 'object' && !Array.isArray(params.patch)
+          ? (params.patch as Record<string, unknown>)
+          : null;
+      const delta =
+        rawDelta ??
+        (rawPatch
+          ? Object.entries(rawPatch).map(([key, value]) => ({
+              op: value === undefined ? 'remove' : 'replace',
+              path: `/${key.replace(/~/g, '~0').replace(/\//g, '~1')}`,
+              ...(value === undefined ? {} : { value }),
+            }))
+          : []);
+
+      const syncPayload = {
+        type: 'STATE_DELTA',
+        widgetId,
+        sessionId: typeof params.sessionId === 'string' ? params.sessionId : undefined,
+        delta,
+        state:
+          params.state && typeof params.state === 'object' && !Array.isArray(params.state)
+            ? (params.state as Record<string, unknown>)
+            : undefined,
+        origin: 'remote',
+        timestamp: Date.now(),
+      };
+
+      input.sendEvent?.('widget.state_delta', syncPayload);
+      input.sendResponse(requestId, { ok: true, widgetId, appliedOps: delta.length });
+      return;
+    }
+
     if (method.startsWith('codex.')) {
       const codexHandler = input.deps.codexControl ?? (await resolveDefaultCodexControlHandler(input.sendEvent));
       if (!codexHandler) {

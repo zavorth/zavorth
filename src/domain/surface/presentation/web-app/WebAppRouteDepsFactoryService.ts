@@ -793,6 +793,7 @@ export class WebAppRouteDepsFactoryService {
       }) => this.options.gatewayRuntime.buildCanonicalSnapshot({
         ...input,
         preferredTransport: 'ws',
+        hydrated: false,
       }),
       processChatSend: async (body: RequestBody) =>
         this.options.runtimeRoutes.executeCanonicalChatSend(body, this.buildRuntimeRouteDeps()),

@@ -16,6 +16,7 @@ import { SwarmTreeRenderer } from '../presentation/SwarmTreeRenderer.js';
 import { EmbeddedLspManager } from '../../../domain/providers/lsp/EmbeddedLspManager.js';
 import { FastBm25SearchEngine } from '../../../domain/ecosystem/search/search/FastBm25SearchEngine.js';
 import { WorkflowMacroService } from '../../../domain/execution/workflow/WorkflowMacroService.js';
+import { WorkflowChecklistRegistry } from '../../../domain/execution/application/WorkflowChecklistRunner.js';
 import { IntraTurnCompactor } from '../../../domain/execution/infrastructure/agent/flows/IntraTurnCompactor.js';
 import { InterjectionQueue } from '../../../domain/execution/infrastructure/agent/InterjectionQueue.js';
 import { BackgroundSwarmManager } from '../../../domain/execution/agents/swarm/BackgroundSwarmManager.js';
@@ -904,19 +905,36 @@ export class UnifiedSlashCommandHandler {
             return { ok: true, handled: true, output: [output], error: null };
           }
           const macro = WorkflowMacroService.getMacro(name);
-          if (!macro) {
-            const output = TerminalTheme.colors.error(`Macro "${name}" not found. Use /macro list.`);
+          const checklist = !macro
+            ? new WorkflowChecklistRegistry(process.cwd())
+                .listWorkflows()
+                .find((w) => w.id === name || w.name === name)
+            : undefined;
+          if (!macro && !checklist) {
+            const output = TerminalTheme.colors.error(`Macro or workflow "${name}" not found. Use /workflow list.`);
             writer.line(output);
             return { ok: true, handled: true, output: [output], error: null };
           }
 
-          writer.line(TerminalTheme.colors.primary(`=== Executing Workflow Macro: ${macro.name} (${macro.steps.length} steps) ===`));
-          for (let i = 0; i < macro.steps.length; i++) {
-            const step = macro.steps[i];
-            writer.line(`  ${TerminalTheme.colors.dim(`[${i + 1}/${macro.steps.length}]`)} ${TerminalTheme.colors.accent(step.command)}`);
+          if (checklist) {
+            writer.line(TerminalTheme.colors.primary(`=== Executing Workflow Checklist: ${checklist.name} (${checklist.steps.length} steps) ===`));
+            for (let i = 0; i < checklist.steps.length; i++) {
+              const step = checklist.steps[i];
+              writer.line(`  ${TerminalTheme.colors.dim(`[${i + 1}/${checklist.steps.length}]`)} ${TerminalTheme.colors.accent(step)}`);
+              await runtime.executePrompt?.(step);
+            }
+            const output = `${TerminalTheme.symbols.check} Workflow checklist ${TerminalTheme.colors.accent(checklist.name)} completed successfully.`;
+            writer.line(output);
+            return { ok: true, handled: true, output: [output], error: null };
+          }
+
+          writer.line(TerminalTheme.colors.primary(`=== Executing Workflow Macro: ${macro!.name} (${macro!.steps.length} steps) ===`));
+          for (let i = 0; i < macro!.steps.length; i++) {
+            const step = macro!.steps[i];
+            writer.line(`  ${TerminalTheme.colors.dim(`[${i + 1}/${macro!.steps.length}]`)} ${TerminalTheme.colors.accent(step.command)}`);
             await runtime.executePrompt?.(step.command);
           }
-          const output = `${TerminalTheme.symbols.check} Macro ${TerminalTheme.colors.accent(macro.name)} completed successfully.`;
+          const output = `${TerminalTheme.symbols.check} Macro ${TerminalTheme.colors.accent(macro!.name)} completed successfully.`;
           writer.line(output);
           return { ok: true, handled: true, output: [output], error: null };
         }
@@ -936,8 +954,9 @@ export class UnifiedSlashCommandHandler {
           return { ok: true, handled: true, output: [output], error: null };
         }
 
-        // List macros
+        // List macros and .zavorth/workflows checklists
         const macros = WorkflowMacroService.listMacros();
+        const checklists = new WorkflowChecklistRegistry(process.cwd()).listWorkflows();
         const lines: string[] = [];
         lines.push(TerminalTheme.colors.primary('=== Saved Workflow Macros ==='));
         lines.push('');
@@ -946,6 +965,13 @@ export class UnifiedSlashCommandHandler {
         } else {
           macros.forEach((m, idx) => {
             lines.push(`  ${idx + 1}. ${TerminalTheme.colors.accent(m.name)} (${m.steps.length} steps) - ${m.description}`);
+          });
+        }
+        if (checklists.length > 0) {
+          lines.push('');
+          lines.push(TerminalTheme.colors.primary('=== Workspace Workflow Checklists (.zavorth/workflows) ==='));
+          checklists.forEach((w, idx) => {
+            lines.push(`  ${idx + 1}. ${TerminalTheme.colors.accent(w.id)} (${w.steps.length} steps) - ${w.name}`);
           });
         }
         lines.push('');

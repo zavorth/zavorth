@@ -207,7 +207,7 @@ export class SearchQueryService {
     const isNewsQuery = this.isNewsIntent(intent);
     const qualityGate = this.buildQualityGate(diversified, profile, isNewsQuery, limit);
     const media = this.collectVerifiedMedia(diversified);
-    if (shouldExtract && !isRssResult && media.length < 4 && this.imageSearchAdapters.length > 0) {
+    if ((shouldExtract || mode === 'grounded') && !isRssResult && media.length < 4 && this.imageSearchAdapters.length > 0) {
       await this.enrichVerifiedMediaWithImageAdapters(effectiveQuery, media);
     }
 
@@ -340,8 +340,12 @@ export class SearchQueryService {
         try {
           const result = await this.invokeAdapter(groundingAdapter, request, intent);
           if (
-            (result.groundedSynthesis?.synthesizedText && result.groundedSynthesis.synthesizedText.length > 50)
-            || result.items.length > 0
+            result.items.length > 0
+            || (
+              result.groundedSynthesis?.synthesizedText
+              && result.groundedSynthesis.synthesizedText.length > 50
+              && (result.groundedSynthesis.citations?.length ?? 0) > 0
+            )
           ) {
             return result;
           }
@@ -794,7 +798,7 @@ export class SearchQueryService {
           title: item.extractedContent?.title || item.title,
           faviconUrl: item.extractedContent?.faviconUrl ?? null,
         });
-        if (media.length >= 6) {
+        if (media.length >= 12) {
           return media;
         }
       }
@@ -813,7 +817,7 @@ export class SearchQueryService {
     }>,
   ): Promise<void> {
     const seen = new Set(media.map((entry) => entry.imageUrl));
-    const maxTotal = 6;
+    const maxTotal = 12;
     for (const adapter of this.imageSearchAdapters) {
       const remaining = maxTotal - media.length;
       if (remaining <= 0) break;

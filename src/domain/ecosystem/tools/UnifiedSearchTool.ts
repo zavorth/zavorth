@@ -43,9 +43,9 @@ export class UnifiedSearchTool extends BaseTool {
   public readonly metadata = {
     [TOOL_DECLARATIVE_METADATA_KEY]: {
       category: 'web-search',
-      requiredTrustLevel: 'workspace_write',
+      requiredTrustLevel: 'read_only',
       tags: ['web', 'search', 'network'],
-      exposure: 'on-demand',
+      exposure: 'always',
     } satisfies ToolDeclarativeMetadata,
   };
 
@@ -170,7 +170,9 @@ export class UnifiedSearchTool extends BaseTool {
       lines.push('Time filter: results were published recently and filtered by recency window.');
       const reqLimit = result.qualityGate.requestedLimit || result.items.length || 5;
       lines.push(`Recent results found: ${result.items.length}/${reqLimit}.`);
-      lines.push('Do not produce a broad briefing — insufficient news sources found for the requested time window.');
+      if (result.qualityGate.status !== 'fresh_news_results_ok') {
+        lines.push('Do not produce a broad briefing — insufficient news sources found for the requested time window.');
+      }
     }
 
     if (result.qualityGate.guidance) {

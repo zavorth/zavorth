@@ -31,7 +31,10 @@ export class GatewaySessionStoreService {
   private readonly createWebSession: (() => string) | null;
 
   constructor(runtime: GatewaySessionStoreRuntime = {}) {
-    this.surfaceIdentity = runtime.surfaceIdentityService || new SurfaceIdentityService();
+    const identityCandidate = runtime.surfaceIdentityService;
+    this.surfaceIdentity = identityCandidate && typeof identityCandidate.resolveRuntimeUserId === 'function'
+      ? identityCandidate
+      : new SurfaceIdentityService();
     this.createWebSession = runtime.createWebSession || null;
   }
 

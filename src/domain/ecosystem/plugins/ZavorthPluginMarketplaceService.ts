@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { PluginSdkRegistry } from '../plugin-sdk/registry.js';
 
 export interface MarketplacePlugin {
   id: string;
@@ -185,6 +186,9 @@ export class ZavorthPluginMarketplaceService {
     plugin.enabled = false;
     plugin.updated_at = new Date().toISOString();
     this.scheduleFlush();
+    void PluginSdkRegistry.getInstance().unload(pluginId, { confirmed: true }).catch((err) => {
+      logger.debug(`[PluginMarketplace] SDK unload skipped for "${pluginId}": ${err instanceof Error ? err.message : String(err)}`);
+    });
     return `Plugin "${plugin.name}" uninstalled.`;
   }
 
@@ -204,6 +208,9 @@ export class ZavorthPluginMarketplaceService {
     plugin.enabled = false;
     plugin.updated_at = new Date().toISOString();
     this.scheduleFlush();
+    void PluginSdkRegistry.getInstance().unload(pluginId, { confirmed: true }).catch((err) => {
+      logger.debug(`[PluginMarketplace] SDK disable unload skipped for "${pluginId}": ${err instanceof Error ? err.message : String(err)}`);
+    });
     return `Plugin "${plugin.name}" disabled.`;
   }
 

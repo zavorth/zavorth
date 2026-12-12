@@ -38,15 +38,7 @@ export interface TaskRoutingResult {
   wasRouted: boolean;
 }
 
-const DEFAULT_TASK_MODEL_MAP: TaskModelMap = {
-  coding: "claude-sonnet-4-6",
-  creative: "claude-sonnet-4-6",
-  analysis: "deepseek-r1",
-  vision: "gemini-3-flash",
-  summarization: "claude-sonnet-4-6",
-  background: "claude-sonnet-4-6",
-  chat: "claude-sonnet-4-6",
-};
+const DEFAULT_TASK_MODEL_MAP: TaskModelMap = {};
 
 const taskRoutingConfig: TaskRoutingConfig = {
   enabled: false,
@@ -102,26 +94,25 @@ function recordRoutingStat(overrode: boolean): void {
 }
 
 export function detectTaskType(body: Record<string, unknown>): TaskType {
-  const messages = Array.isArray(body.messages) ? body.messages : [];
-  const lastMessage = messages[messages.length - 1] as Record<string, unknown> | undefined;
-  const content = typeof lastMessage?.content === "string" ? lastMessage.content : "";
-  const haystack = content.toLowerCase();
-
-  if (haystack.includes("translate")) return "translation";
-  if (haystack.includes("summarize") || haystack.includes("summary")) return "summarization";
-  if (haystack.includes("analy") || haystack.includes("explain")) return "analysis";
-  if (haystack.includes("vision") || haystack.includes("image")) return "vision";
-  if (haystack.includes("creative") || haystack.includes("write") || haystack.includes("draft")) {
-    return "creative";
+  const explicitType =
+    typeof body.taskType === "string"
+      ? body.taskType
+      : typeof (body.metadata as Record<string, unknown> | undefined)?.taskType === "string"
+        ? String((body.metadata as Record<string, unknown>).taskType)
+        : null;
+  if (explicitType) {
+    return explicitType as TaskType;
   }
-  if (body.background === true || haystack.includes("background")) return "background";
-  if (
-    haystack.includes("code") ||
-    haystack.includes("implement") ||
-    haystack.includes("debug") ||
-    haystack.includes("function")
-  ) {
-    return "coding";
+  if (body.background === true) {
+    return "background";
+  }
+  const messages = Array.isArray(body.messages) ? body.messages : [];
+  const hasImagePart = messages.some((msg) => {
+    const content = (msg as Record<string, unknown> | undefined)?.content;
+    return Array.isArray(content) && content.some((part) => (part as Record<string, unknown> | undefined)?.type === "image_url");
+  });
+  if (hasImagePart) {
+    return "vision";
   }
   return "default";
 }
@@ -137,8 +128,7 @@ export function applyTaskAwareRouting(
   const taskType = detectTaskType(body);
   const override =
     taskRoutingConfig.taskModelMap[taskType] ||
-    taskRoutingConfig.rules.find((rule) => rule.taskType === taskType)?.model ||
-    DEFAULT_TASK_MODEL_MAP[taskType];
+    taskRoutingConfig.rules.find((rule) => rule.taskType === taskType)?.model;
 
   if (override) {
     recordRoutingStat(true);

@@ -66,6 +66,31 @@ export interface AudioSynthesisServiceDeps {
 let ttsQueue: Promise<unknown> = Promise.resolve();
 const ttsCache = new Map<string, { buffer: Buffer; extension: string; expiresAt: number }>();
 
+let languageCodeByNameCache: Map<string, string> | null = null;
+
+// ISO 639-1 language subtags (data, not logic): Intl.supportedValuesOf('language')
+// is unavailable in some Node builds, so the reverse name lookup is built from
+// this standard list plus runtime display names.
+const ISO_LANGUAGE_CODES = 'aa ab ae af ak am an ar as av ay az ba be bg bh bi bm bn bo br bs ca ce ch co cr cs cu cv cy da de dv dz ee el en eo es et eu fa ff fi fj fo fr fy ga gd gl gn gu gv ha he hi ho hr ht hu hy hz ia id ie ig ii ik io is it iu ja jv ka kg ki kj kk kl km kn ko kr ks ku kv kw ky la lb lg li ln lo lt lu lv mg mh mi mk ml mn mr ms mt my na nb nd ne ng nl nn no nr nv ny oc oj om or os pa pi pl ps pt qu rm rn ro ru rw sa sc sd se sg si sk sl sm sn so sq sr ss st su sv sw ta te tg th ti tk tl tn to tr ts tt ty ug uk ur uz ve vi vo wa wo xh yi yo za zh zu';
+
+function languageCodeByEnglishName(lowerName: string): string | null {
+  try {
+    if (!languageCodeByNameCache) {
+      const displayNames = new Intl.DisplayNames(['en'], { type: 'language' });
+      languageCodeByNameCache = new Map();
+      for (const code of ISO_LANGUAGE_CODES.split(' ')) {
+        const name = displayNames.of(code)?.trim().toLowerCase();
+        if (name && !languageCodeByNameCache.has(name)) {
+          languageCodeByNameCache.set(name, code);
+        }
+      }
+    }
+    return languageCodeByNameCache.get(lowerName) || null;
+  } catch {
+    return null;
+  }
+}
+
 export class AudioSynthesisService {
   private readonly tmpDir: string;
   private readonly onTrace: ((traceId: string, event: string, payload: Record<string, unknown>) => void) | null;
@@ -285,13 +310,8 @@ export class AudioSynthesisService {
 
     const normalizedLanguage = this.normalizeLanguageCode(languageCode) || 'auto';
     const baseLanguage = normalizedLanguage.split('-')[0];
-    const configuredVoice =
-      baseLanguage === 'en'
-        ? String(config.ttsVoiceEnglish || config.ttsVoice || '').trim()
-        : baseLanguage === 'es'
-          ? String(config.ttsVoiceSpanish || '').trim()
-          : String(config.ttsVoice || '').trim();
-    const configuredLanguage = this.extractLanguageFromVoiceName(configuredVoice) || (baseLanguage === 'pt' ? 'en-US' : normalizedLanguage);
+    const configuredVoice = this.resolveConfiguredVoiceForLanguage(normalizedLanguage, baseLanguage);
+    const configuredLanguage = this.extractLanguageFromVoiceName(configuredVoice) || (baseLanguage === 'pt' ? 'pt-BR' : normalizedLanguage);
 
     return {
       voice: configuredVoice,
@@ -299,6 +319,15 @@ export class AudioSynthesisService {
       mismatched: Boolean(normalizedLanguage && normalizedLanguage !== 'auto' && configuredLanguage && configuredLanguage !== 'auto')
         && configuredLanguage.split('-')[0] !== baseLanguage,
     };
+  }
+
+  private resolveConfiguredVoiceForLanguage(normalizedLanguage: string, baseLanguage: string): string {
+    const voicesByLanguage = config.ttsVoicesByLanguage || {};
+    const mapped = voicesByLanguage[normalizedLanguage.toLowerCase()] || voicesByLanguage[baseLanguage];
+    if (mapped) return String(mapped).trim();
+    if (baseLanguage === 'en') return String(config.ttsVoiceEnglish || config.ttsVoice || '').trim();
+    if (baseLanguage === 'es') return String(config.ttsVoiceSpanish || '').trim();
+    return String(config.ttsVoice || '').trim();
   }
 
   private resolveSynthesisProviderOrder(
@@ -342,21 +371,51 @@ export class AudioSynthesisService {
   }
 
   private normalizeLanguageCode(value: unknown): string {
-    const normalized = String(value || '').trim();
-    if (!normalized) {
+    const raw = String(value || '').trim();
+    if (!raw || raw.toLowerCase() === 'auto') {
       return '';
     }
-    const lower = normalized.toLowerCase();
-    if (lower === 'portuguese' || lower === 'pt') {
-      logger.warn('[AudioSynthesis] Language "pt" not supported, falling back to "en-US"');
-      return 'en-US';
+    const dashed = raw.replace(/_/g, '-');
+    const byEnglishName = dashed.includes('-') ? null : languageCodeByEnglishName(dashed.toLowerCase());
+    const candidate = byEnglishName || dashed;
+    try {
+      const canonical = new Intl.Locale(candidate).toString();
+      return canonical === 'pt' ? 'pt-BR' : canonical;
+    } catch {
+      return candidate;
     }
-    if (lower === 'english' || lower === 'en') return 'en';
-    if (lower === 'spanish' || lower === 'es') return 'es';
-    return normalized;
   }
 
-  private detectLanguageCode(_text: string): string {
+  private systemLocale(): string {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().locale || '';
+    } catch {
+      return '';
+    }
+  }
+
+  private detectLanguageCode(text: string): string {
+    const sample = String(text || '').slice(0, 4000);
+    if (/[\u3040-\u30ff]/.test(sample)) return 'ja';
+    if (/[\uac00-\ud7a3]/.test(sample)) return 'ko';
+    if (/[\u4e00-\u9fff]/.test(sample)) return 'zh-Hans';
+    if (/[\u0590-\u05ff]/.test(sample)) return 'he';
+    if (/[\u0600-\u06ff]/.test(sample)) return 'ar';
+    if (/[\u0400-\u04ff]/.test(sample)) {
+      const systemBase = this.systemLocale().split('-')[0].toLowerCase();
+      return ['ru', 'uk', 'bg', 'sr', 'mk', 'be'].includes(systemBase) ? systemBase : 'ru';
+    }
+    if (/[\u1ea0-\u1ef9ăđơư]/i.test(sample)) return 'vi';
+
+    const systemLanguage = this.normalizeLanguageCode(this.systemLocale());
+    if (systemLanguage) {
+      const systemBase = systemLanguage.split('-')[0];
+      const configuredVoice = this.resolveConfiguredVoiceForLanguage(systemLanguage, systemBase);
+      const configuredBase = this.extractLanguageFromVoiceName(configuredVoice).split('-')[0];
+      if (configuredVoice && configuredBase === systemBase) {
+        return systemLanguage;
+      }
+    }
     return 'auto';
   }
 

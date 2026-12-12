@@ -29,61 +29,44 @@ export class ProviderModelRegistry {
       supportsEmbeddings: false,
     };
 
-    // Very conservative static registry for basic types
-    if (providerType === 'openai') {
+    // Agnostic capability defaults by provider family (no hardcoded deprecated model-version heuristics)
+    if (providerType === 'openai' || providerType === 'anthropic' || providerType === 'google') {
       defaultCaps.supportsChat = true;
       defaultCaps.supportsStreaming = true;
+      defaultCaps.supportsToolCalling = true;
+      defaultCaps.supportsJsonMode = providerType !== 'anthropic';
+      defaultCaps.supportsVision = true;
 
-      if (modelId) {
-        if (modelId.includes('gpt-4') || modelId.includes('gpt-3.5')) {
-          defaultCaps.supportsToolCalling = true;
-          defaultCaps.supportsJsonMode = true;
-        }
-        if (modelId.includes('vision') || modelId === 'gpt-4o' || modelId === 'gpt-4o-mini') {
-          defaultCaps.supportsVision = true;
-        }
-        if (modelId.includes('embedding')) {
-          defaultCaps.supportsEmbeddings = true;
-          defaultCaps.supportsChat = false;
-        }
-      } else {
-        // Assume basic chat if no model specified
-        defaultCaps.supportsToolCalling = true;
-      }
-    } else if (providerType === 'anthropic') {
-      defaultCaps.supportsChat = true;
-      defaultCaps.supportsStreaming = true;
-
-      if (modelId && modelId.includes('claude-3')) {
-        defaultCaps.supportsToolCalling = true;
-        defaultCaps.supportsVision = true;
-      }
-    } else if (providerType === 'google') {
-      defaultCaps.supportsChat = true;
-      defaultCaps.supportsStreaming = true;
-
-      if (modelId && modelId.includes('gemini-1.5')) {
-        defaultCaps.supportsToolCalling = true;
-        defaultCaps.supportsVision = true;
-        defaultCaps.supportsJsonMode = true;
+      if (modelId && modelId.toLowerCase().includes('embedding')) {
+        defaultCaps.supportsEmbeddings = true;
+        defaultCaps.supportsChat = false;
+        defaultCaps.supportsToolCalling = false;
+        defaultCaps.supportsVision = false;
       }
     } else if (providerType === 'openrouter') {
-      // OpenRouter supports basically everything but depends on the underlying model.
-      // We assume basic capabilities.
       defaultCaps.supportsChat = true;
       defaultCaps.supportsStreaming = true;
-      defaultCaps.supportsToolCalling = true; // OpenRouter passes through
+      defaultCaps.supportsToolCalling = true;
     } else if (providerType === 'ollama') {
       defaultCaps.supportsChat = true;
       defaultCaps.supportsStreaming = true;
-      // Ollama tool calling depends heavily on the model (e.g. llama3.1), we default to false to be conservative unless we know
-      if (modelId && (modelId.includes('llama3.1') || modelId.includes('llama3.2') || modelId.includes('qwen2.5'))) {
-        defaultCaps.supportsToolCalling = true;
+      defaultCaps.supportsToolCalling = true;
+      if (modelId && modelId.toLowerCase().includes('embed')) {
+        defaultCaps.supportsEmbeddings = true;
+        defaultCaps.supportsChat = false;
+        defaultCaps.supportsToolCalling = false;
       }
     } else if (providerType === 'openai-compatible') {
-      // Conservative generic fallback
       defaultCaps.supportsChat = true;
       defaultCaps.supportsStreaming = true;
+      defaultCaps.supportsToolCalling = true;
+      defaultCaps.supportsJsonMode = true;
+    } else {
+      // Agnostic default for any custom or plugin-defined provider protocol.
+      defaultCaps.supportsChat = true;
+      defaultCaps.supportsStreaming = true;
+      defaultCaps.supportsToolCalling = true;
+      defaultCaps.supportsJsonMode = true;
     }
 
     return defaultCaps;

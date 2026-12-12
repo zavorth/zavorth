@@ -1,4 +1,4 @@
-import { logger } from '@/shared/utils/logger';
+import { logger } from '../../../../ai-gateway/shared/utils/logger.js';
 import { DeveloperWorkspaceSurfacePresenter } from "../../../../../domain/surface/presentation/developer-workspace/DeveloperWorkspaceSurfacePresenter.js";
 import { DeveloperWorkspaceSurfaceService } from "../../../../../domain/surface/application/developer-workspace/DeveloperWorkspaceSurfaceService.js";
 import type { DeveloperWorkspaceSurfaceActionInput } from "../../../../../domain/surface/application/developer-workspace/DeveloperWorkspaceSurfaceContract.js";const developerWorkspaceService = new DeveloperWorkspaceSurfaceService();

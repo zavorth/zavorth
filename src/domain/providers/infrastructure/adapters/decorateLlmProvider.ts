@@ -13,12 +13,14 @@ import { ContentNegotiationInterceptor } from '../../application/interceptors/Co
 import { DynamicModelCatalogService } from '../../catalog/DynamicModelCatalogService.js';
 import { providerCatalogRegistry } from '../../catalog/ProviderCatalogRegistry.js';
 import type { ILlmProvider } from '../../domain/ports/ILanguageModelProvider.js';
+import { config } from '../../../../shared/config/index.js';
 
 export type LlmProviderDecorationOptions = {
   providerType: string;
   /** Overrides the catalog lookup when the caller knows the protocol family. */
   protocolFamily?: string | null;
   compressContext?: boolean;
+  debugToolLoop?: boolean;
 };
 
 export function decorateLlmProvider(
@@ -29,7 +31,8 @@ export function decorateLlmProvider(
   const emulated = new EmulatedToolCallingProviderDecorator(guarded, {
     providerType: options.providerType,
     protocolFamily: options.protocolFamily ?? providerCatalogRegistry.get(options.providerType)?.protocol,
-    compressContext: options.compressContext ?? process.env.ZAVORTH_COMPRESS_CONTEXT === '1',
+    compressContext: options.compressContext ?? config.compressContext,
+    debugToolLoop: options.debugToolLoop ?? config.debugToolLoop,
     modelResolver: (modelName?: string) => {
       try {
         return DynamicModelCatalogService.getModel(modelName || '', options.providerType);

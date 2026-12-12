@@ -50,6 +50,23 @@ export function negotiateConstrainedDecoding(
     return null;
   }
 
+  // Tool-only calls (no JSON-schema constraint) ride native function
+  // calling whenever the route declares native tool support. Structured
+  // output support is a separate capability and must not gate plain tool
+  // delivery on OpenAI-compatible routes (ADR-058).
+  const isToolOnlyCall = !request.jsonSchema && (tools?.length ?? 0) > 0;
+  if (isToolOnlyCall && inspection.supportsNativeTools === true) {
+    const family = resolvePayloadFamily(inspection.protocolFamily, 'json_schema');
+    return {
+      mode: family === 'ollama_vllm' ? 'grammar' : 'json_schema',
+      receipt: 'native_constrained',
+      family,
+      ...(family === 'ollama_vllm'
+        ? { guidanceTarget: inspection.protocolFamily === 'ollama_native' ? 'ollama' as const : 'vllm' as const }
+        : {}),
+    };
+  }
+
   const mode = resolveConstrainedDecodingMode(inspection);
   if (mode === 'unsupported') {
     return { mode, receipt: 'dsl_fallback', family: null };

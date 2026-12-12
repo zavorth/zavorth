@@ -29,12 +29,10 @@ type ProviderConfigRow = {
 };
 
 function mapProviderRow(r: ProviderConfigRow): ProviderConfig {
-  const rawType = String(r.type || '');
-  const knownType = rawType === 'openai' || rawType === 'anthropic' || rawType === 'google'
-    || rawType === 'openrouter' || rawType === 'ollama' || rawType === 'openai-compatible';
+  const rawType = String(r.type || '').trim();
   return {
     providerId: String(r.provider_id),
-    type: knownType ? rawType as ProviderConfig['type'] : 'openai-compatible',
+    type: (rawType || 'openai-compatible') as ProviderConfig['type'],
     displayName: String(r.display_name),
     baseUrl: r.base_url || undefined,
     defaultModel: r.default_model || undefined,
@@ -153,8 +151,8 @@ export class ProviderConfigService {
     if (type === 'ollama') {
       requiresApiKey = false;
       isLocal = true;
-    } else if (type === 'openai-compatible' && !requiresApiKey) {
-      isLocal = true; // if they say no auth, it MUST be local
+    } else if (!requiresApiKey) {
+      isLocal = true; // Any no-auth custom provider must be local
     }
 
     let baseUrl = config.baseUrl || '';

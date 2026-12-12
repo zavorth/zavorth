@@ -34,7 +34,7 @@ export async function handleUnifiedOnboardingHttpRequest(input: {
       const locale = input.searchParams.get('locale') || undefined;
       const catalog = await buildUnifiedOnboardingCatalogPayload({
         projectRoot,
-        probeTimeoutMs: 80,
+        probeTimeoutMs: 1500,
         refresh,
         locale,
       });

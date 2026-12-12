@@ -41,9 +41,11 @@ async function loadPromotedScript(): Promise<PromotedScriptRunner | null> {
   }
 }
 
-async function loadLauncher(module: string): Promise<LauncherRunner | null> {
+async function loadLauncher(
+  load: () => Promise<unknown>,
+): Promise<LauncherRunner | null> {
   try {
-    const mod = (await import(module)) as Record<string, LauncherRunner | undefined>;
+    const mod = (await load()) as Record<string, LauncherRunner | undefined>;
     const runner = mod[Object.keys(mod)[0] ?? ''];
     return runner ?? null;
   } catch {
@@ -104,7 +106,7 @@ async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
     return null;
   }
 
-  const coreLauncher = await loadLauncher('./presentation/cli/launcher/ZavorthCliLauncherCoreCommands.js');
+  const coreLauncher = await loadLauncher(() => import('./presentation/cli/launcher/ZavorthCliLauncherCoreCommands.js'));
   if (coreLauncher) {
     const coreExitCode = await coreLauncher(command, restArgs, runBuiltinLauncher);
     if (coreExitCode !== null) {
@@ -176,7 +178,7 @@ async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
     return promoted ? promoted('ops-go', restArgs) : unavailableCommand('start', 'ops-go');
   }
 
-  const productLauncher = await loadLauncher('./presentation/cli/launcher/ZavorthCliLauncherProductCommands.js');
+  const productLauncher = await loadLauncher(() => import('./presentation/cli/launcher/ZavorthCliLauncherProductCommands.js'));
   if (productLauncher) {
     const productExitCode = await productLauncher(command, restArgs);
     if (productExitCode !== null) {
@@ -184,7 +186,7 @@ async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
     }
   }
 
-  const capabilityLauncher = await loadLauncher('./presentation/cli/launcher/ZavorthCliLauncherCapabilityCommands.js');
+  const capabilityLauncher = await loadLauncher(() => import('./presentation/cli/launcher/ZavorthCliLauncherCapabilityCommands.js'));
   if (capabilityLauncher) {
     const capabilityExitCode = await capabilityLauncher(command, restArgs);
     if (capabilityExitCode !== null) {
@@ -243,7 +245,7 @@ async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
     }
   }
 
-  const opsLauncher = await loadLauncher('./presentation/cli/launcher/ZavorthCliLauncherOpsCommands.js');
+  const opsLauncher = await loadLauncher(() => import('./presentation/cli/launcher/ZavorthCliLauncherOpsCommands.js'));
   if (opsLauncher) {
     return opsLauncher(command, restArgs);
   }

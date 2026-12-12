@@ -200,6 +200,25 @@ describe('AgentRunToolResolver declarative crossing (F3)', () => {
     ]);
   });
 
+  it('web_search declared exposure:always is exposed by default and hidden only on explicit opt-out (ADR-058)', () => {
+    const webSearch = declarative('web_search', {
+      category: 'web-search',
+      tags: ['web', 'search', 'network'],
+      exposure: 'always',
+    });
+
+    const exposed = buildResolver([webSearch]);
+    const exposedNames = exposed.resolver.resolveNativeTools(run(), request()).map((tool) => tool.name);
+    expect(exposedNames).toContain('web_search');
+
+    const optedOut = buildResolver([webSearch]);
+    const optedOutNames = optedOut.resolver.resolveNativeTools(
+      run(),
+      request({ metadata: { webSearchEnabled: false } }),
+    ).map((tool) => tool.name);
+    expect(optedOutNames).not.toContain('web_search');
+  });
+
   it('session trust resolution reads posture channels and defaults honestly', () => {
     const { resolver } = buildResolver([]);
 

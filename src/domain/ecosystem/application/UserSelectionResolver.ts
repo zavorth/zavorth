@@ -90,12 +90,19 @@ const announcedModelShadowWarns = new Set<string>();
 function resolveModelIdWithEnvShadowWarn(
   preference: ProviderPreferenceFile | null,
   env: NodeJS.ProcessEnv,
+  providerId?: string | null,
 ): string | null {
   const fromPreference = normalizeId(preference?.modelId);
+  const providerEnvKey = providerId
+    ? `${String(providerId).trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_MODEL`
+    : null;
+  const fromProviderEnv = providerEnvKey ? normalizeId(env[providerEnvKey]) : null;
+  const fromEnv =
+    fromProviderEnv
+    || envFirst(env, 'ZAVORTH_MODEL_ID', 'ZAVORTH_MODEL', 'ZAVORTH_DEFAULT_MODEL', 'LLM_MODEL');
   if (!fromPreference) {
-    return envFirst(env, 'ZAVORTH_MODEL_ID', 'ZAVORTH_MODEL');
+    return fromEnv;
   }
-  const fromEnv = envFirst(env, 'ZAVORTH_MODEL_ID', 'ZAVORTH_MODEL');
   if (
     fromEnv
     && fromEnv !== fromPreference
@@ -279,7 +286,7 @@ export function resolveUserProviderSelection(input: {
   if (preferred) {
     return {
       providerId: preferred,
-      modelId: resolveModelIdWithEnvShadowWarn(preference, env),
+      modelId: resolveModelIdWithEnvShadowWarn(preference, env, preferred),
       routeId: normalizeId(preference?.routeId)
         || envFirst(env, 'ZAVORTH_MODEL_ROUTE_ID', 'ZAVORTH_MODEL_ROUTE')
         || null,
@@ -328,7 +335,7 @@ function completeProviderSelection(
       : null;
   return {
     providerId,
-    modelId: resolveModelIdWithEnvShadowWarn(matchingPreference, env),
+    modelId: resolveModelIdWithEnvShadowWarn(matchingPreference, env, providerId),
     routeId: normalizeId(matchingPreference?.routeId)
       || envFirst(env, 'ZAVORTH_MODEL_ROUTE_ID', 'ZAVORTH_MODEL_ROUTE')
       || null,

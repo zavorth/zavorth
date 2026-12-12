@@ -62,6 +62,10 @@ export class DuckDuckGoSearchAdapter implements ISearchAdapter {
       const results = await this.searchWithBackoff(query);
 
       if (!results?.results?.length) {
+        const fallbackItems = await this.searchBingFallback(query, limit);
+        if (fallbackItems.length > 0) {
+          return { items: fallbackItems, providerId: 'bing-fallback' };
+        }
         return { items: [], providerId: this.adapterId };
       }
 
@@ -156,15 +160,84 @@ export class DuckDuckGoSearchAdapter implements ISearchAdapter {
         signal: AbortSignal.timeout(10_000),
       });
 
-      if (!response.ok) {
-        return [];
+      if (response.ok) {
+        const html = await response.text();
+        const bingItems = this.parseBingResults(html, query).slice(0, limit);
+        if (bingItems.length > 0) {
+          return bingItems;
+        }
       }
-
-      const html = await response.text();
-      return this.parseBingResults(html, query).slice(0, limit);
-    } catch {
-      return [];
+    } catch (error) {
+      logger.debug('Fall through to open knowledge API search', error);
     }
+
+    return this.searchOpenKnowledgeFallback(query, limit);
+  }
+
+  private async searchOpenKnowledgeFallback(query: string, limit: number): Promise<AdapterSearchItem[]> {
+    const collected: AdapterSearchItem[] = [];
+    const seenUrls = new Set<string>();
+    const addItem = (title: string, url: string, description: string) => {
+      const cleanUrl = String(url || '').trim();
+      const cleanTitle = this.stripHtml(title);
+      if (!/^https?:\/\//i.test(cleanUrl) || !cleanTitle || seenUrls.has(cleanUrl)) return;
+      seenUrls.add(cleanUrl);
+      collected.push({
+        title: cleanTitle,
+        url: cleanUrl,
+        description: this.stripHtml(description) || 'Summary unavailable.',
+        originalRank: collected.length + 1,
+        sourceQuery: query,
+      });
+    };
+
+    try {
+      const ddgApiUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`;
+      const ddgRes = await this.httpFetch(ddgApiUrl, {
+        headers: { accept: 'application/json', 'user-agent': 'ZavorthSearch/1.0' },
+        signal: AbortSignal.timeout(8_000),
+      });
+      if (ddgRes.ok) {
+        const ddgData = (await ddgRes.json()) as {
+          Heading?: string;
+          AbstractText?: string;
+          AbstractURL?: string;
+          RelatedTopics?: Array<{ Text?: string; FirstURL?: string }>;
+        };
+        if (ddgData.AbstractURL && ddgData.AbstractText) {
+          addItem(ddgData.Heading || query, ddgData.AbstractURL, ddgData.AbstractText);
+        }
+        for (const topic of ddgData.RelatedTopics || []) {
+          if (collected.length >= limit) break;
+          if (topic.FirstURL && topic.Text) {
+            addItem(topic.Text.split(' - ')[0] || query, topic.FirstURL, topic.Text);
+          }
+        }
+      }
+    } catch (error) { logger.debug('DuckDuckGo API search failed; continue to Wikipedia MediaWiki search API', error); }
+
+    if (collected.length < limit) {
+      try {
+        const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srlimit=${Math.max(limit, 5)}&utf8=&format=json`;
+        const wikiRes = await this.httpFetch(wikiUrl, {
+          headers: { accept: 'application/json', 'user-agent': 'ZavorthSearch/1.0' },
+          signal: AbortSignal.timeout(8_000),
+        });
+        if (wikiRes.ok) {
+          const wikiData = (await wikiRes.json()) as {
+            query?: { search?: Array<{ title?: string; snippet?: string }> };
+          };
+          for (const hit of wikiData.query?.search || []) {
+            if (collected.length >= limit) break;
+            if (!hit.title) continue;
+            const pageUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(hit.title.replace(/ /g, '_'))}`;
+            addItem(hit.title, pageUrl, hit.snippet || hit.title);
+          }
+        }
+      } catch (error) { logger.debug('Wikipedia search failed; return whatever was collected', error); }
+    }
+
+    return collected.slice(0, limit);
   }
 
   private parseDuckDuckGoHtmlResults(html: string, sourceQuery: string): AdapterSearchItem[] {

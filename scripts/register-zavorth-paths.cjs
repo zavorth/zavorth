@@ -42,6 +42,7 @@ const ALIAS_ROOTS = {
   '@zavorth/mesh': 'mesh',
   '@zavorth/hardware': 'hardware',
   '@zavorth/agents': 'agents',
+  '@': 'ai-gateway',
 };
 
 function preferDistOrSrc(relDir) {
@@ -93,7 +94,7 @@ function resolveAlias(request) {
 
 const originalResolveFilename = Module._resolveFilename;
 Module._resolveFilename = function zavorthResolveFilename(request, parent, isMain, options) {
-  if (typeof request === 'string' && request.startsWith('@zavorth/')) {
+  if (typeof request === 'string' && (request.startsWith('@zavorth/') || request.startsWith('@/'))) {
     const resolved = resolveAlias(request);
     if (resolved) {
       return resolved;

@@ -224,4 +224,30 @@ describe('ConstrainedDecoding broker wiring (F9)', () => {
     const terminal = events.find((event) => event.type === 'done' && event.response);
     expect(terminal?.response?.metadata?.constrainedDecoding).toBe('dsl_fallback');
   });
+
+  it('synthesizes the native request for tool-capable routes when the caller omitted it (ADR-058)', async () => {
+    const seen: { messages?: unknown; options?: ProviderChatOptions } = {};
+    const inner: ILlmProvider = {
+      name: 'mock-synth-provider',
+      chat: async (messages, _tools, options) => {
+        seen.messages = messages;
+        seen.options = options;
+        return createMockResponse();
+      },
+    };
+    const broker = new UniversalCapabilityBroker(inner, {
+      protocolFamily: 'openai_compatible',
+      structuredOutput: false,
+      modelResolver: () => modelDef({ tool_call: true }),
+    });
+
+    const result = await broker.chat([{ role: 'user', content: 'hi' }], tools, {
+      modelName: 'mock-model',
+    });
+
+    expect(seen.options?.constrainedDecoding?.enabled).toBe(true);
+    expect(result.metadata?.constrainedDecoding).toBe('native_constrained');
+    // Native delivery replaces textual emulation: no emulated-tool spec in prompt.
+    expect(JSON.stringify(seen.messages)).not.toContain('__zavorth_emulated_tools__');
+  });
 });

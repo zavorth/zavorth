@@ -67,6 +67,11 @@ const DEFAULT_SAFE_TOOLS = new Set([
   'zavorth_worktree',
   'zavorth_memory_graph',
   'zavorth_self_repair',
+  'web_search',
+  'web.search',
+  'search_query',
+  'deep_search',
+  'zavorth_show_widget',
   'swarm.run',
   'swarm.scale',
   'swarm.massive',
@@ -75,7 +80,6 @@ const DEFAULT_SAFE_TOOLS = new Set([
 
 const DEFAULT_ATTENTION_TOOLS = new Set([
   'network_fetch',
-  'web.search',
   'pdf.generate',
   'report.send',
 ]);

@@ -124,6 +124,24 @@ export function containsUntrustedContentMarker(value: unknown): boolean {
   return containsUntrustedContentMarkerInternal(value, new WeakSet<object>());
 }
 
+const TRUSTED_MESSAGE_ROLES = new Set(['system', 'developer', 'assistant']);
+
+/**
+ * Turn-level taint for tool influence: markers inside runtime-assembled
+ * system/developer context (including wrapped learned knowledge) or prior
+ * assistant text do not taint the current instruction. Markers arriving in
+ * user or tool messages are external evidence and still taint the turn.
+ */
+export function containsExternalUntrustedContentMarker(
+  messages: ReadonlyArray<{ role?: unknown; content?: unknown }>,
+): boolean {
+  return messages.some((message) => {
+    const role = String(message?.role || '').trim().toLowerCase();
+    if (TRUSTED_MESSAGE_ROLES.has(role)) return false;
+    return containsUntrustedContentMarker(message);
+  });
+}
+
 /**
  * Wraps a payload that must stay byte-faithful, such as source code the
  * model is expected to reproduce. XML escaping is intentionally avoided so

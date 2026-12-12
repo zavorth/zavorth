@@ -184,6 +184,83 @@ describe('AudioSynthesisService', () => {
     expect(loadEdgeTts).not.toHaveBeenCalled();
   });
 
+  it('normalizes a full language name to its language code', async () => {
+    const geminiAdapter = buildGeminiTestAdapter();
+    const loadEdgeTts = jest.fn(async () => {
+      throw new Error('edge should not run when the configured voice language mismatches');
+    });
+    const service = new AudioSynthesisService({
+      ttsRegistry: buildTtsRegistry(geminiAdapter),
+      loadEdgeTts,
+      tmpDir,
+    });
+
+    const output = await service.synthesize('Bonjour', {
+      surface: 'telegram',
+      preferredLanguageCode: 'french',
+      policyHint: 'short_reply',
+    });
+
+    track(output);
+    expect(geminiAdapter.synthesize).toHaveBeenCalledWith(expect.objectContaining({
+      text: 'Bonjour',
+      language: 'fr',
+    }));
+  });
+
+  it('selects the configured voice for the requested language', async () => {
+    const previousVoices = config.ttsVoicesByLanguage;
+    config.ttsVoicesByLanguage = { ja: 'ja-JP-NanamiNeural' };
+    try {
+      const edge = buildEdgeTtsFake();
+      const geminiAdapter = buildGeminiTestAdapter();
+      const service = new AudioSynthesisService({
+        ttsRegistry: buildTtsRegistry(geminiAdapter),
+        loadEdgeTts: async () => ({ MsEdgeTTS: edge.MsEdgeTTS }),
+        tmpDir,
+      });
+
+      const output = await service.synthesize('こんにちは', {
+        surface: 'telegram',
+        preferredLanguageCode: 'ja',
+        policyHint: 'short_reply',
+      });
+
+      track(output);
+      expect(output).toMatch(/tts_.*\.mp3$/);
+      expect(edge.setMetadata).toHaveBeenCalledWith('ja-JP-NanamiNeural', 'audio-24khz-48kbitrate-mono-mp3');
+      expect(geminiAdapter.synthesize).not.toHaveBeenCalled();
+    } finally {
+      config.ttsVoicesByLanguage = previousVoices;
+    }
+  });
+
+  it('detects the language from the text script when no language is preferred', async () => {
+    const previousVoices = config.ttsVoicesByLanguage;
+    config.ttsVoicesByLanguage = { ja: 'ja-JP-NanamiNeural' };
+    try {
+      const edge = buildEdgeTtsFake();
+      const geminiAdapter = buildGeminiTestAdapter();
+      const service = new AudioSynthesisService({
+        ttsRegistry: buildTtsRegistry(geminiAdapter),
+        loadEdgeTts: async () => ({ MsEdgeTTS: edge.MsEdgeTTS }),
+        tmpDir,
+      });
+
+      const output = await service.synthesize('こんにちは、これはテストです。', {
+        surface: 'telegram',
+        policyHint: 'short_reply',
+      });
+
+      track(output);
+      expect(output).toMatch(/tts_.*\.mp3$/);
+      expect(edge.setMetadata).toHaveBeenCalledWith('ja-JP-NanamiNeural', 'audio-24khz-48kbitrate-mono-mp3');
+      expect(geminiAdapter.synthesize).not.toHaveBeenCalled();
+    } finally {
+      config.ttsVoicesByLanguage = previousVoices;
+    }
+  });
+
   it('serves repeated synthesis from the cache by writing a fresh temp file', async () => {
     const previousCacheEnabled = config.tools.media.audio.ttsCacheEnabled;
     config.tools.media.audio.ttsCacheEnabled = true;

@@ -24,7 +24,13 @@ export class SurfaceTaskDispatchService {
   private readonly tenantRegistry: TenantRegistryService;
 
   constructor(private readonly deps: SurfaceTaskDispatchDeps) {
-    this.surfaceIdentity = deps.surfaceIdentityService || new SurfaceIdentityService();
+    // Guard against partial projections cast as SurfaceIdentityService at
+    // composition roots (e.g. telegram ISurfaceProjection): only a
+    // candidate implementing the full identity contract is accepted.
+    const identityCandidate = deps.surfaceIdentityService;
+    this.surfaceIdentity = identityCandidate && typeof identityCandidate.resolveRuntimeUserId === 'function'
+      ? identityCandidate
+      : new SurfaceIdentityService();
     this.tenantContext = deps.tenantContextService || new TenantContextService();
     this.tenantRegistry = deps.tenantRegistryService || new TenantRegistryService();
   }

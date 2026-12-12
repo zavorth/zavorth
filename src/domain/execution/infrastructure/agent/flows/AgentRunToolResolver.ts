@@ -6,6 +6,7 @@ import type { RuntimePolicyBundle } from '../../../../../contracts/core/ProfileM
 import { ProfileEnforcementReceiptService } from '../../../../../domain/governance/infrastructure/policy/ProfileEnforcementReceiptService.js';
 import { resolveAgentJudgmentOps } from '../../../application/agent-judgment-ports/AgentJudgmentResolver.js';
 import { isSafeObservationTool } from '../../../../ecosystem/tools/governance/SafeObservationTools.js';
+import { isIntrinsicMetaTool } from '../IntrinsicMetaTools.js';
 import { ToolEffectRegistry } from '../../../../ecosystem/tools/governance/ToolEffectRegistry.js';
 import { resolveDefaultAgentToolSecurityDefinition } from '../../../../../domain/security/AgentToolSecurityCatalog.js';
 import {
@@ -103,6 +104,7 @@ export class AgentRunToolResolver {
     const sessionTrust = this.resolveSessionTrustLevel(run, request);
     const intentCapabilityTags = this.resolveIntentCapabilityTags(run, request);
     const dynamicToolResults: ToolDefinition[] = [];
+    const onDemandCatalogTools: ToolDefinition[] = [];
     const trustBlockedTools: ToolDefinition[] = [];
     const trustRequirements: Record<string, ToolTrustLevel> = {};
     definitions.filter((tool) => {
@@ -135,8 +137,9 @@ export class AgentRunToolResolver {
         : { decision: 'neutral' as const, reason: 'no-runtime-policy' };
       const profileDecision = profileResult.decision;
       const isIntent = matchesIntentTools(aliases, intentNames);
+      const isAlwaysExposed = isProfileAlwaysExpose(exposureProfile, dynamicTool) || isIntrinsicMetaTool(dynamicTool.name);
       const allowListMiss = profileDecision === 'blocked' && profileResult.reason === 'not-in-profile-allow-list';
-      if (profileDecision === 'blocked' && !(isIntent && allowListMiss)) {
+      if (profileDecision === 'blocked' && !((isIntent || isAlwaysExposed) && allowListMiss)) {
         return false;
       }
       if (
@@ -150,6 +153,7 @@ export class AgentRunToolResolver {
 
       if (aliases.some((alias) => isDestructiveExposureTool(alias) || isDestructiveExposureTool(dynamicTool.name))) {
         if (!isApproved) {
+          onDemandCatalogTools.push(dynamicTool);
           return false;
         }
         dynamicToolResults.push(dynamicTool);
@@ -162,7 +166,8 @@ export class AgentRunToolResolver {
       }
 
       if (aliases.includes('web_search')) {
-        if (!this.shouldExposeWebSearch(run, request, aliases, requested, exposed)) {
+        if (!this.shouldExposeWebSearch(run, request, aliases, requested, exposed, dynamicTool, exposureProfile)) {
+          onDemandCatalogTools.push(dynamicTool);
           return false;
         }
         dynamicToolResults.push(dynamicTool);
@@ -180,6 +185,7 @@ export class AgentRunToolResolver {
             dynamicToolResults.push(dynamicTool);
             return true;
           }
+          onDemandCatalogTools.push(dynamicTool);
           return false;
         }
         dynamicToolResults.push(dynamicTool);
@@ -200,7 +206,11 @@ export class AgentRunToolResolver {
           const id = entry.id.toLowerCase();
           return aliases.includes(id) && entry.requiresApproval !== true && entry.risk === 'safe';
         }) || matchesIntentTools(aliases, intentNames);
-      if (exposureMatch) dynamicToolResults.push(dynamicTool);
+      if (exposureMatch) {
+        dynamicToolResults.push(dynamicTool);
+      } else {
+        onDemandCatalogTools.push(dynamicTool);
+      }
       return exposureMatch;
     });
 
@@ -240,8 +250,8 @@ export class AgentRunToolResolver {
     // F3: trust-blocked tools stay LISTABLE in the catalog with their
     // requirement, but are absent from the exposed set (fail-closed).
     const catalogTools = trustBlockedTools.length > 0
-      ? uniqueToolDefinitions([...rankedTools, ...syntheticTools, ...trustBlockedTools])
-      : uniqueToolDefinitions([...rankedTools, ...syntheticTools]);
+      ? uniqueToolDefinitions([...rankedTools, ...onDemandCatalogTools, ...syntheticTools, ...trustBlockedTools])
+      : uniqueToolDefinitions([...rankedTools, ...onDemandCatalogTools, ...syntheticTools]);
     this.toolCatalogByRun.set(run.id, {
       allTools: catalogTools,
       exposedToolNames: new Set(uniqueTools.map((tool) => tool.name)),
@@ -600,17 +610,32 @@ export class AgentRunToolResolver {
     aliases: string[],
     requested: Set<string>,
     exposed: Array<{ id: string; risk?: string; requiresApproval?: boolean }>,
+    tool?: ToolDefinition,
+    exposureProfile?: ToolExposureProfileName,
   ): boolean {
+    const metadata = {
+      ...run.metadata,
+      ...(request.metadata || {}),
+    };
+    // Explicit opt-out always wins over declarative exposure (ADR-058):
+    // a user-facing toggle that sends webSearchEnabled:false must hide the
+    // network tool even though the tool declares exposure:'always'.
+    if (metadata.webSearchEnabled === false || metadata.enableWebTools === false || metadata.allowWebSearch === false) {
+      return false;
+    }
     if (aliases.some((alias) => requested.has(alias))) {
       return true;
     }
     if (exposed.some((entry) => aliases.includes(entry.id.toLowerCase()))) {
       return true;
     }
-    const metadata = {
-      ...run.metadata,
-      ...(request.metadata || {}),
-    };
-    return truthy(metadata.enableWebTools) || truthy(metadata.webSearchEnabled) || truthy(metadata.allowWebSearch);
+    if (truthy(metadata.enableWebTools) || truthy(metadata.webSearchEnabled) || truthy(metadata.allowWebSearch)) {
+      return true;
+    }
+    // Declarative always-expose (UnifiedSearchTool declares it): the
+    // special-case gate must not silently override the declaration.
+    return tool !== undefined && exposureProfile !== undefined
+      ? isProfileAlwaysExpose(exposureProfile, tool)
+      : false;
   }
 }

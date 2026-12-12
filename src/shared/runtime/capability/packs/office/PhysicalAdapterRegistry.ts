@@ -225,6 +225,26 @@ export class PhysicalAdapterRegistry {
 
   private async instantiate(entry: AdapterEntry): Promise<LiveAdapters> {
     if (entry.type === 'email') {
+      if (String(entry.config?.protocol || '').toLowerCase() === 'jmap') {
+        const { JmapMailAdapter } = await import('./adapters/JmapMailAdapter.js');
+        const jmap = new JmapMailAdapter({
+          sessionUrl: String(entry.config.sessionUrl || ''),
+          bearerToken: String(entry.config.bearerToken || ''),
+        });
+        const mailbox: UniversalMailboxAdapter = {
+          providerId: 'jmap',
+          fetchThreads: async (_folder, limit) => {
+            await jmap.queryRecentMessages(limit ?? 20);
+            return [];
+          },
+          fetchThreadById: async () => null,
+          sendEmail: async () => {
+            throw new Error('JMAP outbound send requires Email/set submission configuration.');
+          },
+          markAsRead: async () => false,
+        };
+        return { mailbox, calendar: null, channel: null, watcherStop: null };
+      }
       const { LiveImapSmtpMailboxAdapter } = await import('./adapters/LiveImapSmtpMailboxAdapter.js');
       const { CapabilityEventWatcher } = await import('./CapabilityEventWatcher.js');
       const mailbox = new LiveImapSmtpMailboxAdapter(entry.config as never);

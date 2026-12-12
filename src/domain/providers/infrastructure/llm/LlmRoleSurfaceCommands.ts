@@ -58,7 +58,7 @@ export class LlmRoleSurfaceCommands {
       `telemetry: default=${cfg.telemetry.turnsDefault} strong=${cfg.telemetry.turnsStrong} prompts=${cfg.telemetry.setupPromptsShown} completed=${cfg.telemetry.setupCompleted}`,
       ...healthLines,
       '',
-      'Commands: /model setup | /model default <provider/model> | /model strong <provider/model> | /strong on|off',
+      'Commands: /model setup | /model default <provider/model> | /model strong <provider/model> | /model planner <provider/model> | /model executor <provider/model> | /strong on|off',
     ].join('\n');
   }
 
@@ -157,6 +157,8 @@ export class LlmRoleSurfaceCommands {
       default?: LlmRoleBinding | null;
       strong?: LlmRoleBinding | null;
       background?: LlmRoleBinding | null;
+      planner?: LlmRoleBinding | null;
+      executor?: LlmRoleBinding | null;
       source: 'slash';
     } = { source: 'slash' };
     patch[role] = resolved.binding;

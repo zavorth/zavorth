@@ -15,6 +15,7 @@ import {
   sanitizeLlmEgressPayload,
 } from '../../../../../domain/security/LlmEgressGuard.js';
 import { createMiddlewareBudget } from '../../../../../contracts/middleware/ZavorthMiddlewareChainContract.js';
+import { logger } from '../../../../../logger.js';
 import { runPluginOsHook } from '../../../../ecosystem/application/PluginOsHookPipelineAccess.js';
 import { uniqueProvidersFromHops } from '../UserStackProviderChain.js';
 import { ProviderHotPathCircuitBreaker } from '../ProviderHotPathCircuitBreaker.js';
@@ -350,7 +351,6 @@ export async function executeLlmRuntimeDetailed(
   const fabric = ctx.fabricResilience ?? getFabricResilienceRuntime();
   const attempts: LlmRuntimeProviderAttempt[] = [];
   let lastError: unknown = null;
-
   for (const providerName of providerChain) {
     throwIfAborted(options?.signal);
     const providerOptions = resolveLlmProviderChatOptions(providerName, primaryProviderName, options);

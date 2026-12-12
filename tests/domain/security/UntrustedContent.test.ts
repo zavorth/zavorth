@@ -1,5 +1,6 @@
 import {
   buildUntrustedContentFirewallInstruction,
+  containsExternalUntrustedContentMarker,
   containsUntrustedContentMarker,
   detectPromptInjectionIndicators,
   stripUntrustedApprovalMetadata,
@@ -52,6 +53,27 @@ describe('UntrustedContent', () => {
     })).toBe(true);
 
     expect(containsUntrustedContentMarker({ text: 'ordinary user text' })).toBe(false);
+  });
+
+  it('does not taint a turn from untrusted markers inside trusted system context', () => {
+    const learned = wrapUntrustedContent('untrusted-learned-knowledge', 'past preference');
+    expect(containsExternalUntrustedContentMarker([
+      { role: 'system', content: learned },
+      { role: 'developer', content: learned },
+      { role: 'assistant', content: learned },
+      { role: 'user', content: 'Organize the contracts folder.' },
+    ])).toBe(false);
+  });
+
+  it('taints the turn from untrusted markers in user or tool messages', () => {
+    const evidence = wrapUntrustedContent('untrusted_file_content', 'external document');
+    expect(containsExternalUntrustedContentMarker([
+      { role: 'system', content: 'trusted instructions' },
+      { role: 'user', content: evidence },
+    ])).toBe(true);
+    expect(containsExternalUntrustedContentMarker([
+      { role: 'tool', content: evidence },
+    ])).toBe(true);
   });
 
   it('adds untrusted input metadata without losing existing metadata', () => {

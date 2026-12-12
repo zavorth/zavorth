@@ -366,6 +366,17 @@ private readonly audioTranscription = new AudioTranscriptionService({
       resourceImpact,
     });
 
+    // ADR-058: client-declared turn intents (requestedTools / web-search
+    // toggle) merge with the NLU decision instead of being dropped.
+    const clientRequestedTools = Array.isArray(body.requestedTools)
+      ? body.requestedTools.filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
+      : [];
+    const mergedRequestedTools = Array.from(new Set([
+      ...responseDecision.requestedTools,
+      ...clientRequestedTools,
+      ...((composerRuntimeHints as Record<string, unknown>).webSearchEnabled === true ? ['web_search'] : []),
+    ]));
+
     // Central Channel Runtime Ingress:
     // Every surface (Web, Telegram, WhatsApp, Discord, Slack, CLI) routes through
     // CentralChannelRuntimeContract.receiveCanonicalEvent as the single canonical source of truth.
@@ -445,7 +456,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
               ...composerRuntimeHints,
             },
             resourceImpact,
-            requestedTools: responseDecision.requestedTools,
+            requestedTools: mergedRequestedTools,
             responseDecision,
             executionEngineDecision,
           });
@@ -469,7 +480,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
         : await this.maybeHandleDirectAgentConversation({
             sessionId,
             message,
-            requestedTools: responseDecision.requestedTools,
+            requestedTools: mergedRequestedTools,
             responseDecision,
             composerPayload: {
               mentions: normalizedComposerPayload.mentions,
@@ -778,6 +789,9 @@ private readonly audioTranscription = new AudioTranscriptionService({
       ...(workflowIntent ? { workflowIntent } : {}),
       ...(dynamicWorkflow ? { dynamicWorkflow } : {}),
       ...(engineDecision ? { engineDecision } : {}),
+      // ADR-058: the composer web-search toggle must reach the run metadata
+      // or the resolver can never honor an explicit opt-out/opt-in.
+      ...(typeof metadata.webSearchEnabled === 'boolean' ? { webSearchEnabled: metadata.webSearchEnabled } : {}),
       ...(typeof body.engineId === 'string' && body.engineId.trim() ? { engineId: body.engineId.trim() } : {}),
       effortControl,
     };
@@ -1256,6 +1270,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
           dynamicWorkflow: input.composerPayload?.dynamicWorkflow || null,
           providerName: input.composerPayload?.providerName || null,
           modelName: input.composerPayload?.modelName || null,
+          webSearchEnabled: input.composerPayload?.webSearchEnabled ?? null,
           allowProviderFallback: input.composerPayload?.allowProviderFallback !== false,
         },
       },
@@ -1327,6 +1342,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
         dynamicWorkflow: input.composerPayload?.dynamicWorkflow || null,
         providerName: input.composerPayload?.providerName || null,
         modelName: input.composerPayload?.modelName || null,
+        webSearchEnabled: input.composerPayload?.webSearchEnabled ?? null,
         allowProviderFallback: input.composerPayload?.allowProviderFallback !== false,
         executionEngineDecision: input.executionEngineDecision || null,
         unifiedGatewayAvailable: Boolean(this.resolveUnifiedGateway()),
@@ -1414,7 +1430,14 @@ private readonly audioTranscription = new AudioTranscriptionService({
       case 'opencode':
         return config.openCodeModel || 'current model not provided';
       default:
-        return 'current model not provided';
+        return (
+          String(
+            process.env.ZAVORTH_MODEL_ID
+              || process.env.ZAVORTH_DEFAULT_MODEL
+              || process.env.LLM_MODEL
+              || '',
+          ).trim() || 'current model not provided'
+        );
     }
   }
 

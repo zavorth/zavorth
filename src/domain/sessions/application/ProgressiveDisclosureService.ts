@@ -143,7 +143,7 @@ export class ProgressiveDisclosureService {
    * Gets or creates the disclosure state for a user.
    * Loads from disk if available and persistence is enabled.
    */
-  getState(userId: string, profileId: ZavorthExperienceProfileId): UserDisclosureState {
+  getState(userId: string, profileId?: ZavorthExperienceProfileId): UserDisclosureState {
     let state = this.userStates.get(userId);
     if (!state) {
       // Try loading from disk
@@ -153,7 +153,7 @@ export class ProgressiveDisclosureService {
 
       if (!state) {
         state = {
-          profileId,
+          profileId: profileId ?? 'personal',
           currentLevel: 'basic',
           milestonesAchieved: [],
           suggestionsShown: [],
@@ -212,7 +212,7 @@ export class ProgressiveDisclosureService {
    * Returns the current disclosure level for a user.
    */
   getLevel(userId: string): DisclosureLevel {
-    return this.userStates.get(userId)?.currentLevel ?? 'basic';
+    return this.getState(userId).currentLevel;
   }
 
   /**

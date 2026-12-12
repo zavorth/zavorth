@@ -111,6 +111,29 @@ describe('AgenticRouteClassifier', () => {
     expect(decision.signals).toContain('structured-prefer-remote-agent');
   });
 
+  it('keeps an explicit non-Gemini provider selection instead of hijacking to interactions (ADR-058)', () => {
+    (asPartial(config)).geminiInteractionsEnabled = true;
+    (asPartial(config)).geminiInteractionsApiKey = 'test-key';
+    const naturalFirst = new NaturalFirstRunClassifier().classify({
+      text: 'Analise esse erro e explique o plano com evidencias.',
+      channel: 'web',
+      userId: 'u1',
+    });
+
+    const decision = new AgenticRouteClassifier().decide({
+      request: {
+        userId: 'u1',
+        channel: 'web',
+        text: 'Analise esse erro e explique o plano com evidencias.',
+        metadata: { preferInteractions: true, providerName: 'nvidia' },
+      },
+      naturalFirst,
+    });
+
+    expect(decision.selectedRoute).toBe('standard-llm');
+    expect(decision.signals).toContain('explicit-provider-kept');
+  });
+
   it('falls back to standard route when interactions are disabled even with structured prefer', () => {
     (asPartial(config)).geminiInteractionsEnabled = false;
     (asPartial(config)).geminiInteractionsApiKey = 'test-key';

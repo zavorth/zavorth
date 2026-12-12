@@ -27,12 +27,18 @@ export interface ExternalAgentGatewayBootstrap {
  * exposes everything through the central ServiceRegistry.
  */
 export function bootstrapExternalAgentGateway(): ExternalAgentGatewayBootstrap {
+  const stageStartedAt = Date.now();
+  const markStage = (label: string): void => {
+    logger.info(`[BOOT-TIMING] external-agent-gateway/${label} ${Date.now() - stageStartedAt}ms`);
+  };
   const transportRegistry = new ExternalAgentTransportAdapterRegistry();
   const gateway = getSharedExternalAgentGateway({
     projectRoot: process.cwd(),
   });
+  markStage('shared-gateway');
 
   registerDefaultProfiles(gateway);
+  markStage('default-profiles');
   registerInServiceRegistry(transportRegistry, gateway);
 
   logger.info(

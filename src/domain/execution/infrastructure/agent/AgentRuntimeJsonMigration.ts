@@ -265,13 +265,14 @@ function verifyMigration(
 ): AgentRuntimeJsonMigrationReport {
   const readBackDb = openMigrationDatabase(options);
   try {
-    const targetRuns = readAllRuns(new SqliteAgentRunStore({ db: readBackDb }));
-    const targetJobs = readAllJobs(new SqliteAgentWorkflowQueueStore({ db: readBackDb }));
-    if (targetRuns.length < receipt.target.runs || targetJobs.length < receipt.target.jobs) {
-      throw new Error('SQLite read-back counts are lower than the receipted migration counts.');
-    }
-
+    new SqliteAgentRunStore({ db: readBackDb });
+    new SqliteAgentWorkflowQueueStore({ db: readBackDb });
     if (!receipt.readBackVerified) {
+      const targetRuns = readAllRuns(new SqliteAgentRunStore({ db: readBackDb }));
+      const targetJobs = readAllJobs(new SqliteAgentWorkflowQueueStore({ db: readBackDb }));
+      if (targetRuns.length < receipt.target.runs || targetJobs.length < receipt.target.jobs) {
+        throw new Error('SQLite read-back counts are lower than the receipted migration counts.');
+      }
       if (
         (receipt.runs.snapshotPath && hashFile(receipt.runs.snapshotPath) !== receipt.runs.sha256)
         || (receipt.jobs.snapshotPath && hashFile(receipt.jobs.snapshotPath) !== receipt.jobs.sha256)
@@ -288,18 +289,27 @@ function verifyMigration(
       readBackDb.prepare(
         'UPDATE _zavorth_migrations SET receipt_json = ? WHERE version = ?',
       ).run(JSON.stringify(verifiedReceipt), JSON_CUTOVER_MIGRATION_VERSION);
-    } else {
-      const runIds = new Set(targetRuns.map((run) => run.id));
-      const jobIds = new Set(targetJobs.map((job) => job.id));
-      if (receipt.runs.ids.some((id) => !runIds.has(id)) || receipt.jobs.ids.some((id) => !jobIds.has(id))) {
-        throw new Error('SQLite read-back is missing a receipted migration identity.');
-      }
+    }
+
+    const runIds = new Set(
+      (readBackDb.prepare('SELECT id FROM agent_runs').all() as Array<{ id: unknown }>)
+        .map((row) => String(row.id)),
+    );
+    const jobIds = new Set(
+      (readBackDb.prepare('SELECT id FROM agent_workflow_jobs').all() as Array<{ id: unknown }>)
+        .map((row) => String(row.id)),
+    );
+    if (runIds.size < receipt.target.runs || jobIds.size < receipt.target.jobs) {
+      throw new Error('SQLite read-back counts are lower than the receipted migration counts.');
+    }
+    if (receipt.runs.ids.some((id) => !runIds.has(id)) || receipt.jobs.ids.some((id) => !jobIds.has(id))) {
+      throw new Error('SQLite read-back is missing a receipted migration identity.');
     }
 
     return {
       snapshotDir: receipt.snapshotDir,
-      runs: { source: receipt.runs.count, target: targetRuns.length },
-      jobs: { source: receipt.jobs.count, target: targetJobs.length },
+      runs: { source: receipt.runs.count, target: runIds.size },
+      jobs: { source: receipt.jobs.count, target: jobIds.size },
       readBack: true,
       readBackConnection: options.db ? 'injected' : 'reopened',
     };

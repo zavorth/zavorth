@@ -2,6 +2,7 @@ import type { Bot } from 'grammy';
 import { logger } from '../../../../../../logger.js';
 import { HoneypotMonitor } from "../../../../../observability/monitoring/HoneypotMonitor.js";
 import type { SecurityLockService } from '../../../../../../domain/governance/application/services/SecurityLockService.js';
+import { config } from '../../../../../../shared/config/index.js';
 
 type TelegramHoneypotGateway = {
   securityLock: SecurityLockService;
@@ -25,5 +26,5 @@ export function createTelegramHoneypotMonitor(gateway: TelegramHoneypotGateway):
         }
       }
     }
-  });
+  }, undefined, config.honeypotUserAlerts);
 }

@@ -281,9 +281,9 @@ export function initializeTelegramTaskRuntime(
       taskOrchestrationController: gateway.taskOrchestrationController as unknown as ConstructorParameters<
         typeof SurfaceTaskDispatchService
       >[0]['taskOrchestrationController'],
-      surfaceIdentityService: gateway.surfaceIdentityService as unknown as ConstructorParameters<
-        typeof SurfaceTaskDispatchService
-      >[0]['surfaceIdentityService'],
+      // NOTE: gateway.surfaceIdentityService is an ISurfaceProjection
+      // (linkIdentity only); it must NOT be passed as SurfaceIdentityService.
+      // The dispatcher defaults to the real SurfaceIdentityService.
     });
     ServiceRegistry.register(
       ServiceTokens.OperatorSurfaceTaskDispatchService,

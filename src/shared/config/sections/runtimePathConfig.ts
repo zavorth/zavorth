@@ -519,7 +519,9 @@ export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFil
     hostAutoRepairStateFile: path.resolve(projectRoot, 'data', 'runtime', 'host-autorepair-state.json'),
     processLockFile:
       process.env.ZAVORTH_PROCESS_LOCK_FILE ||
-      path.resolve(projectRoot, 'data', 'runtime', 'zavorth-runtime.lock.json'),
+      (process.env.ZAVORTH_HOME
+        ? path.resolve(process.env.ZAVORTH_HOME, 'data', 'runtime', 'zavorth-runtime.lock.json')
+        : runtimePath('zavorth-runtime.lock.json')),
     telegramProcessLockFile: path.resolve(projectRoot, 'data', 'runtime', 'telegram-bot.lock.json'),
     gatewaySessionLedgerDir:
       process.env.ZAVORTH_GATEWAY_SESSION_LEDGER_DIR ||
@@ -548,6 +550,9 @@ export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFil
     windowsSessionStatusScriptPath: path.resolve(projectRoot, 'scripts', 'windows-session-status.ps1'),
     stitchArtifactsDir: path.resolve(projectRoot, 'data', 'artifacts', 'stitch'),
     stitchTimeoutSeconds: parseEnvInt(process.env.STITCH_TIMEOUT_SECONDS, 240),
+    debugToolLoop: parseEnvInt(process.env.ZAVORTH_DEBUG_TOOLLOOP, 0) === 1,
+    compressContext: parseEnvInt(process.env.ZAVORTH_COMPRESS_CONTEXT, 0) === 1,
+    honeypotUserAlerts: (process.env.ZAVORTH_HONEYPOT_USER_ALERTS || '').toLowerCase() === 'true',
     stitchDefaultDeviceType: process.env.STITCH_DEFAULT_DEVICE_TYPE || 'AGNOSTIC',
     stitchDefaultModelId: process.env.STITCH_DEFAULT_MODEL_ID || '',
     autoRepairMaxAttempts: parseEnvInt(process.env.ZAVORTH_AUTOREPAIR_MAX_ATTEMPTS, 2),
@@ -603,5 +608,6 @@ export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFil
       (raw) => raw || '',
       '',
     ),
+    ttsVoicesByLanguage: loadVoiceYaml().ttsVoicesByLanguage ?? {},
   };
 }

@@ -31,6 +31,8 @@ export interface VoiceYamlSection {
   readonly ttsVoice?: string;
   readonly ttsVoiceEn?: string;
   readonly ttsVoiceEs?: string;
+  /** Per-language Edge voice overrides, keyed by language subtag (`pt`, `ja`, ...). */
+  readonly ttsVoicesByLanguage?: Record<string, string>;
   readonly sttProvidersDir?: string;
   readonly ttsProvidersDir?: string;
   readonly audioDeliveryUrl?: string;
@@ -40,6 +42,20 @@ export interface VoiceYamlSection {
 
 function pickString(value: unknown): string | undefined {
   return typeof value === 'string' ? value : undefined;
+}
+
+function pickStringRecord(value: unknown): Record<string, string> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return undefined;
+  }
+  const record: Record<string, string> = {};
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    const normalizedKey = key.trim().toLowerCase();
+    if (normalizedKey && typeof entry === 'string' && entry.trim()) {
+      record[normalizedKey] = entry.trim();
+    }
+  }
+  return Object.keys(record).length > 0 ? record : undefined;
 }
 
 function pickNumber(value: unknown): number | undefined {
@@ -72,6 +88,7 @@ export function loadVoiceYaml(projectRoot?: string): VoiceYamlSection {
     ttsVoice: pickString(section.ttsVoice),
     ttsVoiceEn: pickString(section.ttsVoiceEn),
     ttsVoiceEs: pickString(section.ttsVoiceEs),
+    ttsVoicesByLanguage: pickStringRecord(section.ttsVoicesByLanguage),
     sttProvidersDir: pickString(section.sttProvidersDir),
     ttsProvidersDir: pickString(section.ttsProvidersDir),
     audioDeliveryUrl: pickString(section.audioDeliveryUrl),

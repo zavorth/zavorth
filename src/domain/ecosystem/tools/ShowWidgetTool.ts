@@ -137,7 +137,7 @@ export class ShowWidgetTool extends BaseTool {
       category: 'surface-ui',
       requiredTrustLevel: 'read_only',
       tags: ['prism', 'widget', 'surface-ui'],
-      exposure: 'on-demand',
+      exposure: 'always',
     } satisfies ToolDeclarativeMetadata,
   };
 
@@ -168,13 +168,14 @@ export class ShowWidgetTool extends BaseTool {
       },
       widget_code: {
         type: 'string',
-        description: 'Self-contained executable markup with optional style and script tags.',
+        description:
+          'Self-contained HTML/CSS/SVG/JS for interactive visuals, simulations, or custom explorers. Host automatically injects theme tokens (--text-heading, --text-body, --text-muted, --prism-surface, --prism-border, --accent) and clean utility classes (.zv-card, .zv-stage, .zv-grid, .zv-row, .zv-pill, .zv-btn, .zv-btn-primary, .zv-slider, .zv-callout) plus auto-height resizing.',
       },
       template: {
         type: 'string',
         enum: [...WIDGET_KNOWN_TEMPLATE_IDS],
         description:
-          "Widget template. Macro-templates ('metric-card', 'chart-view', 'data-table', 'interactive-form', 'timeline-view', 'map-view', 'streaming-chart') take a JSON 'report' and save 90%+ tokens; native interaction templates ('ui-tree', 'quiz', 'interactive-choice', 'single-choice', 'multi-choice', 'simulator', 'slider') render directly on the client; custom runtime types ('html5-micro', 'react-tailwind', 'canvas-studio', 'webgl', 'mod-custom') take 'widget_code'. Diagrams use 'ui-tree' or a canvas runtime type; there is no separate 'diagram' template. Template ids registered at runtime by mods are also accepted.",
+          "Widget template. Native editorial templates ('ui-tree' supporting heading/text/math/metric/sources/image/media-gallery/audio/video/tabs/slider/input/radio-group/checkbox/breakdown/button/link/file-item/divider, 'quiz' with questions/options/correctId/explanation, 'interactive-choice', 'single-choice', 'multi-choice', 'metric-card', 'chart-view', 'streaming-chart', 'data-table', 'interactive-form', 'timeline-view', 'map-view', 'simulator', 'slider') take a JSON 'report'; bespoke interactive runtime types ('html5-micro', 'react-tailwind', 'canvas-studio', 'webgl', 'mod-custom') take 'widget_code'.",
       },
       externalScripts: {
         type: 'array',
@@ -616,6 +617,7 @@ export class ShowWidgetTool extends BaseTool {
       html: finalHtml,
       jsFunctions: finalJsFunctions,
       jsExpressions: finalJsExpressions,
+      ...(isNativeClientTemplate && report ? { report } : {}),
     };
 
     const activeBus = this.getEventBus();

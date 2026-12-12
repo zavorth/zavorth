@@ -49,6 +49,21 @@ export interface GeminiConstrainedPayload {
  * jsonSchema yield an empty payload. Pure: inputs are never mutated and
  * equal inputs yield equal payloads.
  */
+function stripUnsupportedGeminiSchemaKeys(schema: unknown): unknown {
+  if (Array.isArray(schema)) {
+    return schema.map(stripUnsupportedGeminiSchemaKeys);
+  }
+  if (!schema || typeof schema !== 'object') {
+    return schema;
+  }
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(schema as Record<string, unknown>)) {
+    if (key === 'additionalProperties' || key === '$schema') continue;
+    out[key] = stripUnsupportedGeminiSchemaKeys(value);
+  }
+  return out;
+}
+
 export function buildGeminiFunctionCallingConstrainedPayload(
   tools: readonly ToolDefinition[],
   request: ConstrainedDecodingRequest,
@@ -65,14 +80,14 @@ export function buildGeminiFunctionCallingConstrainedPayload(
   const functionDeclarations = tools.map((tool) => ({
     name: tool.name,
     description: tool.description,
-    parameters: tool.parameters,
+    parameters: stripUnsupportedGeminiSchemaKeys(tool.parameters) as ToolDefinition['parameters'],
   }));
 
   if (request.jsonSchema) {
     functionDeclarations.push({
       name: request.schemaName ?? 'structured_output',
       description: 'Emit the structured output payload.',
-      parameters: request.jsonSchema as ToolDefinition['parameters'],
+      parameters: stripUnsupportedGeminiSchemaKeys(request.jsonSchema) as ToolDefinition['parameters'],
     });
   }
 

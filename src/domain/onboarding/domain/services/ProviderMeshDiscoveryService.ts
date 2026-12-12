@@ -60,7 +60,7 @@ const CANONICAL_ENV_PROVIDERS: CanonicalEnvProvider[] = [
   { id: 'fireworks', name: 'Fireworks AI', envKey: 'FIREWORKS_API_KEY', baseUrl: 'https://api.fireworks.ai/inference/v1', defaultModel: 'accounts/fireworks/models/deepseek-r1' },
   { id: PROVIDER_IDS.openai, name: 'OpenAI', envKey: 'OPENAI_API_KEY', baseUrl: 'https://api.openai.com/v1', defaultModel: 'gpt-4o' },
   { id: PROVIDER_IDS.anthropic, name: 'Anthropic Claude', envKey: 'ANTHROPIC_API_KEY', baseUrl: 'https://api.anthropic.com/v1', defaultModel: 'claude-3-7-sonnet-20250219' },
-  { id: PROVIDER_IDS.gemini, name: 'Google Gemini', envKey: 'GEMINI_API_KEY', baseUrl: 'https://generativelanguage.googleapis.com', defaultModel: 'gemini-2.0-flash' },
+  { id: PROVIDER_IDS.gemini, name: 'Google Gemini', envKey: 'GEMINI_API_KEY', baseUrl: 'https://generativelanguage.googleapis.com', defaultModel: 'gemini-2.5-flash' },
   { id: 'mistral', name: 'Mistral AI', envKey: 'MISTRAL_API_KEY', baseUrl: 'https://api.mistral.ai/v1', defaultModel: 'mistral-large-latest' },
   { id: 'together', name: 'Together AI', envKey: 'TOGETHER_API_KEY', baseUrl: 'https://api.together.xyz/v1', defaultModel: 'meta-llama/Llama-3.3-70B-Instruct-Turbo' },
   { id: 'xai', name: 'xAI Grok', envKey: 'XAI_API_KEY', baseUrl: 'https://api.x.ai/v1', defaultModel: 'grok-2-latest' },

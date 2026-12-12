@@ -3,6 +3,7 @@ import type { NaturalFirstRunClassification } from './NaturalFirstRunClassifier.
 import type { UniversalAgentRequest } from './UniversalAgentRuntimeTypes.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 import { PROVIDER_IDS } from '../../../providers/catalog/ProviderIdentifiers.js';
+import { readExplicitProviderSelection } from '../../../../shared/config/sections/providerConfig.js';
 
 export type AgenticRouteKind = 'standard-llm' | 'llm-interactions' | 'remote-agent-preview';
 
@@ -111,6 +112,19 @@ export class AgenticRouteClassifier {
       };
     }
 
+    // ADR-058: an explicit user/operator provider choice outranks the
+    // interactions heuristic. Without this guard, an explicit NVIDIA (or
+    // any non-Gemini) selection is silently hijacked to gemini-interactions
+    // on heavy-effort turns.
+    if (this.hasExplicitNonGeminiProvider(params.request)) {
+      return this.standard(
+        mode,
+        'Explicit provider selection kept; agentic interactions routing not applied.',
+        [...signals, 'explicit-provider-kept'],
+        basePolicy,
+      );
+    }
+
     const interactionsCandidate = this.isInteractionsCandidate(params.request, params.naturalFirst, signals);
     if (interactionsCandidate && interactionsEnabled() && hasGeminiInteractionsCredential()) {
       return {
@@ -160,6 +174,22 @@ export class AgenticRouteClassifier {
       signals: Array.from(new Set(signals)),
       policy,
     };
+  }
+
+  private hasExplicitNonGeminiProvider(request: UniversalAgentRequest): boolean {
+    const metadata = (request.metadata || {}) as Record<string, unknown>;
+    const sessionRoute = (metadata.sessionModelRoute || {}) as Record<string, unknown>;
+    const candidates = [
+      normalizeSearchText(metadata.providerName),
+      normalizeSearchText(sessionRoute.providerName),
+      normalizeSearchText(request.modelProfile?.providerLabel),
+      normalizeSearchText(readExplicitProviderSelection().provider),
+    ];
+    const generic = new Set(['', 'zavorth', 'current model', 'provider not configured', 'provider not provided', 'auto']);
+    return candidates.some((candidate) => {
+      if (generic.has(candidate)) return false;
+      return !/gemini|google|vertex/.test(candidate);
+    });
   }
 
   private isInteractionsCandidate(

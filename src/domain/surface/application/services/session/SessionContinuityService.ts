@@ -93,7 +93,10 @@ export class SessionContinuityService {
     runtime: SessionContinuityRuntime = {},
   ) {
     this.now = runtime.now || (() => new Date());
-    this.surfaceIdentity = runtime.surfaceIdentityService || new SurfaceIdentityService();
+    const identityCandidate = runtime.surfaceIdentityService;
+    this.surfaceIdentity = identityCandidate && typeof identityCandidate.resolveRuntimeUserId === 'function'
+      ? identityCandidate
+      : new SurfaceIdentityService();
     this.tenantContext = runtime.tenantContextService || new TenantContextService();
     this.lifecycleLinks = runtime.executionLifecycleLinks || new ExecutionLifecycleLinkService();
     this.workspaceContinuity = runtime.workspaceContinuity || {

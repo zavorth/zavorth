@@ -37,6 +37,14 @@ import { InMemoryDecisionStore } from '../../decisions/infrastructure/InMemoryDe
 import { SqliteDecisionStore } from '../../decisions/infrastructure/SqliteDecisionStore.js';
 import type { DecisionStorePort } from '../../decisions/infrastructure/DecisionStore.js';
 import {
+  adaptInquiryToDecisionInput,
+  adaptPermissionToDecisionInput,
+  adaptValueTransactionToDecisionInput,
+  type UnifiedInquiryAdapterInput,
+  type UnifiedPermissionAdapterInput,
+  type UnifiedValueTransactionAdapterInput,
+} from '../../decisions/adapters/DecisionSystemUnificationAdapters.js';
+import {
   GatewayConversationError,
   type ConversationAuthContext,
   type GatewayConversationService,
@@ -1046,6 +1054,25 @@ export class GatewayConversationApprovalService {
     assertLegacyBinaryApprovalDecision(decision);
     this.#conversations.getConversation(ctx, decision.conversationId!);
     return deriveLegacyApprovalRecord(decision, this.#actionMeta.get(decision.id));
+  }
+
+  public async createUnifiedDecision(
+    ctx: ConversationAuthContext,
+    payload:
+      | { readonly kind: 'inquiry'; readonly input: UnifiedInquiryAdapterInput }
+      | { readonly kind: 'permission'; readonly input: UnifiedPermissionAdapterInput }
+      | { readonly kind: 'value_transaction'; readonly input: UnifiedValueTransactionAdapterInput },
+  ): Promise<DecisionRequest> {
+    const decisionInput =
+      payload.kind === 'inquiry'
+        ? adaptInquiryToDecisionInput(payload.input)
+        : payload.kind === 'permission'
+          ? adaptPermissionToDecisionInput(payload.input)
+          : adaptValueTransactionToDecisionInput(payload.input);
+    return this.#decisions.createAndPublish(
+      this.#toDecisionCtx(ctx),
+      decisionInput,
+    );
   }
 
   #recordAudit(

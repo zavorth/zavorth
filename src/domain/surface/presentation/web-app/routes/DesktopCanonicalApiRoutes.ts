@@ -48,6 +48,14 @@ import {
   PluginConfigSchemaService,
 } from '../../../../ecosystem/plugins/PluginConfigSchemaService.js';
 import { AgentProfilesAndCliService } from '../../../../ecosystem/AgentProfilesAndCliService.js';
+import { getSharedPrismRuntimeGovernance } from '../../../../prism/application/PrismRuntimeGovernanceService.js';
+import { FollowUpSuggestionService } from '../../../../execution/application/services/FollowUpSuggestionService.js';
+import { PluggablePaymentRailRegistry } from '../../../../value-hub/application/PluggablePaymentRailRegistry.js';
+import type { ValueHubApprovalIntegrationService } from '../../../../value-hub/chat/ValueHubApprovalIntegrationService.js';
+import { ServiceRegistry } from '../../../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../../../bootstrap/ServiceTokens.js';
+import { SessionEventLog } from '../../../../sessions/infrastructure/SessionEventLog.js';
+import { formatBoundedToolError } from '../../../../execution/application/services/ToolErrorRedactionService.js';
 import { logger } from '../../../../../logger.js';
 
 const sharedIdProtocolByDataDir = new Map<string, ZavorthIdProtocolService>();
@@ -1408,6 +1416,120 @@ export async function handleDesktopCanonicalApiRoutes(
       writeJsonFileAtomic(widgetsFile, allWidgets);
     }
     ctx.writeJson(res, { ok: true, widgetId, pinned }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/prism/governance/snapshot' && method === 'GET') {
+    const gov = getSharedPrismRuntimeGovernance();
+    ctx.writeJson(res, {
+      ok: true,
+      components: gov.listAllComponents(),
+      audit: gov.listAuditEntries(),
+    }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/prism/governance/data-functions/invoke' && method === 'POST') {
+    const body = (await ctx.readJsonBody(req)) as Record<string, unknown> | null;
+    const functionId = typeof body?.functionId === 'string' ? body.functionId.trim() : '';
+    const args = (body?.args && typeof body.args === 'object' ? body.args : {}) as Record<string, unknown>;
+    if (!functionId) {
+      ctx.writeJson(res, { ok: false, error: 'functionId is required' }, 400);
+      return true;
+    }
+    const gov = getSharedPrismRuntimeGovernance();
+    const result = await gov.invokeDataFunction(functionId, args, {
+      workspaceId: typeof body?.workspaceId === 'string' ? body.workspaceId : 'default',
+      agentId: typeof body?.agentId === 'string' ? body.agentId : 'operator',
+      sessionId: typeof body?.sessionId === 'string' ? body.sessionId : 'web',
+    });
+    if (!result.ok) {
+      ctx.writeJson(res, { ok: false, error: formatBoundedToolError(result.error) }, 400);
+      return true;
+    }
+    ctx.writeJson(res, result, 200);
+    return true;
+  }
+
+  if (pathname === '/api/chat/follow-ups' && method === 'POST') {
+    const body = (await ctx.readJsonBody(req)) as Record<string, unknown> | null;
+    const svc = new FollowUpSuggestionService();
+    const suggestions = await svc.suggestNextTurns({
+      userPrompt: typeof body?.userPrompt === 'string' ? body.userPrompt : '',
+      assistantReply: typeof body?.assistantReply === 'string' ? body.assistantReply : '',
+      maxSuggestions: typeof body?.maxSuggestions === 'number' ? body.maxSuggestions : 3,
+    });
+    ctx.writeJson(res, { ok: true, suggestions }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/value-hub/rails' && method === 'GET') {
+    const registry = new PluggablePaymentRailRegistry();
+    ctx.writeJson(res, { ok: true, rails: registry.list() }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/value-hub/evaluate' && method === 'POST') {
+    const body = (await ctx.readJsonBody(req)) as Record<string, unknown> | null;
+    const service = ServiceRegistry.has(ServiceTokens.ValueHubApprovalIntegrationService)
+      ? ServiceRegistry.get<ValueHubApprovalIntegrationService>(ServiceTokens.ValueHubApprovalIntegrationService)
+      : null;
+    if (!service) {
+      ctx.writeJson(res, { ok: false, error: 'ValueHubApprovalIntegrationService not registered.' }, 503);
+      return true;
+    }
+    const intent = {
+      intentId: typeof body?.intentId === 'string' ? body.intentId : randomUUID(),
+      personaId: typeof body?.personaId === 'string' ? body.personaId : 'operator',
+      rail: (typeof body?.rail === 'string' ? body.rail : 'paper') as 'pix' | 'virtual_card' | 'paper',
+      amount: typeof body?.amount === 'number' ? body.amount : 0,
+      currency: typeof body?.currency === 'string' ? body.currency : 'USD',
+      recipientOrMerchant: typeof body?.recipient === 'string' ? body.recipient : 'unknown',
+      description: typeof body?.description === 'string' ? body.description : 'Value Hub request',
+      requestedAt: new Date().toISOString(),
+    };
+    const result = await service.evaluateAndRoute(intent as never, (body?.bucket ?? null) as never);
+    ctx.writeJson(res, { ok: true, result }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/sessions/events/derive' && method === 'GET') {
+    const sessionId = url.searchParams.get('sessionId')?.trim() || '';
+    if (!sessionId) {
+      ctx.writeJson(res, { ok: false, error: 'sessionId is required' }, 400);
+      return true;
+    }
+    const log = new SessionEventLog(path.join(stateDir, 'session-events'));
+    ctx.writeJson(res, { ok: true, messages: log.deriveConversationMessages(sessionId) }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/sessions/events/append' && method === 'POST') {
+    const body = (await ctx.readJsonBody(req)) as Record<string, unknown> | null;
+    const sessionId = typeof body?.sessionId === 'string' ? body.sessionId.trim() : '';
+    const kind = typeof body?.kind === 'string' ? body.kind.trim() : '';
+    const messageId = typeof body?.messageId === 'string' ? body.messageId.trim() : '';
+    if (!sessionId || !kind || !messageId) {
+      ctx.writeJson(res, { ok: false, error: 'sessionId, kind, and messageId are required' }, 400);
+      return true;
+    }
+    const log = new SessionEventLog(path.join(stateDir, 'session-events'));
+    if (kind === 'turn.user') {
+      const event = log.append(sessionId, { kind: 'turn.user', messageId, content: String(body?.content ?? '') });
+      ctx.writeJson(res, { ok: true, event }, 200);
+      return true;
+    }
+    if (kind === 'turn.assistant_delta') {
+      const event = log.append(sessionId, { kind: 'turn.assistant_delta', messageId, delta: String(body?.delta ?? '') });
+      ctx.writeJson(res, { ok: true, event }, 200);
+      return true;
+    }
+    if (kind === 'turn.assistant_complete') {
+      const event = log.append(sessionId, { kind: 'turn.assistant_complete', messageId, content: String(body?.content ?? '') });
+      ctx.writeJson(res, { ok: true, event }, 200);
+      return true;
+    }
+    ctx.writeJson(res, { ok: false, error: `Unsupported event kind: ${kind}` }, 400);
     return true;
   }
 

@@ -1,6 +1,10 @@
 import fs from 'fs';
 import path from 'path';
-import { execFileSync } from 'child_process';
+import crypto from 'crypto';
+import { execFile } from 'child_process';
+import { promisify } from 'util';
+
+const execFileAsync = promisify(execFile);
 import { ToolHookPipelineService } from '../../workspace/application/ToolHookPipelineService.js';
 import { LlmRuntimeService } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../../execution/infrastructure/agent/RuntimeCompositionRoot.js';
@@ -37,10 +41,14 @@ function sanitizeGuideline(raw: string): string {
 
 export class ZavorthMemoryConsolidator {
   private static readonly MAX_HEALS_PER_SESSION = 5;
+  private static readonly CONSOLIDATION_COOLDOWN_MS = 60_000;
   private readonly hookPipeline: ToolHookPipelineService;
   private readonly llmRuntime: LlmRuntimeService;
   private registered = false;
   private healCount = 0;
+  private lastConsolidationAtMs = 0;
+  private lastDiffHash: string | null = null;
+  private inFlight = false;
   private unsubscribers: Array<() => void> = [];
 
   constructor(
@@ -55,23 +63,18 @@ export class ZavorthMemoryConsolidator {
     if (this.registered) return;
     this.registered = true;
 
-    logger.info('[MemoryConsolidator] Registering runtime.after_execute and gateway.after_dispatch listeners');
+    logger.info('[MemoryConsolidator] Registering gateway.after_dispatch listener');
 
     const readWorkspace = (payload: unknown): string | null => {
       const value = payload && typeof payload === 'object' ? (payload as Record<string, unknown>).workspace : null;
       return typeof value === 'string' ? value : null;
     };
-    const afterExecute = async (payload: unknown) => {
-      await this.consolidate(readWorkspace(payload));
-    };
     const afterDispatch = async (payload: unknown) => {
       await this.consolidate(readWorkspace(payload));
     };
 
-    const unsub1 = this.hookPipeline.registerListener('runtime.after_execute', afterExecute);
-    const unsub2 = this.hookPipeline.registerListener('gateway.after_dispatch', afterDispatch);
-
-    this.unsubscribers.push(unsub1, unsub2);
+    const unsub = this.hookPipeline.registerListener('gateway.after_dispatch', afterDispatch);
+    this.unsubscribers.push(unsub);
   }
 
   public unregister(): void {
@@ -81,6 +84,16 @@ export class ZavorthMemoryConsolidator {
   }
 
   public async consolidate(workspace: string | null): Promise<void> {
+    if (this.inFlight) {
+      return;
+    }
+    const nowMs = Date.now();
+    if (nowMs - this.lastConsolidationAtMs < ZavorthMemoryConsolidator.CONSOLIDATION_COOLDOWN_MS) {
+      return;
+    }
+    this.inFlight = true;
+    this.lastConsolidationAtMs = nowMs;
+
     const workspacePath = workspace ? path.resolve(workspace) : process.cwd();
     logger.info(`[MemoryConsolidator] Checking git modifications in workspace: ${workspacePath}`);
 
@@ -92,12 +105,13 @@ export class ZavorthMemoryConsolidator {
 
       let gitDiff: string;
       try {
-        gitDiff = execFileSync('git', ['diff'], {
+        const { stdout } = await execFileAsync('git', ['diff'], {
           cwd: workspacePath,
           encoding: 'utf8',
           timeout: GIT_DIFF_TIMEOUT_MS,
           maxBuffer: GIT_DIFF_MAX_BUFFER,
-        }).trim();
+        });
+        gitDiff = stdout.trim();
       } catch (error: unknown) {
         const err = asErrorLike(error);
         logger.warn('[MemoryConsolidator] git diff failed:', err.message);
@@ -108,6 +122,13 @@ export class ZavorthMemoryConsolidator {
         logger.debug('[MemoryConsolidator] No git changes detected.');
         return;
       }
+
+      const diffHash = crypto.createHash('sha256').update(gitDiff).digest('hex');
+      if (diffHash === this.lastDiffHash) {
+        logger.debug('[MemoryConsolidator] Git diff unchanged since last consolidation, skipping LLM call.');
+        return;
+      }
+      this.lastDiffHash = diffHash;
 
       if (this.healCount >= ZavorthMemoryConsolidator.MAX_HEALS_PER_SESSION) {
         logger.warn(`[MemoryConsolidator] Heal limit reached (${ZavorthMemoryConsolidator.MAX_HEALS_PER_SESSION}), skipping LLM call.`);
@@ -215,6 +236,8 @@ ${gitDiff.slice(0, 4000)}
       logger.info('[MemoryConsolidator] Guidelines successfully appended.');
     } catch (error: unknown) {
       logger.error('[MemoryConsolidator] Error during memory consolidation:', error);
+    } finally {
+      this.inFlight = false;
     }
   }
 

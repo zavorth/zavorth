@@ -14,6 +14,7 @@ import type {
   DecisionListFilter,
   DecisionStorePort,
 } from './DecisionStore.js';
+import { runSqliteMigrations } from '../../../shared/persistence/SqliteSchemaMigrator.js';
 
 export class SqliteDecisionStore implements DecisionStorePort {
   readonly #db: DatabaseSync;
@@ -28,7 +29,11 @@ export class SqliteDecisionStore implements DecisionStorePort {
   }
 
   #migrate(): void {
-    this.#db.exec(`
+    runSqliteMigrations(this.#db, [
+      {
+        version: 1,
+        name: 'decision_core_schema',
+        upSql: `
       CREATE TABLE IF NOT EXISTS decision_requests (
         id TEXT PRIMARY KEY,
         org_id TEXT NOT NULL,
@@ -97,7 +102,9 @@ export class SqliteDecisionStore implements DecisionStorePort {
         ON decision_requests (org_id, conversation_id, state);
       CREATE INDEX IF NOT EXISTS idx_decision_requests_group_created
         ON decision_requests (group_key, created_at);
-    `);
+    `,
+      },
+    ]);
   }
 
   saveRequest(request: DecisionRequest): void {

@@ -16,9 +16,18 @@ function resolveDefaultMigrationKey(): string {
   return [config.dbPath, config.runtimeDir, process.cwd()].join('|');
 }
 
+/**
+ * Legacy JSON archives live beside the database that replaces them. An
+ * isolated home therefore migrates only its own (usually absent) archive,
+ * never the project tree the process happens to run from.
+ */
+export function resolveLegacyRuntimeDir(dbPath: string): string {
+  return path.join(path.dirname(path.resolve(dbPath)), 'runtime');
+}
+
 export function createDefaultAgentRuntimeStores(): DefaultAgentRuntimeStores {
   const db = Database.getInstanceSync().getRawDb();
-  const legacyRuntimeDir = path.resolve(process.cwd(), 'data', 'runtime');
+  const legacyRuntimeDir = resolveLegacyRuntimeDir(config.dbPath);
   const migrationKey = resolveDefaultMigrationKey();
   if (completedMigrationKey !== migrationKey) {
     migrateAgentRuntimeJsonToSqlite({

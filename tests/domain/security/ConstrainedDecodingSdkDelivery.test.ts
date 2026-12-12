@@ -64,7 +64,7 @@ describe('Constrained decoding payload delivery via universal vendor adapters (F
     const provider = vendorAdapter('xai');
 
     await provider.chat([{ role: 'user', content: 'hi' }], tools, {
-      constrainedDecoding: { enabled: true, forcedToolName: 'read_file' },
+      constrainedDecoding: { enabled: true, forcedToolName: 'read_file', strict: true },
     });
 
     const body = capturedBody();
@@ -115,7 +115,7 @@ describe('Constrained decoding payload delivery via universal vendor adapters (F
     const provider = vendorAdapter('groq');
 
     await provider.chat([{ role: 'user', content: 'hi' }], tools, {
-      constrainedDecoding: { enabled: true, forcedToolName: 'read_file' },
+      constrainedDecoding: { enabled: true, forcedToolName: 'read_file', strict: true },
     });
 
     const body = capturedBody();
@@ -137,7 +137,7 @@ describe('Constrained decoding payload delivery via universal vendor adapters (F
     const provider = vendorAdapter('openai');
 
     await provider.chat([{ role: 'user', content: 'hi' }], tools, {
-      constrainedDecoding: { enabled: true, forcedToolName: 'read_file' },
+      constrainedDecoding: { enabled: true, forcedToolName: 'read_file', strict: true },
     });
 
     const body = capturedBody();

@@ -39,6 +39,13 @@ export interface ConstrainedDecodingRequest {
   readonly schemaName?: string;
   /** Force a specific tool when the family supports forced tool choice. */
   readonly forcedToolName?: string;
+  /**
+   * Emit tool schemas in strict mode (OpenAI structured tool calling).
+   * Strict mode requires fully-required parameter schemas, which general
+   * product tools do not satisfy; default is off for tool payloads and is
+   * only meaningful when the caller owns strict-compliant schemas.
+   */
+  readonly strict?: boolean;
 }
 
 /** Inputs consumed by the pure capability-inspection functions. */
