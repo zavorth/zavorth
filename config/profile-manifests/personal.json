@@ -18,12 +18,12 @@
     "maxDeniedAttempts": 3
   },
   "capabilities": {
-    "allow": ["review_council", "read_file", "list_directory", "get_datetime", "web_search", "zavorth_action"],
+    "allow": [],
     "requireApproval": ["workspace.write", "shell.exec", "write_file", "create_file", "remote_shell", "run_sandbox_code", "external.send"]
   },
   "surfaces": {
-    "default": "zavorthControl",
-    "allowed": ["cli", "zavorthControl", "web", "telegram", "api"]
+    "default": "desktop",
+    "allowed": ["cli", "desktop", "zavorthControl", "web", "telegram", "api"]
   },
   "memory": {
     "mode": "working",
