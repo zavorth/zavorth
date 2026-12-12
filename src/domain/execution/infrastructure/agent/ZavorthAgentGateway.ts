@@ -90,7 +90,6 @@ import type {
   UniversalReplyPacket,
 } from './UniversalAgentRuntimeTypes.js';
 import { asErrorLike, errorMessage } from '../../../../utils/errorLike.js';
-import { logger } from '../../../../logger.js';
 import { normalizeAgentPermissionChoice } from '../../../../contracts/permission/AgentPermissionContract.js';
 import { getAgentPermissionService } from '../../../../domain/governance/infrastructure/permissions/AgentPermissionService.js';
 import { assertSurfaceApproveGate } from '../../../../domain/../domain/surface/application/services/surface/SurfaceApprovalGate.js';

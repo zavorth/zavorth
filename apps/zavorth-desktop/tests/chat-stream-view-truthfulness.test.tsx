@@ -228,7 +228,7 @@ describe('ChatStreamView authoritative runtime records', () => {
     act(() => thoughtButton?.click());
 
     expect(renderedText()).toContain('Supplied runtime reasoning trace.');
-    expect(renderedText()).toContain('Used inspect_supplied_record');
+    expect(renderedText()).toContain('Read 1 file');
     expect(renderedText()).toContain('controlled.txt');
     expect(renderedText()).not.toMatch(/duck|higgsfield|simulator/i);
 

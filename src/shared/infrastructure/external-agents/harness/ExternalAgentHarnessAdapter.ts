@@ -19,7 +19,8 @@ export type HarnessSessionEvent =
   | { kind: 'tool_call'; toolCallId: string; toolName: string; args: Record<string, unknown>; timestampIso: string }
   | { kind: 'tool_result'; toolCallId: string; toolName: string; result: unknown; timestampIso: string }
   | { kind: 'output_chunk'; text: string; timestampIso: string }
-  | { kind: 'status'; status: 'connecting' | 'running' | 'paused' | 'interjected' | 'completed' | 'failed'; message?: string; timestampIso: string };
+  | { kind: 'status'; status: 'connecting' | 'running' | 'paused' | 'interjected' | 'completed' | 'failed'; message?: string; timestampIso: string }
+  | { kind: 'error'; error: string; timestampIso: string };
 
 export type HarnessSessionInput = {
   sessionId: string;

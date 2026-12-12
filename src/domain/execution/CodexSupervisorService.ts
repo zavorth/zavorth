@@ -90,6 +90,7 @@ export class CodexSupervisorService {
   private async runTask(task: SupervisorTask, options?: { working_directory?: string; env?: Record<string, string> }): Promise<void> {
     task.status = 'running';
     const start = Date.now();
+    const isKilled = (): boolean => task.status === 'killed';
 
     try {
       const { spawn } = await import('child_process');
@@ -101,7 +102,7 @@ export class CodexSupervisorService {
       const execResult = await new Promise<{ stdout: string; stderr: string; code: number; timedOut: boolean }>((resolve) => {
         const child = spawn(shell, shellArgs, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
         if (child.pid) {
-          this.runningProcesses.set(task.id, { pid: child.pid });
+          this.runningProcesses.set(task.id, { pid: child.pid, started: start });
         }
         let stdout = '';
         let stderr = '';
@@ -136,7 +137,7 @@ export class CodexSupervisorService {
       task.stderr = execResult.stderr.slice(0, 50000);
       task.exit_code = execResult.code;
 
-      if (task.status !== 'killed') {
+      if (!isKilled()) {
         if (execResult.timedOut) {
           task.status = 'timeout';
         } else if (execResult.code === 0) {

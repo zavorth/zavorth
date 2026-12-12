@@ -85,7 +85,10 @@ export class McpToolBridgeAdapter implements ExternalAgentHarnessAdapter {
   }
 
   public async connect(session: { sessionId: string; target: unknown }): Promise<HarnessConnection> {
-    const probeResult = await this.probe(session.target);
+    const target = (session.target && typeof session.target === 'object')
+      ? session.target as { command?: string; endpoint?: string; cwd?: string }
+      : {};
+    const probeResult = await this.probe(target);
     if (!probeResult.reachable) {
       throw new Error(
         `MCP target unreachable for session ${session.sessionId}: ${String(probeResult.metadata?.error ?? 'probe failed')}`,

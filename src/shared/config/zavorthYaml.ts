@@ -244,6 +244,7 @@ export const ZavorthYamlSchema = z
         ttsVoice: z.string().optional(),
         ttsVoiceEn: z.string().optional(),
         ttsVoiceEs: z.string().optional(),
+        ttsVoicesByLanguage: z.record(z.string(), z.string()).optional(),
         sttProvidersDir: z.string().optional(),
         ttsProvidersDir: z.string().optional(),
         audioDeliveryUrl: z.string().optional(),

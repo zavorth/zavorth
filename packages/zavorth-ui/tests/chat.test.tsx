@@ -138,7 +138,7 @@ describe('Chat Feature Components', () => {
       const view = await render(<TurnTokenomicsBadge tokenomics={mockTokenomics} />);
 
       expect(view.container.textContent).toContain('DeepSeek-V4.1-Flash');
-      expect(view.container.textContent).toContain('2,540 tokens');
+      expect(view.container.textContent).toContain('2.5k tokens');
       expect(view.container.textContent).toContain('0.28¢');
       expect(view.container.textContent).toContain('1.4s');
 

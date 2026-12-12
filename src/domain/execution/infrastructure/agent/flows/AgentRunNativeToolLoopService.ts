@@ -694,7 +694,7 @@ export class AgentRunNativeToolLoopService {
           const trustedExecutionAllowed =
             effectMapping.decision.action === 'allow' ||
             (sourceTrust === 'trusted-user' &&
-              execPosture.decision === 'auto_approved' &&
+              execPosture.decision === 'allow' &&
               (sessionTrustMode === 'collaborator' || sessionTrustMode === 'overlord'));
 
           if (safeObservation) {

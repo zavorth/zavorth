@@ -84,7 +84,7 @@ export async function activateGatewayControlSession(input: {
   const chatId = input.deps.getChatId(input.sessionId);
   const immediateControlPlane = {
     preferredTransport: 'ws' as const,
-    availableTransports: ['http', 'sse', 'ws'] as const,
+    availableTransports: ['http', 'sse', 'ws'] as Array<'http' | 'sse' | 'ws'>,
     websocketPath: '/api/domain/surface/web/gateway/ws',
     ssePath: '/api/domain/surface/web/events',
     statePath: '/api/domain/surface/web/state',
