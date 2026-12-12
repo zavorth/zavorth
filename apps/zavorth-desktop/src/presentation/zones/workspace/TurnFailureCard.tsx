@@ -1,5 +1,5 @@
 import React from 'react';
-import { FailureCard, triggerHaptic, type FailureCardActionType } from '@zavorth/ui';
+import { FailureCard, triggerHaptic, useTranslator, type FailureCardActionType } from '@zavorth/ui';
 import { openSettings } from '@/core/settings/SettingsBus';
 import { createNewSession } from '@/core/session/SessionBus';
 import { inferErrorSurface } from '@/core/failure/errorSurfaceInference';
@@ -23,6 +23,7 @@ export const TurnFailureCard: React.FC<TurnFailureCardProps> = ({
   onCompress,
   onEditLastPrompt,
 }) => {
+  const t = useTranslator();
   const surface = inferErrorSurface({
     errorText,
     rawSurface,
@@ -63,6 +64,7 @@ export const TurnFailureCard: React.FC<TurnFailureCardProps> = ({
   return (
     <div data-testid="assistant-turn-failure-card" className="pt-1">
       <FailureCard
+        body={surface?.code === 'unknown' ? t('error.layer.runtime.body') : undefined}
         variant="inline"
         surface={surface}
         errorText={errorText ?? undefined}

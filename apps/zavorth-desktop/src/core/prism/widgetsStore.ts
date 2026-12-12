@@ -103,11 +103,19 @@ export function togglePinDesktopWidget(widgetId: string): boolean {
   return nextPinned;
 }
 
+export interface WidgetJsonPatchOp {
+  readonly op: 'add' | 'replace' | 'remove';
+  readonly path: string;
+  readonly value?: unknown;
+}
+
 export interface WidgetStateSyncEvent {
   readonly widgetId: string;
   readonly sessionId?: string;
   readonly state: Record<string, unknown>;
   readonly patch: Record<string, unknown>;
+  readonly delta: readonly WidgetJsonPatchOp[];
+  readonly origin: 'local' | 'remote';
 }
 
 type WidgetStateSyncDispatcher = (event: WidgetStateSyncEvent) => void;
@@ -122,15 +130,46 @@ export function registerWidgetStateSyncDispatcher(dispatcher: WidgetStateSyncDis
   };
 }
 
-export function setDesktopWidgetState(widgetId: string, patch: Record<string, unknown>): void {
+function buildJsonPatchOps(
+  previous: Readonly<Record<string, unknown>>,
+  patch: Readonly<Record<string, unknown>>,
+): WidgetJsonPatchOp[] {
+  const ops: WidgetJsonPatchOp[] = [];
+  for (const [key, value] of Object.entries(patch)) {
+    const encodedPath = `/${key.replace(/~/g, '~0').replace(/\//g, '~1')}`;
+    if (value === undefined) {
+      if (key in previous) {
+        ops.push({ op: 'remove', path: encodedPath });
+      }
+    } else {
+      ops.push({
+        op: key in previous ? 'replace' : 'add',
+        path: encodedPath,
+        value,
+      });
+    }
+  }
+  return ops;
+}
+
+export function setDesktopWidgetState(
+  widgetId: string,
+  patch: Record<string, unknown>,
+  options?: { readonly origin?: 'local' | 'remote' },
+): void {
   const current = $desktopWidgets.get();
   const widget = current[widgetId];
   if (!widget) return;
 
-  const nextState = {
-    ...(widget.state ?? {}),
-    ...patch,
-  };
+  const previousState = widget.state ?? {};
+  const nextState: Record<string, unknown> = { ...previousState };
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) {
+      delete nextState[key];
+    } else {
+      nextState[key] = value;
+    }
+  }
 
   $desktopWidgets.set({
     ...current,
@@ -141,16 +180,83 @@ export function setDesktopWidgetState(widgetId: string, patch: Record<string, un
     },
   });
 
-  if (stateSyncDispatcher) {
+  const origin = options?.origin ?? 'local';
+  if (origin === 'local' && stateSyncDispatcher) {
+    const delta = buildJsonPatchOps(previousState, patch);
     try {
       stateSyncDispatcher({
         widgetId,
         sessionId: widget.sessionId,
         state: nextState,
         patch,
+        delta,
+        origin: 'local',
       });
-    } catch (error) { rendererLogger.debug('Gateway sync errors must never break local widget interaction.', error); }
+    } catch (error) {
+      rendererLogger.debug('Gateway sync errors must never break local widget interaction.', error);
+    }
   }
+}
+
+export function resetDesktopWidgetState(widgetId: string): void {
+  const current = $desktopWidgets.get();
+  const widget = current[widgetId];
+  if (!widget) return;
+
+  const previousState = widget.state ?? {};
+  const delta: WidgetJsonPatchOp[] = Object.keys(previousState).map((key) => ({
+    op: 'remove',
+    path: `/${key.replace(/~/g, '~0').replace(/\//g, '~1')}`,
+  }));
+
+  $desktopWidgets.set({
+    ...current,
+    [widgetId]: {
+      ...widget,
+      state: {},
+      updatedAt: Date.now(),
+    },
+  });
+
+  if (stateSyncDispatcher && delta.length > 0) {
+    try {
+      stateSyncDispatcher({
+        widgetId,
+        sessionId: widget.sessionId,
+        state: {},
+        patch: {},
+        delta,
+        origin: 'local',
+      });
+    } catch (error) {
+      rendererLogger.debug('Gateway sync errors must never break local widget reset.', error);
+    }
+  }
+}
+
+/**
+ * Applies an inbound AG-UI RFC 6902 STATE_DELTA patch array from the gateway
+ * or a coupled external agent without re-emitting a local sync event (anti-echo).
+ */
+export function applyRemoteWidgetStateDelta(
+  widgetId: string,
+  delta: readonly WidgetJsonPatchOp[],
+): boolean {
+  const current = $desktopWidgets.get();
+  const widget = current[widgetId];
+  if (!widget || !Array.isArray(delta) || delta.length === 0) return false;
+
+  const patch: Record<string, unknown> = {};
+  for (const op of delta) {
+    if (!op || typeof op.path !== 'string') continue;
+    const key = op.path.replace(/^\/+/, '').replace(/~1/g, '/').replace(/~0/g, '~');
+    if (!key) continue;
+    patch[key] = op.op === 'remove' ? undefined : op.value;
+  }
+
+  if (Object.keys(patch).length === 0) return false;
+  setDesktopWidgetState(widgetId, patch, { origin: 'remote' });
+  return true;
 }
 
 export function openWidgetInRail(widgetId: string): void {

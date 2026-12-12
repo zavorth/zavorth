@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { localeStore } from '../i18n/LocaleBus';
 import { refreshAssistantAvatar } from '../personalization/AssistantAvatarStore';
+import { refreshProvidersFromRuntime } from '../providers/ProvidersBus';
 import {
   createStableActionId,
   extractSelectedProfileId,
@@ -541,6 +542,8 @@ export function useUnifiedOnboarding(
         // The persona identity now carries the chosen avatar; refresh the
         // shared store so chat, sidebar and Settings show it without a relaunch.
         void refreshAssistantAvatar();
+      } else if (operation.step === 'provider' && result) {
+        void refreshProvidersFromRuntime();
       }
       return result;
     },

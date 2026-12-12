@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslator } from '@zavorth/ui';
 import type { GatewayOAuthProviderSummary } from '@zavorth/gateway-client-core';
+import { refreshProvidersFromRuntime } from '@/core/providers/ProvidersBus';
 import {
   disconnectGatewayOAuthProvider,
   fetchGatewayOAuthProviders,
@@ -21,10 +22,15 @@ export const ProviderOAuthAccountsSection: React.FC = () => {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const list = await fetchGatewayOAuthProviders();
-    setProviders(list);
-    setLoading(false);
-  }, []);
+    try {
+      const list = await fetchGatewayOAuthProviders();
+      setProviders(list);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t('common.error'));
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -42,6 +48,7 @@ export const ProviderOAuthAccountsSection: React.FC = () => {
       setErrorMsg(result.error || t('common.error'));
     }
     await load();
+    void refreshProvidersFromRuntime();
     setBusyId(null);
   };
 
@@ -53,6 +60,7 @@ export const ProviderOAuthAccountsSection: React.FC = () => {
       setErrorMsg(t('common.error'));
     }
     await load();
+    void refreshProvidersFromRuntime();
     setBusyId(null);
   };
 

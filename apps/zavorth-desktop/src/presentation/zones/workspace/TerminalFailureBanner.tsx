@@ -29,7 +29,7 @@ export const TerminalFailureBanner: React.FC = () => {
       <div className="flex items-center gap-2 min-w-0">
         <IconAlertTriangle size={14} stroke={1.8} className="text-zv-danger shrink-0" />
         <span className="font-medium text-zv-primary truncate">
-          {t('terminal.failureTitle')} ({failure.exitCode})
+          {t('terminal.failureTitle')}
         </span>
       </div>
       <div className="flex items-center gap-1.5 shrink-0">

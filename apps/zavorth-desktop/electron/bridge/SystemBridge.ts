@@ -1380,8 +1380,8 @@ export function registerSystemBridge(
             fs.unlinkSync(entryPath);
           }
         }
-      } catch {
-        // Non-critical cleanup failure; keep saved file.
+      } catch (error: unknown) {
+        console.warn('[SystemBridge] Non-critical cleanup failure; keeping saved file.', error);
       }
 
       return { ok: true, filePath: targetPath };
@@ -2620,11 +2620,18 @@ export function registerSystemBridge(
 
   const handleTemplatesPlan = async (
     _event: Electron.IpcMainInvokeEvent,
-    payload?: { readonly id?: string },
+    payload?: {
+      readonly id?: string;
+      readonly selection?: {
+        readonly skills?: readonly string[];
+        readonly integrations?: readonly string[];
+        readonly automations?: readonly string[];
+      };
+    },
   ): Promise<unknown> =>
     templatesFetch('/api/templates/add/plan', {
       method: 'POST',
-      body: JSON.stringify({ id: String(payload?.id ?? '') }),
+      body: JSON.stringify({ id: String(payload?.id ?? ''), selection: payload?.selection }),
     });
 
   const handleTemplatesApply = async (
@@ -2634,6 +2641,11 @@ export function registerSystemBridge(
       readonly agentName?: string;
       readonly planIntegrity?: string;
       readonly confirmRisk?: boolean;
+      readonly selection?: {
+        readonly skills?: readonly string[];
+        readonly integrations?: readonly string[];
+        readonly automations?: readonly string[];
+      };
     },
   ): Promise<unknown> =>
     templatesFetch('/api/templates/add/apply', {
@@ -2643,6 +2655,7 @@ export function registerSystemBridge(
         agentName: payload?.agentName,
         planIntegrity: payload?.planIntegrity,
         confirmRisk: payload?.confirmRisk === true,
+        selection: payload?.selection,
       }),
     });
 
@@ -2877,9 +2890,6 @@ export function registerSystemBridge(
         model: payload.defaultModel ?? prevEntry.model,
         models: payload.models ?? prevEntry.models,
         isCustom: payload.isCustom ?? prevEntry.isCustom,
-        ...(payload.apiKey && payload.apiKey.trim().length > 0
-          ? { apiKey: payload.apiKey.trim() }
-          : {}),
       };
       await gatewayFetch('/api/config', {
         method: 'PUT',
@@ -2968,11 +2978,27 @@ export function registerSystemBridge(
     } catch {
       if (payload.baseUrl && /^https?:\/\//i.test(payload.baseUrl)) {
         try {
+          const probeHeaders: Record<string, string> = {};
+          if (payload.apiKey && payload.apiKey.trim().length > 0) {
+            probeHeaders['Authorization'] = `Bearer ${payload.apiKey.trim()}`;
+          }
           const probe = await fetch(payload.baseUrl, {
-            method: 'HEAD',
+            method: 'GET',
+            headers: probeHeaders,
             signal: AbortSignal.timeout(3000),
           });
-          return { ok: probe.status < 500, latencyMs: Date.now() - start };
+          if (probe.status === 401 || probe.status === 403) {
+            return {
+              ok: false,
+              latencyMs: Date.now() - start,
+              error: `Credential rejected (HTTP ${probe.status})`,
+            };
+          }
+          return {
+            ok: probe.ok,
+            latencyMs: Date.now() - start,
+            ...(probe.ok ? {} : { error: `HTTP ${probe.status}` }),
+          };
         } catch (probeErr: unknown) {
           return {
             ok: false,

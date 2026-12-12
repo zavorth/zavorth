@@ -55,6 +55,8 @@ import { readScopedSetting } from '@/core/settings/ScopedSettingsStore';
 import { TerminalPane } from './TerminalPane';
 import { $activeRailWidgetId, $desktopWidgets } from '@/core/prism/widgetsStore';
 import { PrismWidgetSurface } from './prism/PrismWidgetSurface';
+import { PinnedWidgetsDashboard } from './PinnedWidgetsDashboard';
+import { PrismPlaygroundGallery } from './prism/PrismPlaygroundGallery';
 import { ZavorthStudioPane } from '../studio/ZavorthStudioPane';
 import { openFileInStudio } from '@/core/studio/StudioStore';
 import { SessionDetailsCard } from './SessionDetailsCard';
@@ -1647,7 +1649,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
         return <WatchesPane />;
       case 'widget':
         return (
-          <div className="flex-1 h-full overflow-y-auto p-3 bg-zv-canvas">
+          <div className="flex-1 h-full overflow-y-auto p-3 bg-zv-canvas space-y-4">
             {activeRailWidget ? (
               activeRailWidget.widgetCode ? (
                 <PrismWidgetSurface widget={activeRailWidget} fullView />
@@ -1657,9 +1659,10 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
                 </div>
               )
             ) : (
-              <div className="h-full flex items-center justify-center text-zv-muted text-[12px]">
-                {t('prism.widget.noSurfaceSelected')}
-              </div>
+              <>
+                <PinnedWidgetsDashboard onSendIntent={(prompt) => injectComposerContext(prompt)} />
+                <PrismPlaygroundGallery onSendIntent={(prompt) => injectComposerContext(prompt)} />
+              </>
             )}
           </div>
         );

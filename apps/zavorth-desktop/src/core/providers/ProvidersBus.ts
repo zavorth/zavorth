@@ -500,17 +500,26 @@ function syncProviderUpdateToHarness(record: ProviderRecord, explicitApiKey?: st
       : record.apiKey && record.apiKey !== '••••••••'
         ? record.apiKey
         : undefined;
-  void desktopBridge.providersSave({
-    id: record.id,
-    name: record.name,
-    type: record.type,
-    enabled: record.enabled,
-    baseUrl: record.baseUrl,
-    apiKey: sanitizedKey,
-    defaultModel: record.models[0]?.id,
-    models: record.models.map((model) => model.id),
-    isCustom: record.isCustom,
-  });
+  void desktopBridge
+    .providersSave({
+      id: record.id,
+      name: record.name,
+      type: record.type,
+      enabled: record.enabled,
+      baseUrl: record.baseUrl,
+      apiKey: sanitizedKey,
+      defaultModel: record.models[0]?.id,
+      models: record.models.map((model) => model.id),
+      isCustom: record.isCustom,
+    })
+    .then((res) => {
+      if (res && res.success === false) {
+        rendererLogger.warn(`[ProvidersBus] Failed to persist provider "${record.id}": ${res.error || 'unknown error'}`);
+      }
+    })
+    .catch((err) => {
+      rendererLogger.warn(`[ProvidersBus] Provider save IPC failed for "${record.id}":`, err);
+    });
 }
 
 /** Record a model in the recent models list. */

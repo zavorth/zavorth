@@ -8,6 +8,64 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function splitCallArgs(argsRaw: string): string[] {
+  const args: string[] = [];
+  let current = '';
+  let quote: '"' | "'" | null = null;
+  let escaped = false;
+
+  for (let i = 0; i < argsRaw.length; i += 1) {
+    const ch = argsRaw[i]!;
+    if (quote) {
+      if (escaped) {
+        current += ch;
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === quote) {
+        quote = null;
+      } else {
+        current += ch;
+      }
+      continue;
+    }
+
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === ',') {
+      const cleaned = current.trim();
+      if (cleaned.length > 0) args.push(cleaned);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  const tail = current.trim();
+  if (tail.length > 0) args.push(tail);
+  return args;
+}
+
+/**
+ * Extracts only syntactically complete OpenUI DSL lines during token-by-token
+ * streaming so partially typed trailing calls never cause visual flicker.
+ */
+export function extractCompleteOpenUiDslLines(partialRaw: string): string {
+  const lines = partialRaw.split(/\r?\n/);
+  const complete: string[] = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i]!.trim();
+    if (!line || line.startsWith('//') || line.startsWith('#')) continue;
+    const isLastLine = i === lines.length - 1;
+    const openIdx = line.indexOf('(');
+    const closeIdx = line.lastIndexOf(')');
+    if (isLastLine && (openIdx <= 0 || closeIdx <= openIdx)) {
+      continue;
+    }
+    complete.push(line);
+  }
+  return complete.join('\n');
+}
+
 /**
  * Parses a compact OpenUI streaming DSL line such as:
  *   Card("Title") | Heading("Revenue", "Q4") | Metric("MRR", "$42k") | Button("Run", "run audit")
@@ -24,14 +82,10 @@ function parseOpenUiDslCall(line: string, indexHint: number): PrismBlockNode | n
 
   const componentName = trimmed.slice(0, openIdx).trim();
   const argsRaw = trimmed.slice(openIdx + 1, closeIdx).trim();
-  const args = argsRaw
-    ? argsRaw
-        .split(',')
-        .map((part) => part.trim().replace(/^["']|["']$/g, ''))
-        .filter((part) => part.length > 0)
-    : [];
+  const args = argsRaw ? splitCallArgs(argsRaw) : [];
 
   switch (componentName.toLowerCase()) {
+    case 'card':
     case 'header':
     case 'heading':
     case 'title':
@@ -89,6 +143,23 @@ function parseOpenUiDslCall(line: string, indexHint: number): PrismBlockNode | n
         max: Number(args[2] ?? 100) || 100,
         defaultValue: Number(args[3] ?? 50) || 50,
       };
+    case 'math':
+    case 'formula':
+    case 'equation':
+      return {
+        type: 'math',
+        expression: args[0] ?? '',
+        caption: args[1],
+        displayMode: true,
+      };
+    case 'source':
+    case 'citation':
+      return args[1]
+        ? {
+            type: 'sources',
+            items: [{ title: args[0] ?? args[1], url: args[1], snippet: args[2] }],
+          }
+        : null;
     case 'divider':
     case 'hr':
       return { type: 'divider' };

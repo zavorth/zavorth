@@ -1,12 +1,11 @@
 import React from 'react';
 import type { MediaLightboxItem } from '@zavorth/ui/features/chat';
 import type { DesktopWidgetSpec } from '@/core/prism/contracts';
-import {
-  DesktopPrismWidgetHost,
-  type DesktopPrismWidgetHostHandle,
-} from './DesktopPrismWidgetHost';
+import { DesktopPrismWidgetHost, type DesktopPrismWidgetHostHandle } from './DesktopPrismWidgetHost';
 import { NativePrismWidget, isNativePrismTemplate } from './NativePrismWidget';
+import { PrismBlockRenderer } from './PrismBlockRenderer';
 import { UnsupportedWidgetState } from './native';
+import { translateAnyGenerativeUiToPrismTree } from '@/core/prism/prismAdapterRegistry';
 
 export interface PrismWidgetSurfaceProps {
   readonly widget: DesktopWidgetSpec;
@@ -48,6 +47,22 @@ export const PrismWidgetSurface: React.FC<PrismWidgetSurfaceProps> = ({
       <NativePrismWidget
         widget={widget}
         onIntent={onIntent}
+        onOpenLightbox={onOpenLightbox}
+      />
+    );
+  }
+
+  if (widget.report !== undefined && translateAnyGenerativeUiToPrismTree(widget.report)) {
+    return (
+      <PrismBlockRenderer
+        widget={widget}
+        onSendIntent={(prompt) => {
+          if (onIntent) {
+            onIntent(prompt);
+            return;
+          }
+          window.dispatchEvent(new CustomEvent('zavorth:composer:prompt', { detail: prompt }));
+        }}
         onOpenLightbox={onOpenLightbox}
       />
     );

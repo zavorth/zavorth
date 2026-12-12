@@ -16,6 +16,13 @@ export interface PrismMediaImageItem {
   readonly sourceTitle?: string;
 }
 
+export interface PrismSourceItem {
+  readonly title: string;
+  readonly url: string;
+  readonly snippet?: string;
+  readonly domain?: string;
+}
+
 export interface PrismTabItem {
   readonly id: string;
   readonly label: string;
@@ -113,6 +120,9 @@ export type PrismBlockNode =
       readonly alt?: string;
       readonly title: string;
       readonly subtitle?: string;
+      readonly badge?: string;
+      readonly badgeTone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger';
+      readonly note?: string;
       readonly sourceUrl?: string;
       readonly sourceTitle?: string;
     }
@@ -151,6 +161,30 @@ export type PrismBlockNode =
       readonly title?: string;
       readonly unit?: string;
       readonly parts: readonly PrismBreakdownPart[];
+    }
+  | {
+      readonly type: 'math';
+      readonly expression: string;
+      readonly caption?: string;
+      readonly displayMode?: boolean;
+    }
+  | {
+      readonly type: 'sources';
+      readonly label?: string;
+      readonly items: readonly PrismSourceItem[];
+    }
+  | {
+      readonly type: 'audio';
+      readonly src: string;
+      readonly title?: string;
+      readonly caption?: string;
+    }
+  | {
+      readonly type: 'video';
+      readonly src: string;
+      readonly poster?: string;
+      readonly title?: string;
+      readonly caption?: string;
     };
 
 export interface PrismBlockTreeDocument {
@@ -173,6 +207,63 @@ function asTrimmedString(value: unknown): string | undefined {
 
 function asFiniteNumber(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+}
+
+function asSafeUrl(value: unknown): string | undefined {
+  const raw = asTrimmedString(value);
+  if (!raw) return undefined;
+  if (/^https?:\/\//i.test(raw)) return raw;
+  return undefined;
+}
+
+function asSafeMediaSrc(value: unknown): string | undefined {
+  const raw = asTrimmedString(value);
+  if (!raw) return undefined;
+  if (/^(https?:\/\/|data:(image|audio|video)\/|blob:|file:\/\/)/i.test(raw)) {
+    return raw;
+  }
+  return undefined;
+}
+
+function groupConsecutiveMetrics(nodes: readonly PrismBlockNode[]): readonly PrismBlockNode[] {
+  const out: PrismBlockNode[] = [];
+  let metricRun: PrismBlockNode[] = [];
+
+  const flushRun = (): void => {
+    if (metricRun.length === 0) return;
+    if (metricRun.length === 1) {
+      out.push(metricRun[0]!);
+    } else {
+      out.push({
+        type: 'grid',
+        columns: metricRun.length >= 3 ? 3 : 2,
+        children: metricRun,
+      });
+    }
+    metricRun = [];
+  };
+
+  for (const node of nodes) {
+    if (node.type === 'metric') {
+      metricRun.push(node);
+      continue;
+    }
+    flushRun();
+    if (node.type === 'stack' && node.direction !== 'horizontal') {
+      out.push({ ...node, children: groupConsecutiveMetrics(node.children) });
+    } else if (node.type === 'tabs') {
+      out.push({
+        ...node,
+        tabs: node.tabs.map((tab) => ({ ...tab, children: groupConsecutiveMetrics(tab.children) })),
+      });
+    } else if (node.type === 'modal') {
+      out.push({ ...node, children: groupConsecutiveMetrics(node.children) });
+    } else {
+      out.push(node);
+    }
+  }
+  flushRun();
+  return out;
 }
 
 function parseRadioOptions(raw: unknown): readonly PrismRadioOption[] {
@@ -410,6 +501,16 @@ function parseBlockNode(
         alt: asTrimmedString(raw.alt) ?? title,
         title,
         subtitle: asTrimmedString(raw.subtitle) ?? asTrimmedString(raw.description),
+        badge: asTrimmedString(raw.badge),
+        badgeTone:
+          raw.badgeTone === 'accent' ||
+          raw.badgeTone === 'success' ||
+          raw.badgeTone === 'warning' ||
+          raw.badgeTone === 'danger' ||
+          raw.badgeTone === 'neutral'
+            ? raw.badgeTone
+            : undefined,
+        note: asTrimmedString(raw.note),
         sourceUrl: validatedSourceUrl,
         sourceTitle: asTrimmedString(raw.sourceTitle) ?? asTrimmedString(raw.source_title),
       };
@@ -534,6 +635,76 @@ function parseBlockNode(
         parts,
       };
     }
+    case 'math':
+    case 'formula':
+    case 'equation': {
+      const expression =
+        asTrimmedString(raw.expression) ??
+        asTrimmedString(raw.latex) ??
+        asTrimmedString(raw.formula) ??
+        asTrimmedString(raw.content);
+      if (!expression) return null;
+      return {
+        type: 'math',
+        expression,
+        caption: asTrimmedString(raw.caption) ?? asTrimmedString(raw.label),
+        displayMode: raw.displayMode !== false,
+      };
+    }
+    case 'sources':
+    case 'citations':
+    case 'references': {
+      const rawItems = Array.isArray(raw.items)
+        ? raw.items
+        : Array.isArray(raw.sources)
+          ? raw.sources
+          : [];
+      const items: PrismSourceItem[] = [];
+      for (const entry of rawItems) {
+        if (!isRecord(entry)) continue;
+        const url = asSafeUrl(entry.url ?? entry.href ?? entry.sourceUrl);
+        if (!url) continue;
+        const title =
+          asTrimmedString(entry.title) ??
+          asTrimmedString(entry.label) ??
+          asTrimmedString(entry.name) ??
+          url;
+        items.push({
+          title,
+          url,
+          snippet: asTrimmedString(entry.snippet) ?? asTrimmedString(entry.description),
+          domain: asTrimmedString(entry.domain),
+        });
+        if (items.length >= 12) break;
+      }
+      if (items.length === 0) return null;
+      return {
+        type: 'sources',
+        label: asTrimmedString(raw.label) ?? asTrimmedString(raw.title),
+        items,
+      };
+    }
+    case 'audio': {
+      const src = asSafeMediaSrc(raw.src ?? raw.url);
+      if (!src) return null;
+      return {
+        type: 'audio',
+        src,
+        title: asTrimmedString(raw.title) ?? asTrimmedString(raw.label),
+        caption: asTrimmedString(raw.caption) ?? asTrimmedString(raw.description),
+      };
+    }
+    case 'video': {
+      const src = asSafeMediaSrc(raw.src ?? raw.url);
+      if (!src) return null;
+      return {
+        type: 'video',
+        src,
+        poster: asSafeMediaSrc(raw.poster ?? raw.thumbnail),
+        title: asTrimmedString(raw.title) ?? asTrimmedString(raw.label),
+        caption: asTrimmedString(raw.caption) ?? asTrimmedString(raw.description),
+      };
+    }
     default:
       return null;
   }
@@ -580,9 +751,10 @@ export function parsePrismBlockTree(report: unknown): PrismBlockTreeDocument {
   }
   const rawBlocks = Array.isArray(report.blocks) ? report.blocks : [];
   const counter = { count: 0 };
-  const blocks = rawBlocks
+  const rawParsedBlocks = rawBlocks
     .map((item) => parseBlockNode(item, 0, counter))
     .filter((node): node is PrismBlockNode => node !== null);
+  const blocks = groupConsecutiveMetrics(rawParsedBlocks);
 
   const initialState: Record<string, string | number> = {};
   if (isRecord(report.initialState)) {

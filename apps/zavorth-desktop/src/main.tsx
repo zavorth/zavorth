@@ -9,6 +9,7 @@ import App from './App';
 import { startNativeChromeSync } from './core/bridge/NativeChrome';
 import { initializeRuntimeBrowserAuth } from './core/auth/RuntimeBrowserSession';
 import { DeepLinkBridge } from './core/shell/DeepLinkBridge';
+import { McpInstallDeepLinkDialog } from './presentation/zones/marketplace/McpInstallDeepLinkDialog';
 import {
   initializeLocale,
   localeOverridesStore,
@@ -54,6 +55,14 @@ const Root: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const surfaceParam =
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('surface')
+        : null;
+    if (surfaceParam === 'companion') {
+      return;
+    }
+
     const initGateway = async () => {
       try {
         await initializeGateway({
@@ -82,6 +91,7 @@ const Root: React.FC = () => {
         <RootErrorBoundary>
           <ToastProvider position="bottom-right" />
           <DeepLinkBridge />
+          <McpInstallDeepLinkDialog />
           <App />
         </RootErrorBoundary>
       </ThemeProvider>

@@ -1,6 +1,6 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { I18nProvider } from '@zavorth/ui';
 import {
   fetchCommandLanesSnapshot,
@@ -9,6 +9,7 @@ import {
 } from '../src/core/settings/GovernanceRuntimeService';
 import {
   decidePairingRequest,
+  decidePairingRequestOnGateway,
   generateTelegramPairingSession,
   messagingChannelsStore,
   pairingQueueStore,
@@ -19,6 +20,29 @@ import {
 } from '../src/core/settings/ChannelsRuntimeService';
 import { GovernanceOpsPanel } from '../src/presentation/zones/settings/panels/GovernanceOpsPanel';
 import { MessagingChannelsPanel } from '../src/presentation/zones/settings/panels/MessagingChannelsPanel';
+
+const gatewayHttpCalls = vi.hoisted(
+  () => [] as Array<{ path: string; body: string | undefined }>,
+);
+
+// Only the channel pairing decision is intercepted; every other gateway call
+// keeps the real client behaviour.
+vi.mock('../src/core/gateway/gatewayHttpClient', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/core/gateway/gatewayHttpClient')>();
+  return {
+    ...actual,
+    fetchGatewayHttpJson: async (path: string, init?: RequestInit) => {
+      gatewayHttpCalls.push({
+        path,
+        body: typeof init?.body === 'string' ? init.body : undefined,
+      });
+      if (path.startsWith('/api/channels/pairing/requests/')) {
+        return { ok: true, status: 200, data: { ok: true } };
+      }
+      return actual.fetchGatewayHttpJson(path, init);
+    },
+  };
+});
 
 describe('Phase 2 — Governance, Channels & Cloud Nodes', () => {
   let container: HTMLDivElement;
@@ -74,6 +98,22 @@ describe('Phase 2 — Governance, Channels & Cloud Nodes', () => {
 
     removeWebhookEndpoint(hook!.id);
     expect(webhookEndpointsStore.get()).toHaveLength(0);
+  });
+
+  it('sends the pairing decision to the request-scoped gateway route', async () => {
+    gatewayHttpCalls.length = 0;
+
+    const accepted = await decidePairingRequestOnGateway('pair-contract-1', 'approved');
+
+    expect(accepted).toBe(true);
+    const pairingCall = gatewayHttpCalls.find((call) => call.path.includes('/api/channels/pairing/'));
+    expect(pairingCall?.path).toBe('/api/channels/pairing/requests/pair-contract-1/decision');
+    expect(JSON.parse(pairingCall?.body ?? '{}')).toMatchObject({
+      requestId: 'pair-contract-1',
+      decision: 'approved',
+    });
+    // The canonical DM pairing route is no longer used by the channel caller.
+    expect(gatewayHttpCalls.some((call) => call.path === '/api/channels/pairing/decide')).toBe(false);
   });
 
   it('renders GovernanceOpsPanel and switches across approvals, logs, and maintenance tabs', async () => {

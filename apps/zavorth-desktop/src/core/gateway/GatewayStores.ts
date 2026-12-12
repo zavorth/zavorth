@@ -23,11 +23,17 @@ import type {
   SessionSummary,
 } from '@zavorth/gateway-client-core';
 import {
+  applyRemoteWidgetStateDelta,
   registerWidgetStateSyncDispatcher,
   upsertDesktopWidget,
+  type WidgetJsonPatchOp,
 } from '../prism/widgetsStore';
 import type { DesktopWidgetSpec } from '../prism/contracts';
 import { normalizeSessionLiveSteps } from '../session/liveStepsNormalizer';
+import {
+  inferErrorSurface,
+  userFacingErrorMessage,
+} from '../failure/errorSurfaceInference.js';
 import { notifyTurnCompleted } from '../notifications/NativeNotificationsBus';
 import { ingestForgeToolResult } from '../plugins/ForgeChatProposalParser';
 
@@ -639,8 +645,9 @@ export async function sendMessageToGateway(
   sessionId: string,
   content: string,
   attachments?: readonly ChatAttachment[],
+  options?: { readonly webSearchEnabled?: boolean },
 ): Promise<SessionSendResult> {
-  return getWorkspaceGatewayPort().sendSessionMessage(sessionId, content, attachments);
+  return getWorkspaceGatewayPort().sendSessionMessage(sessionId, content, attachments, options);
 }
 
 export async function getSessionHistoryFromGateway(
@@ -659,6 +666,22 @@ export async function getSessionHistoryFromGateway(
 // ============================================================================
 // Chat & Room Stores (Unified Transcript & Telemetry State)
 // ============================================================================
+
+/**
+ * Failure-carrying shapes read by `TurnFailureCard` consumers
+ * (`msg.error` / `msg.errorSurface` in ChatStreamView). Neither
+ * `WorkspaceMessage` nor `ChatMessage` declares these fields yet, so
+ * failure sinks attach them structurally.
+ */
+type WorkspaceMessageWithError = WorkspaceMessage & {
+  readonly error?: string;
+  readonly errorSurface?: ReturnType<typeof inferErrorSurface>;
+};
+
+type ChatMessageWithError = ChatMessage & {
+  readonly error?: string;
+  readonly errorSurface?: ReturnType<typeof inferErrorSurface>;
+};
 
 export interface ChatMessage {
   readonly id: string;
@@ -712,7 +735,10 @@ function subscribeSessionOnClient(
     })
     .catch((error: unknown) => {
       if (epoch === subscriptionEpoch) subscribedSessionIds.delete(sessionId);
-      rendererLogger.error('[GatewayStores] Failed to subscribe session:', error);
+      rendererLogger.warn(
+        `[GatewayStores] Failed to subscribe session (sessionId=${sessionId}); continuing without live subscription:`,
+        error,
+      );
     })
     .finally(() => {
       if (pendingSessionSubscriptions.get(sessionId) === subscription) {
@@ -725,7 +751,12 @@ function subscribeSessionOnClient(
 
 export async function ensureChatSessionSubscription(sessionId: string): Promise<void> {
   const client = getRendererGatewayClient();
-  if (!client || client.state !== 'connected') return;
+  if (!client || client.state !== 'connected') {
+    rendererLogger.warn(
+      `[GatewayStores] ensureChatSessionSubscription skipped: gateway not connected (sessionId=${sessionId}, state=${client?.state ?? 'no-client'})`,
+    );
+    return;
+  }
   await subscribeSessionOnClient(client, sessionId);
 }
 
@@ -1197,10 +1228,38 @@ function subscribeMessageAndReasoningEvents(
       const deltaId = `delta-${event.sessionId}`;
       const interimId = `interim-${event.sessionId}`;
 
+      // `outcome` is the reliable failure marker on MessageCompletePayload
+      // ('success' | 'error' | 'interrupted' | 'stopped'); raw.error/failed
+      // cover producers that only flag the payload loosely.
+      const outcome =
+        event.outcome ?? (typeof raw.outcome === 'string' ? raw.outcome : undefined);
+      const rawErrorText =
+        typeof raw.error === 'string' && raw.error.trim() ? raw.error : undefined;
+      const isFailedComplete =
+        role === 'assistant' &&
+        (outcome === 'error' || rawErrorText !== undefined || raw.failed === true);
+      const failureSurface = isFailedComplete
+        ? {
+            ...inferErrorSurface({
+              errorText: rawErrorText ?? event.text,
+              rawSurface: raw.errorSurface ?? raw.error_surface ?? raw.error,
+            }),
+            // Strip raw text so the failure card uses clean catalog copy.
+            message: undefined,
+          }
+        : undefined;
+      const completeContent = failureSurface
+        ? userFacingErrorMessage(failureSurface)
+        : event.text;
+
       if (role === 'assistant') {
         if (event.rowId !== deltaId) removeSliceMessageById(event.sessionId, deltaId);
         removeSliceMessageById(event.sessionId, interimId);
-        markLatestUserMessageDeliveryStatus(event.sessionId, 'read', isRelevantSession(event.sessionId));
+        markLatestUserMessageDeliveryStatus(
+          event.sessionId,
+          isFailedComplete ? 'failed' : 'read',
+          isRelevantSession(event.sessionId),
+        );
       }
 
       const directAttachments = normalizeIncomingAttachments(
@@ -1279,16 +1338,23 @@ function subscribeMessageAndReasoningEvents(
               ? fallbackToolCalls
               : undefined
           : undefined;
-      const finalMsg: WorkspaceMessage = {
+      const finalMsg: WorkspaceMessageWithError = {
         id: event.rowId,
         role,
-        content: event.text,
+        content: completeContent,
         timestamp: Date.now(),
         ...(slice.thinking ? { thoughts: slice.thinking } : {}),
         ...(completedToolCalls ? { toolCalls: completedToolCalls } : {}),
         ...(role === 'assistant' && slice.liveSteps ? { liveSteps: slice.liveSteps } : {}),
         ...(mergedAttachments.length > 0 ? { attachments: mergedAttachments } : {}),
         ...(mergedWidgetIds.length > 0 ? { widgetIds: mergedWidgetIds } : {}),
+        ...(failureSurface
+          ? {
+              deliveryStatus: 'failed' as const,
+              error: rawErrorText ?? event.text,
+              errorSurface: failureSurface,
+            }
+          : {}),
       };
       upsertSliceMessage(event.sessionId, finalMsg);
       patchSessionSlice(event.sessionId, {
@@ -1326,17 +1392,25 @@ function subscribeMessageAndReasoningEvents(
         removeMessageById(interimId);
         chatStreamingStore.set(false);
       }
-      upsertMessage({
+      const chatMsg: ChatMessageWithError = {
         id: event.rowId,
         role,
-        content: event.text,
+        content: completeContent,
         timestamp: finalMsg.timestamp,
         author: event.sessionId,
         toolCalls: completedToolCalls,
         thoughts: slice.thinking || undefined,
         ...(mergedAttachments.length > 0 ? { attachments: mergedAttachments } : {}),
         ...(mergedWidgetIds.length > 0 ? { widgetIds: mergedWidgetIds } : {}),
-      });
+        ...(failureSurface
+          ? {
+              deliveryStatus: 'failed' as const,
+              error: rawErrorText ?? event.text,
+              errorSurface: failureSurface,
+            }
+          : {}),
+      };
+      upsertMessage(chatMsg);
     }),
 
     client.on('reasoning.delta', handleReasoningChunk),
@@ -1397,10 +1471,26 @@ function subscribeToolAndTelemetryEvents(
     });
   };
 
+  const handleInboundWidgetStateDelta = (payload: unknown): void => {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return;
+    const record = payload as Record<string, unknown>;
+    const widgetId = typeof record.widgetId === 'string' ? record.widgetId.trim() : '';
+    if (!widgetId) return;
+    if (Array.isArray(record.delta)) {
+      applyRemoteWidgetStateDelta(widgetId, record.delta as readonly WidgetJsonPatchOp[]);
+    }
+  };
+
   return [
     registerWidgetStateSyncDispatcher((syncEvent) => {
-      void client.notify('widget.state_changed', syncEvent).catch(() => {});
+      void client.notify('widget.state_changed', {
+        ...syncEvent,
+        type: 'STATE_DELTA',
+      }).catch(() => {});
     }),
+
+    client.on('widget.state_delta', handleInboundWidgetStateDelta),
+    client.on('agent.widget.state_changed', handleInboundWidgetStateDelta),
 
     client.on('tool.start', (payload) => {
       const event = payload as ToolStartPayload;
@@ -1963,6 +2053,17 @@ export function setupChatEventHandlers(
 }
 
 export function openChatSession(sessionId: string): void {
+  if (
+    chatSessionIdStore.get() === sessionId &&
+    activeGroupIdStore.get() === null &&
+    chatMessagesStore.get().length > 0
+  ) {
+    const client = getRendererGatewayClient();
+    if (client && client.state === 'connected') {
+      void subscribeSessionOnClient(client, sessionId);
+    }
+    return;
+  }
   chatSessionIdStore.set(sessionId);
   $activeSliceSessionId.set(sessionId);
   activeGroupIdStore.set(null);

@@ -217,7 +217,7 @@ export function translateA2uiToPrismTree(payload: unknown): PrismBlockTreeDocume
   }
 
   return parsePrismBlockTree({
-    state: dataModel,
+    initialState: dataModel,
     blocks: translated,
   });
 }

@@ -178,12 +178,23 @@ async function sendDirect(input: DirectDeliveryInput): Promise<DirectDeliveryRes
     input.route ?? defaultRouteForTarget(input.target, selectedConversationStore.get());
 
   if (route.kind === 'local' || input.target.backend === 'local') {
-    await dispatchPromptToSession(
+    const dispatched = await dispatchPromptToSession(
       input.target.sessionId,
       input.message,
       input.elementContext,
       toChatAttachments(input.attachments),
     );
+    if (dispatched && !dispatched.ok) {
+      rendererLogger.warn(
+        `[DesktopConversationService] Local dispatch rejected (sessionId=${input.target.sessionId}):`,
+        dispatched.error ?? dispatched.status,
+      );
+      return {
+        ok: false,
+        sessionId: input.target.sessionId,
+        status: 'rejected',
+      };
+    }
     return {
       ok: true,
       sessionId: input.target.sessionId,

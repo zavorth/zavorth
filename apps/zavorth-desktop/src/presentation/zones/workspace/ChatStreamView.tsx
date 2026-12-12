@@ -1953,15 +1953,15 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         style={
           rawMessages.length > 0
             ? {
-                maskImage: 'linear-gradient(to bottom, transparent 0, #000 12px)',
-                WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 12px)',
+                maskImage: 'linear-gradient(to bottom, transparent 0, #000 6px)',
+                WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 6px)',
               }
             : undefined
         }
         className={
           compactSidebar
-            ? 'flex-1 flex flex-col overflow-y-auto px-2 py-2 scrollbar-none relative zv-scroll-fade-y'
-            : 'flex-1 overflow-y-auto px-5 py-5 scrollbar-none relative zv-scroll-fade-y'
+            ? 'flex-1 flex flex-col overflow-y-auto px-2 pt-3 pb-6 scrollbar-none relative zv-scroll-fade-y'
+            : 'flex-1 overflow-y-auto px-5 pt-6 pb-8 scrollbar-none relative zv-scroll-fade-y'
         }
       >
         {/* Floating Contextual Selection Toolbar */}

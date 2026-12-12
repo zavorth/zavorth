@@ -125,6 +125,7 @@ export interface IWorkspaceGatewayPort {
     sessionId: string,
     content: string,
     attachments?: readonly ChatAttachment[],
+    options?: { readonly webSearchEnabled?: boolean },
   ): Promise<SessionSendResult>;
   interruptSession(sessionId: string): Promise<void>;
   rewindSession(params: RewindSessionRequest): Promise<SessionRewindResult>;
@@ -342,11 +343,18 @@ export function createWorkspaceGatewayAdapter(
       sessionId: string,
       content: string,
       attachments?: readonly ChatAttachment[],
+      options?: { readonly webSearchEnabled?: boolean },
     ): Promise<SessionSendResult> {
       return requireClient().sendMessage({
         sessionId: sessionId as SessionId,
         message: content,
         ...(attachments && attachments.length > 0 ? { attachments } : {}),
+        ...(options?.webSearchEnabled !== undefined
+          ? {
+              metadata: { webSearchEnabled: options.webSearchEnabled },
+              ...(options.webSearchEnabled ? { requestedTools: ['web_search'] } : {}),
+            }
+          : {}),
       });
     },
 

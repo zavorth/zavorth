@@ -33,7 +33,7 @@ import {
   openWidgetInRail,
   togglePinDesktopWidget,
   upsertDesktopWidget,
-  setDesktopWidgetState,
+  resetDesktopWidgetState,
 } from '@/core/prism/widgetsStore';
 import type { DesktopWidgetSpec } from '@/core/prism/contracts';
 import {
@@ -81,7 +81,15 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
   const widget: DesktopWidgetSpec = useMemo(() => {
     const existing = widgets[stableId];
     if (existing) {
-      return existing;
+      const incomingReport = spec.report !== undefined ? spec.report : existing.report;
+      const incomingCode = spec.widgetCode !== undefined ? spec.widgetCode : existing.widgetCode;
+      return {
+        ...existing,
+        title: spec.title.trim() || existing.title,
+        template: spec.template || existing.template,
+        report: incomingReport,
+        widgetCode: incomingCode,
+      };
     }
     const now = Date.now();
     return {
@@ -101,7 +109,17 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
   }, [widgets, stableId, spec]);
 
   useEffect(() => {
-    if (!widgets[stableId]) {
+    const existing = widgets[stableId];
+    const reportChanged =
+      existing !== undefined &&
+      spec.report !== undefined &&
+      JSON.stringify(existing.report) !== JSON.stringify(spec.report);
+    const codeChanged =
+      existing !== undefined &&
+      spec.widgetCode !== undefined &&
+      existing.widgetCode !== spec.widgetCode;
+
+    if (!existing || reportChanged || codeChanged) {
       upsertDesktopWidget({ ...spec, id: stableId });
     }
   }, [widgets, stableId, spec]);
@@ -207,7 +225,7 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
   }, [widget.title]);
 
   const handleResetState = useCallback(() => {
-    setDesktopWidgetState(widget.id, {});
+    resetDesktopWidgetState(widget.id);
     setRemountKey((k) => k + 1);
     setIsMenuOpen(false);
   }, [widget.id]);
@@ -420,18 +438,18 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
   if (variant === 'inline') {
     return (
       <div
-        className={`group/prism-widget relative my-2 flex w-full max-w-full flex-col rounded-2xl border border-zv-line/70 bg-transparent transition-colors ${className}`}
+        className={`group/prism-widget relative my-2.5 flex w-full max-w-full flex-col rounded-2xl border border-zv-line/45 bg-zv-surface/40 transition-colors hover:border-zv-line/75 ${className}`}
         data-slot="prism-widget-card"
         data-variant="inline"
         data-testid="prism-widget-card"
       >
-        {/* Discrete single 3-dots trigger */}
+        {/* Discrete single 3-dots trigger visible primarily on hover */}
         <div
           data-testid="prism-inline-toolbar"
           className={`absolute top-2.5 right-2.5 z-20 flex items-center transition-opacity ${
             isMenuOpen || isCollapsed
               ? 'opacity-100'
-              : 'opacity-50 group-hover/prism-widget:opacity-100 focus-within:opacity-100'
+              : 'opacity-0 group-hover/prism-widget:opacity-100 focus-within:opacity-100'
           }`}
         >
           {renderActionButtons()}

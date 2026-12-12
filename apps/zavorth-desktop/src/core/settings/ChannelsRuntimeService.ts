@@ -420,10 +420,15 @@ export async function decidePairingRequestOnGateway(
   decision: 'approved' | 'rejected',
 ): Promise<boolean> {
   try {
-    const res = await fetchGatewayHttpJson<{ ok?: boolean }>('/api/channels/pairing/decide', {
-      method: 'POST',
-      body: JSON.stringify({ requestId, decision }),
-    });
+    // The channel-pairing decision lives under the request-scoped path so it
+    // cannot collide with the canonical DM-pairing route (/api/channels/pairing/decide).
+    const res = await fetchGatewayHttpJson<{ ok?: boolean }>(
+      `/api/channels/pairing/requests/${encodeURIComponent(requestId)}/decision`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ requestId, decision }),
+      },
+    );
     if (res?.ok) {
       decidePairingRequest(requestId, decision);
       return true;

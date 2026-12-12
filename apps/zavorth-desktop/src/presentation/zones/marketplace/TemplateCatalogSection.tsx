@@ -148,6 +148,9 @@ export const TemplateCatalogSection: React.FC = () => {
   const [applying, setApplying] = useState(false);
   const [result, setResult] = useState<TemplateApplyResult | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [includedSkills, setIncludedSkills] = useState<ReadonlySet<string>>(new Set());
+  const [includedIntegrations, setIncludedIntegrations] = useState<ReadonlySet<string>>(new Set());
+  const [includedAutomations, setIncludedAutomations] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
     let cancelled = false;
@@ -200,6 +203,9 @@ export const TemplateCatalogSection: React.FC = () => {
     setActionError(null);
     setConfirmRisk(false);
     setAgentName(t(entry.nameKey as MessageKey));
+    setIncludedSkills(new Set(entry.contents.skills));
+    setIncludedIntegrations(new Set(entry.contents.integrations));
+    setIncludedAutomations(new Set(entry.contents.automations));
     setLoadingModal(true);
 
     try {
@@ -233,6 +239,42 @@ export const TemplateCatalogSection: React.FC = () => {
     }
   }, [t]);
 
+  const selectionOf = useCallback(
+    (skills: ReadonlySet<string>, integrations: ReadonlySet<string>, automations: ReadonlySet<string>) => ({
+      skills: [...skills],
+      integrations: [...integrations],
+      automations: [...automations],
+    }),
+    [],
+  );
+
+  const toggleIncluded = useCallback(
+    async (kind: 'skills' | 'integrations' | 'automations', itemId: string) => {
+      if (!selected) return;
+      const nextSkills = new Set(includedSkills);
+      const nextIntegrations = new Set(includedIntegrations);
+      const nextAutomations = new Set(includedAutomations);
+      const targets = { skills: nextSkills, integrations: nextIntegrations, automations: nextAutomations };
+      const target = targets[kind];
+      if (target.has(itemId)) target.delete(itemId);
+      else target.add(itemId);
+      setIncludedSkills(nextSkills);
+      setIncludedIntegrations(nextIntegrations);
+      setIncludedAutomations(nextAutomations);
+      const selection = selectionOf(nextSkills, nextIntegrations, nextAutomations);
+      const planRes = await templatesRequest<{ readonly plan?: TemplateReviewPlan }>(
+        'zavorth:templates:plan',
+        '/api/templates/add/plan',
+        { method: 'POST', body: JSON.stringify({ id: selected.id, selection }) },
+        { id: selected.id, selection },
+      ).catch(() => null);
+      if (planRes?.ok && planRes.data?.plan) {
+        setPlan(planRes.data.plan);
+      }
+    },
+    [selected, includedSkills, includedIntegrations, includedAutomations, selectionOf],
+  );
+
   const apply = useCallback(async () => {
     if (!selected || !plan || applying) return;
     setApplying(true);
@@ -243,6 +285,7 @@ export const TemplateCatalogSection: React.FC = () => {
         agentName: agentName.trim() || undefined,
         planIntegrity: plan.planIntegrity,
         confirmRisk,
+        selection: selectionOf(includedSkills, includedIntegrations, includedAutomations),
       };
       const res = await templatesRequest<{ readonly result?: TemplateApplyResult }>(
         'zavorth:templates:apply',
@@ -280,7 +323,7 @@ export const TemplateCatalogSection: React.FC = () => {
     } finally {
       setApplying(false);
     }
-  }, [selected, plan, applying, agentName, confirmRisk, t]);
+  }, [selected, plan, applying, agentName, confirmRisk, includedSkills, includedIntegrations, includedAutomations, selectionOf, t]);
 
   const receiptLabel = (status: string): string => {
     switch (status) {
@@ -457,24 +500,29 @@ export const TemplateCatalogSection: React.FC = () => {
                           {t('templates.section.skillsLabel')}
                         </div>
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
-                          {detail
-                            ? detail.contents.skills.map((skill) => (
-                                <span
-                                  key={skill.slug}
-                                  title={skill.description}
-                                  className="inline-flex items-center rounded-lg border border-zv-line/60 bg-zv-surface px-2.5 py-1 text-[11.5px] text-zv-secondary"
-                                >
-                                  {skill.name}
-                                </span>
-                              ))
-                            : selected.contents.skills.map((slug) => (
-                                <span
-                                  key={slug}
-                                  className="inline-flex items-center rounded-lg border border-zv-line/60 bg-zv-surface px-2.5 py-1 text-[11.5px] text-zv-secondary"
-                                >
-                                  {humanizeIdentifier(slug)}
-                                </span>
-                              ))}
+                          {(detail
+                            ? detail.contents.skills.map((skill) => ({ id: skill.slug, label: skill.name, title: skill.description as string | undefined }))
+                            : selected.contents.skills.map((slug) => ({ id: slug, label: humanizeIdentifier(slug), title: undefined as string | undefined }))
+                          ).map((skill) => {
+                            const included = includedSkills.has(skill.id);
+                            return (
+                              <button
+                                key={skill.id}
+                                type="button"
+                                aria-pressed={included}
+                                title={skill.title}
+                                onClick={() => void toggleIncluded('skills', skill.id)}
+                                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11.5px] transition-colors cursor-pointer ${
+                                  included
+                                    ? 'border-zv-line/60 bg-zv-surface text-zv-secondary hover:bg-zv-hover'
+                                    : 'border-zv-line/40 bg-zv-surface/40 text-zv-muted opacity-55 line-through'
+                                }`}
+                              >
+                                {included && <IconCheck size={11} stroke={2.2} aria-hidden="true" />}
+                                <span>{skill.label}</span>
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
                     </div>
@@ -491,14 +539,25 @@ export const TemplateCatalogSection: React.FC = () => {
                           {(detail
                             ? detail.contents.integrations.map((i) => i.id)
                             : selected.contents.integrations
-                          ).map((id) => (
-                            <span
-                              key={id}
-                              className="inline-flex items-center rounded-lg border border-zv-line/60 bg-zv-surface px-2.5 py-1 text-[11.5px] text-zv-secondary"
-                            >
-                              {humanizeIdentifier(id)}
-                            </span>
-                          ))}
+                          ).map((id) => {
+                            const included = includedIntegrations.has(id);
+                            return (
+                              <button
+                                key={id}
+                                type="button"
+                                aria-pressed={included}
+                                onClick={() => void toggleIncluded('integrations', id)}
+                                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11.5px] transition-colors cursor-pointer ${
+                                  included
+                                    ? 'border-zv-line/60 bg-zv-surface text-zv-secondary hover:bg-zv-hover'
+                                    : 'border-zv-line/40 bg-zv-surface/40 text-zv-muted opacity-55 line-through'
+                                }`}
+                              >
+                                {included && <IconCheck size={11} stroke={2.2} aria-hidden="true" />}
+                                <span>{humanizeIdentifier(id)}</span>
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
                     </div>
@@ -513,20 +572,40 @@ export const TemplateCatalogSection: React.FC = () => {
                         </div>
                         <div className="mt-1 space-y-1">
                           {detail
-                            ? detail.contents.automations.map((auto) => (
-                                <div
-                                  key={auto.name}
-                                  className="flex items-center justify-between gap-2 text-[11.5px] text-zv-muted"
-                                >
-                                  <span className="text-zv-secondary">{auto.name}</span>
-                                  <span className="text-[11px]">{formatCronHuman(auto.cron, t.locale)}</span>
-                                </div>
-                              ))
-                            : selected.contents.automations.map((name) => (
-                                <div key={name} className="text-[11.5px] text-zv-secondary">
-                                  {name}
-                                </div>
-                              ))}
+                            ? detail.contents.automations.map((auto) => {
+                                const included = includedAutomations.has(auto.name);
+                                return (
+                                  <label
+                                    key={auto.name}
+                                    className={`flex items-center justify-between gap-2 text-[11.5px] cursor-pointer transition-opacity ${included ? 'text-zv-muted' : 'text-zv-muted opacity-55'}`}
+                                  >
+                                    <span className="flex items-center gap-2">
+                                      <input
+                                        type="checkbox"
+                                        checked={included}
+                                        onChange={() => void toggleIncluded('automations', auto.name)}
+                                        className="mt-0.5"
+                                      />
+                                      <span className={included ? 'text-zv-secondary' : 'line-through'}>{auto.name}</span>
+                                    </span>
+                                    <span className="text-[11px]">{formatCronHuman(auto.cron, t.locale)}</span>
+                                  </label>
+                                );
+                              })
+                            : selected.contents.automations.map((name) => {
+                                const included = includedAutomations.has(name);
+                                return (
+                                  <label key={name} className={`flex items-center gap-2 text-[11.5px] cursor-pointer transition-opacity ${included ? 'text-zv-secondary' : 'text-zv-muted opacity-55 line-through'}`}>
+                                    <input
+                                      type="checkbox"
+                                      checked={included}
+                                      onChange={() => void toggleIncluded('automations', name)}
+                                      className="mt-0.5"
+                                    />
+                                    <span>{name}</span>
+                                  </label>
+                                );
+                              })}
                         </div>
                       </div>
                     </div>

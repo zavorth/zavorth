@@ -283,7 +283,7 @@ export const CommandCenterView: React.FC<{
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="size-2 shrink-0 rounded-full bg-emerald-500" />
+                      <span className="size-2 shrink-0 rounded-full bg-zv-accent" />
                       <span className="text-[13px] font-medium text-zv-primary">{systemInfo.appVersion}</span>
                     </div>
                     <div className="mt-1 text-[11.5px] text-zv-muted">

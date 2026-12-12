@@ -6,6 +6,7 @@ import {
 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
 import type { MediaLightboxItem } from '@zavorth/ui/features/chat';
+import { MathExpression } from '@zavorth/ui/features/chat';
 import type { DesktopWidgetSpec } from '@/core/prism/contracts';
 import { setDesktopWidgetState } from '@/core/prism/widgetsStore';
 import {
@@ -38,6 +39,43 @@ const BADGE_TONE_CLASSES: Readonly<Record<'neutral' | 'accent' | 'success' | 'wa
   success: 'border-zv-success/30 bg-zv-success-soft text-zv-success',
   warning: 'border-zv-warning/30 bg-zv-warning-soft text-zv-warning',
   danger: 'border-zv-danger/30 bg-zv-danger-soft text-zv-danger',
+};
+
+const PrismSourcePill: React.FC<{
+  readonly title: string;
+  readonly url: string;
+  readonly snippet?: string;
+  readonly domain?: string;
+}> = ({ title, url, snippet, domain }) => {
+  const faviconUrl = useFaviconUrl(url);
+  const origin = getSiteOrigin(url);
+  const hostLabel = domain || (origin ? origin.replace(/^https?:\/\/(www\.)?/, '') : url);
+
+  return (
+    <button
+      type="button"
+      onClick={() => openUrlInEmbeddedBrowser(url)}
+      title={url}
+      className="group/src flex flex-col gap-1 rounded-xl border border-zv-line/55 bg-zv-canvas/60 px-3 py-2.5 text-left transition-colors hover:border-zv-line-strong hover:bg-zv-hover/50 cursor-pointer min-w-0"
+    >
+      <div className="flex items-center gap-1.5 min-w-0">
+        {faviconUrl ? (
+          <img src={faviconUrl} alt="" className="size-3.5 shrink-0 rounded-sm object-contain" />
+        ) : (
+          <IconWorld size={12} className="shrink-0 text-zv-muted" />
+        )}
+        <span className="truncate text-[10.5px] font-medium text-zv-muted">{hostLabel}</span>
+        <IconArrowUpRight
+          size={11}
+          className="ml-auto shrink-0 text-zv-muted opacity-0 group-hover/src:opacity-100 transition-opacity"
+        />
+      </div>
+      <div className="truncate text-[12px] font-medium text-zv-primary">{title}</div>
+      {snippet && (
+        <div className="line-clamp-2 text-[11px] leading-snug text-zv-muted">{snippet}</div>
+      )}
+    </button>
+  );
 };
 
 const PrismLinkBlock: React.FC<{
@@ -124,6 +162,23 @@ const PrismImageBlock: React.FC<{
   );
 };
 
+const COMPACT_METRIC_SUFFIXES = new Set([
+  '%', '°', '°c', '°f', 'ms', 's', 'm', 'h', 'd', 'x',
+  'k', 'm', 'b', 'g', 'px', 'rem', 'em', 'vh', 'vw',
+  'kb', 'mb', 'gb', 'tb', 'hz', 'khz', 'mhz', 'ghz',
+]);
+
+function formatMetricSuffix(suffix?: string): string {
+  if (!suffix) return '';
+  if (/^\s/.test(suffix)) return suffix;
+  const trimmed = suffix.trim();
+  if (!trimmed) return '';
+  if (COMPACT_METRIC_SUFFIXES.has(trimmed.toLowerCase())) {
+    return trimmed;
+  }
+  return ` ${trimmed}`;
+}
+
 function formatComputedMetric(
   value: number,
   prefix?: string,
@@ -135,7 +190,7 @@ function formatComputedMetric(
     minimumFractionDigits: Number.isInteger(value) && decimals === undefined ? 0 : digits,
     maximumFractionDigits: digits,
   });
-  return `${prefix ?? ''}${formatted}${suffix ?? ''}`;
+  return `${prefix ?? ''}${formatted}${formatMetricSuffix(suffix)}`;
 }
 
 function interpolateIntent(
@@ -198,7 +253,7 @@ export const PrismBlockRenderer: React.FC<PrismBlockRendererProps> = ({
   const updateField = (key: string, value: string | number): void => {
     setState((prev) => {
       const next = { ...prev, [key]: value };
-      setDesktopWidgetState(widget.id, next);
+      setDesktopWidgetState(widget.id, { [key]: value });
       return next;
     });
   };
@@ -264,7 +319,7 @@ export const PrismBlockRenderer: React.FC<PrismBlockRendererProps> = ({
             displayValue = formatComputedMetric(computed, node.prefix, node.suffix, node.decimals);
           }
         } else if (node.value !== undefined) {
-          displayValue = `${node.prefix ?? ''}${String(node.value)}${node.suffix ?? ''}`;
+          displayValue = `${node.prefix ?? ''}${String(node.value)}${formatMetricSuffix(node.suffix)}`;
         }
         return (
           <div
@@ -491,30 +546,48 @@ export const PrismBlockRenderer: React.FC<PrismBlockRendererProps> = ({
           sourceTitle: node.sourceTitle ?? displayOrigin,
         };
         return (
-          <div key={idx} data-testid="prism-media-row" className="flex items-start gap-3 py-1">
-            <button
-              type="button"
-              onClick={() => (onOpenLightbox ? onOpenLightbox(item) : openMediaLightbox(item))}
-              title={t('chat.media.openPreview')}
-              className="size-[72px] shrink-0 overflow-hidden rounded-xl border border-zv-line-subtle/70 bg-zv-sunken/40 cursor-zoom-in"
-            >
-              <img
-                src={node.src}
-                alt={node.alt ?? node.title}
-                loading="lazy"
-                className="size-full object-cover block"
-              />
-            </button>
-            <div className="min-w-0 flex-1 flex flex-col gap-0.5">
-              <div className="text-[13px] font-semibold text-zv-primary leading-snug">
-                {node.title}
-              </div>
-              {node.subtitle && (
-                <div className="text-[12px] text-zv-secondary leading-relaxed">
-                  {node.subtitle}
+          <div key={idx} data-testid="prism-media-row" className="flex flex-col gap-2.5 py-0.5">
+            <div className="flex items-start gap-3.5">
+              <button
+                type="button"
+                onClick={() => (onOpenLightbox ? onOpenLightbox(item) : openMediaLightbox(item))}
+                title={t('chat.media.openPreview')}
+                className="h-[76px] w-[58px] shrink-0 overflow-hidden rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40 cursor-zoom-in"
+              >
+                <img
+                  src={node.src}
+                  alt={node.alt ?? node.title}
+                  loading="lazy"
+                  className="size-full object-cover block"
+                />
+              </button>
+              <div className="min-w-0 flex-1 flex flex-col gap-1.5">
+                <div className="text-[13.5px] font-semibold text-zv-primary leading-snug">
+                  {node.title}
                 </div>
-              )}
+                {node.badge && (
+                  <div>
+                    <span
+                      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                        BADGE_TONE_CLASSES[node.badgeTone ?? 'neutral']
+                      }`}
+                    >
+                      {node.badge}
+                    </span>
+                  </div>
+                )}
+                {node.subtitle && (
+                  <div className="text-[12.5px] text-zv-secondary leading-relaxed">
+                    {node.subtitle}
+                  </div>
+                )}
+              </div>
             </div>
+            {node.note && (
+              <div className="text-[12.5px] text-zv-secondary leading-relaxed">
+                {node.note}
+              </div>
+            )}
           </div>
         );
       }
@@ -749,6 +822,9 @@ export const PrismBlockRenderer: React.FC<PrismBlockRendererProps> = ({
                     src={entry.src}
                     alt={entry.alt ?? entry.title ?? ''}
                     loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
                     className="size-full object-cover transition-transform duration-200 group-hover/tile:scale-[1.03] block"
                   />
                   {tileIdx === visible.length - 1 && extra > 0 && (
@@ -762,6 +838,90 @@ export const PrismBlockRenderer: React.FC<PrismBlockRendererProps> = ({
           </div>
         );
       }
+
+      case 'math': {
+        const expr = node.expression.replace(/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g, (match, key: string) =>
+          key in state ? String(state[key]) : match,
+        );
+        return (
+          <div key={idx} className="flex flex-col gap-1" data-testid="native-prism-math">
+            <MathExpression expression={expr} display={node.displayMode !== false} />
+            {node.caption && (
+              <span className="text-center text-[11px] text-zv-muted">{node.caption}</span>
+            )}
+          </div>
+        );
+      }
+
+      case 'sources':
+        return (
+          <div key={idx} className="flex flex-col gap-2" data-testid="native-prism-sources">
+            {node.label && (
+              <span className="text-[11px] font-medium uppercase tracking-wider text-zv-muted">
+                {node.label}
+              </span>
+            )}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {node.items.map((srcItem, sIdx) => (
+                <PrismSourcePill
+                  key={`${srcItem.url}-${sIdx}`}
+                  title={srcItem.title}
+                  url={srcItem.url}
+                  snippet={srcItem.snippet}
+                  domain={srcItem.domain}
+                />
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'audio':
+        return (
+          <div
+            key={idx}
+            data-testid="native-prism-audio"
+            className="flex flex-col gap-2 rounded-xl border border-zv-line/60 bg-zv-canvas/60 px-3.5 py-3"
+          >
+            {(node.title || node.caption) && (
+              <div className="flex flex-col gap-0.5">
+                {node.title && (
+                  <span className="text-[12.5px] font-medium text-zv-primary">{node.title}</span>
+                )}
+                {node.caption && (
+                  <span className="text-[11px] text-zv-muted">{node.caption}</span>
+                )}
+              </div>
+            )}
+            <audio controls src={node.src} className="h-9 w-full" preload="metadata" />
+          </div>
+        );
+
+      case 'video':
+        return (
+          <div
+            key={idx}
+            data-testid="native-prism-video"
+            className="flex flex-col gap-1.5 overflow-hidden rounded-xl border border-zv-line/60 bg-zv-canvas/60"
+          >
+            <video
+              controls
+              src={node.src}
+              poster={node.poster}
+              preload="metadata"
+              className="max-h-80 w-full bg-black/80 object-contain"
+            />
+            {(node.title || node.caption) && (
+              <div className="px-3.5 pb-2.5 pt-1 flex flex-col gap-0.5">
+                {node.title && (
+                  <span className="text-[12.5px] font-medium text-zv-primary">{node.title}</span>
+                )}
+                {node.caption && (
+                  <span className="text-[11px] text-zv-muted">{node.caption}</span>
+                )}
+              </div>
+            )}
+          </div>
+        );
     }
   };
 
