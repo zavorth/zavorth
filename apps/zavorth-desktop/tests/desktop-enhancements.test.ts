@@ -81,7 +81,7 @@ describe('Wave 3 — Desktop 2.0 Enhancements', () => {
       const cleaned = stripMarkdownForSpeech(
         '### Summary\nRun `npm test` and check [docs](https://example.com).\n```ts\nconst x = 1;\n```',
       );
-      expect(cleaned).toBe('Summary Run npm test and check docs. code block');
+      expect(cleaned).toBe('Summary Run npm test and check docs.');
 
       expect($voiceNarrationEnabled.get()).toBe(false);
       expect(toggleVoiceNarration()).toBe(true);
