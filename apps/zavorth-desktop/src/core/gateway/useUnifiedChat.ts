@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
+import type { ErrorSurface } from '@zavorth/core';
 import type { ChatAttachment } from '@zavorth/ui';
 import { isFeatureEnabled } from './FeatureFlags';
 import {
@@ -30,6 +31,16 @@ import type { ToolCallExecution, WorkspaceMessage, WorkspaceSession } from '../s
 // Unified Chat Types
 // ============================================================================
 
+/**
+ * Failure-carrying shape read by `TurnFailureCard` consumers. `WorkspaceMessage`
+ * declares no first-class field for these yet, so failure sinks attach them
+ * structurally (same pattern as GatewayStores/SessionBus).
+ */
+type WorkspaceMessageWithError = WorkspaceMessage & {
+  readonly error?: string;
+  readonly errorSurface?: ErrorSurface;
+};
+
 export interface UnifiedChatMessage {
   readonly id: string;
   readonly role: 'user' | 'assistant' | 'system' | 'tool';
@@ -45,6 +56,8 @@ export interface UnifiedChatMessage {
   readonly retryPrompt?: string;
   readonly attachments?: readonly ChatAttachment[];
   readonly widgetIds?: readonly string[];
+  readonly error?: string;
+  readonly errorSurface?: ErrorSurface;
 }
 
 export interface UnifiedSession {
@@ -87,7 +100,7 @@ export interface UnifiedChatResult {
 // Session Mapping
 // ============================================================================
 
-function mapMessage(msg: WorkspaceMessage): UnifiedChatMessage {
+function mapMessage(msg: WorkspaceMessageWithError): UnifiedChatMessage {
   return {
     id: msg.id,
     role: msg.role,
@@ -103,6 +116,8 @@ function mapMessage(msg: WorkspaceMessage): UnifiedChatMessage {
     ...(msg.retryPrompt ? { retryPrompt: msg.retryPrompt } : {}),
     ...(msg.attachments && msg.attachments.length > 0 ? { attachments: msg.attachments } : {}),
     ...(msg.widgetIds && msg.widgetIds.length > 0 ? { widgetIds: msg.widgetIds } : {}),
+    ...(msg.error ? { error: msg.error } : {}),
+    ...(msg.errorSurface ? { errorSurface: msg.errorSurface } : {}),
   };
 }
 

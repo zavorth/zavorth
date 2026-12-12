@@ -26,7 +26,6 @@ import {
   IconRefresh,
   IconTable,
   IconVolume,
-  IconVolumeOff,
   IconDeviceDesktop,
   IconSearch,
   IconChevronUp,
@@ -109,13 +108,14 @@ import { AegisMonochromeAvatar } from '../../components/AegisMonochromeAvatar';
 import { inferErrorSurface } from '../../../core/failure/errorSurfaceInference';
 import { TurnFailureCard } from './TurnFailureCard';
 import { SharedTablesModal } from './SharedTablesModal';
+import { extractMarkdownTablesFromMessages } from '../../../core/workspace/markdownTableExtractor';
 import {
   playTurnCompletionCue,
   playTurnErrorCue,
 } from '@/core/motion/CompletionSoundBus';
 import {
   $voiceNarrationEnabled,
-  toggleVoiceNarration,
+  $isSpeakingNarration,
   speakAssistantNarration,
   stopVoiceNarration,
 } from '../../../core/voice/VoiceNarrationService';
@@ -127,7 +127,6 @@ import { sendConversationMessage } from '../../../core/conversation/DesktopConve
 import { createDirectConversationTarget } from '../../../core/conversation/ConversationStore';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { RewindPickerModal } from './RewindPickerModal';
-import { TurnNavigator, type TurnNavigatorItem } from './TurnNavigator';
 import { MediaLightbox, type MediaLightboxItem } from '@zavorth/ui/features/chat';
 import {
   $lightboxRequest,
@@ -219,7 +218,7 @@ const mapToolCallsToSteps = (
         : typeof tc.args?.file === 'string'
         ? tc.args.file
         : undefined;
-    const shortName = pathVal ? pathVal.split(/[/\\]/).pop() : toolName;
+    const shortName = (pathVal ? pathVal.split(/[/\\]/).pop() : undefined) || toolName;
     const isBotDelegation =
       type === 'handoff' &&
       (lowerTool.includes('bot') ||
@@ -259,7 +258,7 @@ const mapToolCallsToSteps = (
     return {
       id: tc.id ?? `tc-${idx}-${toolName}`,
       type,
-      label: `Used ${toolName}`,
+      label: shortName.replace(/[_-]+/g, ' '),
       shortName,
       delegateTarget,
       delegateKind,
@@ -500,8 +499,15 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   }>({ isOpen: false, messageIndex: null });
   const [isTablesModalOpen, setIsTablesModalOpen] = useState(false);
   const voiceNarrationEnabled = useStore($voiceNarrationEnabled);
+  const isSpeakingNarration = useStore($isSpeakingNarration);
   const lastNarratedMsgIdRef = useRef<string | null>(null);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isSpeakingNarration && speakingMessageId !== null) {
+      setSpeakingMessageId(null);
+    }
+  }, [isSpeakingNarration, speakingMessageId]);
   const [reactionsByMessageId, setReactionsByMessageId] = useState<
     Readonly<Record<string, 'up' | 'down'>>
   >(() => {
@@ -661,6 +667,11 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     return activeSession?.messages ?? [];
   }, [unifiedChat.messages, activeSession?.messages]);
 
+  const hasSessionTables = useMemo(
+    () => extractMarkdownTablesFromMessages(rawMessages).length > 0,
+    [rawMessages],
+  );
+
   /**
    * When the agent applies an avatar through `avatar_set`, the persona file
    * changed behind the store's back. Re-read it once per successful call so
@@ -725,23 +736,6 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     () => computeTranscriptWindow(rawMessages, visibleCount),
     [rawMessages, visibleCount]
   );
-
-  const [activeTurnId, setActiveTurnId] = useState<string | null>(null);
-
-  const userTurns: readonly TurnNavigatorItem[] = useMemo(() => {
-    const items: TurnNavigatorItem[] = [];
-    for (const msg of visibleMessages) {
-      if (msg.role === 'user') {
-        const trimmed = msg.content.trim().replace(/\s+/g, ' ');
-        items.push({
-          id: msg.id,
-          index: items.length,
-          preview: trimmed.slice(0, 64) || `Turn #${items.length + 1}`,
-        });
-      }
-    }
-    return items;
-  }, [visibleMessages]);
 
   const handleOpenInFiles = useCallback(
     (filePath: string) => {
@@ -875,7 +869,6 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const [isFollowPaused, setIsFollowPaused] = useState(false);
 
   const handleJumpToTurn = useCallback((turnId: string) => {
-    setActiveTurnId(turnId);
     const container = containerRef.current;
     if (!container) return;
     const escapedId = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(turnId) : turnId;
@@ -1555,7 +1548,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             <button
               type="button"
               onClick={() => {
-                const text = activeBot ? `Agent: ${activeBot.name}` : `Group: ${activeGroup?.title}`;
+                const text = activeBot ? `Agent: ${activeBot.name}` : (activeGroup?.title ? `Group: ${activeGroup.title}` : activeSession?.title || 'Chat');
                 void navigator.clipboard.writeText(text);
                 toast.success(t('bots.chat.shared'));
               }}
@@ -1615,7 +1608,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                     type="button"
                     role="menuitem"
                     onClick={() => {
-                      const text = activeBot ? `Agent: ${activeBot.name}` : `Group: ${activeGroup?.title}`;
+                      const text = activeBot ? `Agent: ${activeBot.name}` : (activeGroup?.title ? `Group: ${activeGroup.title}` : activeSession?.title || 'Chat');
                       void navigator.clipboard.writeText(text);
                       toast.success(t('bots.chat.shared'));
                       setIsBotMenuOpen(false);
@@ -1822,34 +1815,18 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 >
                   <IconSearch size={15} stroke={1.5} />
                 </button>
-                <button
-                  type="button"
-                  data-testid="chat-tables-btn"
-                  onClick={() => setIsTablesModalOpen(true)}
-                  className="p-1.5 rounded-md hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-                  title={t('workspace.tables.title')}
-                  aria-label={t('workspace.tables.title')}
-                >
-                  <IconTable size={15} stroke={1.5} />
-                </button>
-                <button
-                  type="button"
-                  data-testid="chat-voice-narration-btn"
-                  onClick={() => toggleVoiceNarration()}
-                  className={`p-1.5 rounded-md transition-colors cursor-pointer ${
-                    voiceNarrationEnabled
-                      ? 'text-zv-accent bg-zv-accent-soft'
-                      : 'hover:text-zv-primary hover:bg-zv-hover'
-                  }`}
-                  title={t('voice.narration.toggle')}
-                  aria-label={t('voice.narration.toggle')}
-                >
-                  {voiceNarrationEnabled ? (
-                    <IconVolume size={15} stroke={1.6} />
-                  ) : (
-                    <IconVolumeOff size={15} stroke={1.5} />
-                  )}
-                </button>
+                {hasSessionTables && (
+                  <button
+                    type="button"
+                    data-testid="chat-tables-btn"
+                    onClick={() => setIsTablesModalOpen(true)}
+                    className="p-1.5 rounded-md hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                    title={t('workspace.tables.title')}
+                    aria-label={t('workspace.tables.title')}
+                  >
+                    <IconTable size={15} stroke={1.5} />
+                  </button>
+                )}
               </>
             )}
 
@@ -1879,7 +1856,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
       </header>
       )}
 
-      {/* Message stream canvas + TurnNavigator */}
+      {/* Message stream canvas + ConversationTimelineRail */}
       <div className="relative flex-1 min-h-0 flex flex-col">
       {isTranscriptSearchOpen && (
         <div
@@ -2255,11 +2232,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               const suppressRedundantRawErrorBody =
                 isAssistantTurnFailed &&
                 !(msgAttachments && msgAttachments.length > 0) &&
-                !(msgWidgetIds && msgWidgetIds.length > 0) &&
-                Boolean(
-                  (rawMsgError && msg.content.trim() === rawMsgError.trim()) ||
-                    (inferredRawSurface?.code && inferredRawSurface.code !== 'unknown'),
-                );
+                !(msgWidgetIds && msgWidgetIds.length > 0);
 
               const isActiveSearchMatch = activeMatchTurnId === msg.id;
               return (
@@ -2600,13 +2573,6 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             </button>
           )}
         </div>
-      )}
-      {!isOpenRoom && !isLegacyGroup && rawMessages.length > 0 && (
-        <TurnNavigator
-          turns={userTurns}
-          activeTurnId={activeTurnId}
-          onJumpToTurn={handleJumpToTurn}
-        />
       )}
       </div>
 

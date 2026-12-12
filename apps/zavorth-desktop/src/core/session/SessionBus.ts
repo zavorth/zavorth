@@ -73,6 +73,10 @@ import {
   serverRequestsStore,
 } from '../gateway/serverRequestsStore.js';
 import { startReasoningTurn, finishReasoningTurn } from '../tokens/tokenomicsStore.js';
+import {
+  inferErrorSurface,
+  userFacingErrorMessage,
+} from '../failure/errorSurfaceInference.js';
 import { openSurface } from '../shell/SurfaceBus.js';
 import {
   $activeSliceSessionId,
@@ -146,6 +150,23 @@ function readStorageRaw(key: string): string | null {
     return window.localStorage.getItem(key);
   } catch {
     return null;
+  }
+}
+
+/**
+ * Per-session web-search toggle written by the composer
+ * (`zavorth:session-web-search` map). Returns undefined when the user never
+ * touched the toggle so the backend declarative exposure decides (ADR-058).
+ */
+function readSessionWebSearchEnabled(sessionId: string): boolean | undefined {
+  const raw = readStorageRaw('zavorth:session-web-search');
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const value = parsed[sessionId];
+    return typeof value === 'boolean' ? value : undefined;
+  } catch {
+    return undefined;
   }
 }
 
@@ -1062,6 +1083,9 @@ export async function createNewSession(title = 'New Session'): Promise<string> {
   sessionsStore.set([newSession, ...sessionsStore.get()]);
   activeSessionIdStore.set(key);
   $activeSliceSessionId.set(key);
+  if (key && getWorkspaceGatewayPort().isLive()) {
+    openChatSession(key);
+  }
   syncSessionToSlice(newSession);
   return key;
 }
@@ -1269,6 +1293,9 @@ export async function createNewSessionInWorkspace(
   sessionsStore.set([newSession, ...sessionsStore.get()]);
   activeSessionIdStore.set(key);
   $activeSliceSessionId.set(key);
+  if (key && getWorkspaceGatewayPort().isLive()) {
+    openChatSession(key);
+  }
   syncSessionToSlice(newSession);
   return key;
 }
@@ -1969,6 +1996,9 @@ function patchSession(
     return true;
   }
 
+  rendererLogger.warn(
+    `[SessionBus] patchSession: session not found, patch dropped (sessionId=${sessionId})`,
+  );
   return false;
 }
 
@@ -2040,10 +2070,25 @@ function markUserMessageDeliveryStatus(
   }
 }
 
+/**
+ * Failure-carrying message shape read by `TurnFailureCard` consumers
+ * (`msg.error` / `msg.errorSurface` in ChatStreamView). `WorkspaceMessage`
+ * has no first-class field for these yet, so sinks attach them structurally.
+ */
+type WorkspaceMessageWithError = WorkspaceMessage & {
+  readonly error?: string;
+  readonly errorSurface?: ReturnType<typeof inferErrorSurface>;
+};
+
 function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
   const sessionId = chunk.sessionId;
   const assistantMessageId = streamingAssistantMessageIds.get(sessionId);
-  if (!assistantMessageId) return;
+  if (!assistantMessageId) {
+    rendererLogger.warn(
+      `[SessionBus] Dropping stream chunk with no active assistant message (sessionId=${sessionId}, type=${chunk.type})`,
+    );
+    return;
+  }
 
   const isForeground = sessionId === activeSessionIdStore.get();
 
@@ -2136,12 +2181,19 @@ function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
 
     case 'error': {
       markUserMessageDeliveryStatus(sessionId, 'failed');
+      const rawError = chunk.content ?? '';
+      const surface = inferErrorSurface({ errorText: rawError });
+      const failureContent = userFacingErrorMessage(surface);
       updateAssistantMessageInSession(sessionId, assistantMessageId, (msg) => ({
         ...msg,
-        content: msg.content
-          ? `${msg.content}\n\n[Error: ${chunk.content}]`
-          : `[Error: ${chunk.content}]`,
-      }));
+        content: msg.content ? `${msg.content}\n\n${failureContent}` : failureContent,
+        deliveryStatus: 'failed',
+        // Raw technical detail lives only in the structured fields below;
+        // bubble content stays sanitized. `message` is stripped so the
+        // failure card falls back to clean catalog copy, not raw text.
+        error: rawError,
+        errorSurface: { ...surface, message: undefined },
+      }) as WorkspaceMessageWithError);
       streamingAssistantMessageIds.delete(sessionId);
       setSessionStreaming(sessionId, false);
       if (isForeground) {
@@ -2162,15 +2214,27 @@ if (typeof window !== 'undefined') {
   });
 }
 
+/**
+ * Outcome of a local prompt dispatch. Callers that historically ignored the
+ * return value keep compiling/behaving the same; delivery layers (e.g.
+ * DesktopConversationService) may read `ok` to avoid reporting failed
+ * sends as accepted. `error` carries the raw technical detail.
+ */
+export interface DispatchPromptResult {
+  readonly ok: boolean;
+  readonly status: 'accepted' | 'rejected';
+  readonly error?: string;
+}
+
 export async function dispatchPromptToSession(
   sessionId: string,
   promptText: string,
   elementContext?: { selector: string; text: string; outerHtml?: string },
   attachments?: readonly ChatAttachment[],
-): Promise<void> {
+): Promise<DispatchPromptResult | undefined> {
   const trimmed = promptText.trim();
   const hasAttachments = Boolean(attachments && attachments.length > 0);
-  if ((!trimmed && !hasAttachments) || !sessionId) return;
+  if ((!trimmed && !hasAttachments) || !sessionId) return undefined;
 
   const fullUserContent = elementContext
     ? `[Element Context: ${elementContext.selector} - ${elementContext.text}]\n${trimmed}`
@@ -2210,7 +2274,7 @@ export async function dispatchPromptToSession(
 
   const allSessions = [...sessionsStore.get(), ...botSessionsStore.get()];
   const currentSession = allSessions.find((s) => s.id === sessionId);
-  let effectiveModelId = selectedModel.name || selectedModel.id;
+  let effectiveModelId = selectedModel.id || selectedModel.name;
 
   if (currentSession?.botId) {
     const bot = botsStore.get().find((b) => b.id === currentSession.botId);
@@ -2229,29 +2293,55 @@ export async function dispatchPromptToSession(
       const gatewayPayloadContent = ambientPreamble
         ? `${ambientPreamble}\n\n${fullUserContent}`
         : fullUserContent;
-      await sendMessageToGateway(sessionId, gatewayPayloadContent, attachments);
+      const webSearchEnabled = readSessionWebSearchEnabled(sessionId);
+      await sendMessageToGateway(
+        sessionId,
+        gatewayPayloadContent,
+        attachments,
+        webSearchEnabled !== undefined ? { webSearchEnabled } : undefined,
+      );
       markUserMessageDeliveryStatus(sessionId, 'sent', dispatchedMessageId);
+      return { ok: true, status: 'accepted' };
     } catch (err) {
       rendererLogger.error('[SessionBus] Gateway sendSessionMessage failed:', err);
       markUserMessageDeliveryStatus(sessionId, 'failed', dispatchedMessageId);
       setSessionStreaming(sessionId, false);
       const failureKey = roomSendFailureKey(err);
+      const isGroupChat = Boolean(
+        currentSession?.workspaceId === 'group' ||
+          currentSession?.id.startsWith('bot-group-') ||
+          botGroupsStore.get().some((g) => g.sessionId === sessionId || g.id === sessionId),
+      );
       const userMessage =
         failureKey === 'room.error.needsLeader'
           ? 'This room is set to route only to the lead, but no lead is defined.'
           : failureKey === 'room.rules.error.offline'
             ? 'The gateway is not connected. The message could not be sent.'
             : failureKey === 'room.error.timeout'
-              ? 'The gateway did not answer in time. The room may still be working.'
-              : 'The message could not be sent to the room.';
-      appendMessageToSession(sessionId, {
-        id: `msg-err-${Date.now()}`,
-        role: 'assistant',
-        content: userMessage,
-        timestamp: Date.now(),
-      });
+              ? isGroupChat
+                ? 'The gateway did not answer in time. The room may still be working.'
+                : 'The assistant did not answer in time. Please try again.'
+              : isGroupChat
+                ? 'The message could not be sent to the room.'
+                : 'The message could not be sent. Please check your connection or model settings.';
+      const rawError = err instanceof Error ? err.message : String(err);
+      appendMessageToSession(
+        sessionId,
+        {
+          id: `msg-err-${Date.now()}`,
+          role: 'assistant',
+          content: userMessage,
+          timestamp: Date.now(),
+          deliveryStatus: 'failed',
+          error: rawError,
+          errorSurface: {
+            ...inferErrorSurface({ errorText: rawError }),
+            message: undefined,
+          },
+        } as WorkspaceMessageWithError,
+      );
+      return { ok: false, status: 'rejected', error: rawError };
     }
-    return;
   }
 
   const assistantId = `msg-asst-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -2286,13 +2376,15 @@ export async function dispatchPromptToSession(
       await desktopBridge.sendIpc(IPC_CHANNELS.AGENT_DISPATCH_PROMPT, payload);
     } catch (err) {
       rendererLogger.error('[SessionBus] Failed to dispatch prompt via IPC:', err);
+      const rawError = err instanceof Error ? err.message : String(err);
       handleIncomingStreamChunk({
         sessionId,
         type: 'error',
-        content: err instanceof Error ? err.message : String(err),
+        content: rawError,
       });
+      return { ok: false, status: 'rejected', error: rawError };
     }
-    return;
+    return { ok: true, status: 'accepted' };
   }
 
   handleIncomingStreamChunk({
@@ -2300,6 +2392,11 @@ export async function dispatchPromptToSession(
     type: 'error',
     content: 'Desktop runtime bridge unavailable. Prompts require the Electron desktop or Gateway.',
   });
+  return {
+    ok: false,
+    status: 'rejected',
+    error: 'Desktop runtime bridge unavailable. Prompts require the Electron desktop or Gateway.',
+  };
 }
 
 /**

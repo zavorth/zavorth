@@ -753,6 +753,10 @@ export interface SessionSendParams {
   readonly clientId?: ClientId;
   readonly platform?: string;
   readonly attachments?: readonly (GatewayAttachment | Record<string, unknown>)[];
+  /** Advisory turn metadata (e.g. webSearchEnabled) forwarded to the gateway dispatcher. */
+  readonly metadata?: Readonly<Record<string, unknown>>;
+  /** Explicit tool requests for this turn (e.g. ['web_search']). */
+  readonly requestedTools?: readonly string[];
 }
 
 export interface SessionSendResult {
@@ -1609,6 +1613,8 @@ export type GatewayEventName =
   | 'workflow.update'
   | 'permission.request'
   | 'agent.stream'
+  | 'agent.widget.state_changed'
+  | 'widget.state_delta'
   | 'session.usage'
   | 'session.title'
   | 'session.reclaimed'
