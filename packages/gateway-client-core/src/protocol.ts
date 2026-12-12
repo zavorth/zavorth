@@ -1698,6 +1698,8 @@ export interface GatewayEventMap {
   'workflow.update': { sessionId: string; workflow: unknown };
   'permission.request': { sessionId: string; permission: unknown };
   'agent.stream': { sessionId: string; stream: unknown };
+  'agent.widget.state_changed': Record<string, unknown>;
+  'widget.state_delta': Record<string, unknown>;
   'session.usage': SessionUsagePayload;
   'session.title': SessionTitlePayload;
   'session.reclaimed': SessionReclaimedPayload;

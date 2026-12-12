@@ -106,9 +106,15 @@ export const InteractiveTableEmbed: React.FC<InteractiveTableEmbedProps> = ({
   return (
     <div
       data-testid="rich-embed-interactive-table"
-      className="group/table my-3 rounded-2xl border border-zv-line/60 bg-zv-surface/25 overflow-hidden"
+      className="group/table relative my-4 w-full"
     >
-      <div className="px-3.5 py-2 flex items-center justify-between gap-2 text-[11px] border-b border-zv-line/40">
+      <div
+        className={`mb-1.5 flex items-center justify-between gap-2 text-[11px] transition-opacity ${
+          title || query
+            ? 'opacity-100'
+            : 'opacity-0 group-hover/table:opacity-100 focus-within:opacity-100'
+        }`}
+      >
         <div className="flex items-center gap-2 min-w-0">
           {title && <span className="font-medium text-zv-primary truncate">{title}</span>}
           <span className="text-zv-muted tabular-nums">
@@ -120,7 +126,7 @@ export const InteractiveTableEmbed: React.FC<InteractiveTableEmbedProps> = ({
         </div>
 
         <div className="flex items-center gap-1">
-          {rows.length > 3 && (
+          {rows.length > 5 && (
             <input
               type="text"
               value={query}
@@ -130,7 +136,7 @@ export const InteractiveTableEmbed: React.FC<InteractiveTableEmbedProps> = ({
               className="w-32 rounded-md bg-zv-canvas/60 border border-zv-line/60 px-2 py-0.5 text-[11px] text-zv-primary outline-none focus:border-zv-accent transition-colors"
             />
           )}
-          <div className="flex items-center gap-0.5 opacity-70 group-hover/table:opacity-100 transition-opacity">
+          <div className="flex items-center gap-0.5">
             <button
               type="button"
               data-testid="table-embed-copy-csv"
@@ -162,15 +168,15 @@ export const InteractiveTableEmbed: React.FC<InteractiveTableEmbedProps> = ({
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-[12.5px]">
+        <table className="w-full border-collapse text-[13px]">
           <thead>
-            <tr className="border-b border-zv-line/50">
+            <tr className="border-b border-zv-line/60">
               {headers.map((header, hIdx) => {
                 const isSorted = sortCol === hIdx && sortDir !== null;
                 return (
                   <th
                     key={hIdx}
-                    className={`px-3.5 py-2 font-medium text-zv-muted select-none ${alignmentClass(
+                    className={`py-2.5 pr-4 first:pl-0 font-semibold text-zv-primary select-none ${alignmentClass(
                       alignments?.[hIdx],
                     )}`}
                   >
@@ -178,7 +184,7 @@ export const InteractiveTableEmbed: React.FC<InteractiveTableEmbedProps> = ({
                       type="button"
                       data-testid={`table-embed-sort-${hIdx}`}
                       onClick={() => toggleSort(hIdx)}
-                      className="inline-flex items-center gap-1 font-medium text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 font-semibold text-zv-primary hover:opacity-80 transition-opacity cursor-pointer"
                     >
                       <span>{renderHeader ? renderHeader(header, hIdx) : header}</span>
                       {isSorted && (
@@ -197,7 +203,7 @@ export const InteractiveTableEmbed: React.FC<InteractiveTableEmbedProps> = ({
               <tr>
                 <td
                   colSpan={headers.length}
-                  className="px-3.5 py-5 text-center text-[12px] text-zv-muted"
+                  className="py-5 text-center text-[12px] text-zv-muted"
                 >
                   {t('chat.embed.tableEmpty')}
                 </td>
@@ -206,12 +212,12 @@ export const InteractiveTableEmbed: React.FC<InteractiveTableEmbedProps> = ({
               processedRows.map(({ cells, originalIndex }) => (
                 <tr
                   key={originalIndex}
-                  className="border-b border-zv-line-subtle/45 last:border-b-0 hover:bg-zv-hover/30 transition-colors"
+                  className="border-b border-zv-line-subtle/45 last:border-b-0 hover:bg-zv-hover/25 transition-colors"
                 >
                   {cells.map((cell, cIdx) => (
                     <td
                       key={cIdx}
-                      className={`px-3.5 py-2 text-zv-primary/90 tabular-nums ${alignmentClass(
+                      className={`py-2.5 pr-4 first:pl-0 text-zv-secondary tabular-nums ${alignmentClass(
                         alignments?.[cIdx],
                       )}`}
                     >

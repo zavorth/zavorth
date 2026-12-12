@@ -579,6 +579,9 @@ importers:
       '@vscode/codicons':
         specifier: ^0.0.46-24
         version: 0.0.46-24
+      katex:
+        specifier: ^0.16.47
+        version: 0.16.47
       mermaid:
         specifier: ^11.17.2
         version: 11.17.2

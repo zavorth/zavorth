@@ -212,72 +212,157 @@ function isPrismFenceLanguage(language: string): boolean {
     cleanLang === 'prism' ||
     cleanLang === 'widget' ||
     cleanLang === 'prism-ui' ||
-    cleanLang === 'prismui'
+    cleanLang === 'prismui' ||
+    cleanLang === 'openui' ||
+    cleanLang === 'agui' ||
+    cleanLang === 'ag-ui' ||
+    cleanLang === 'a2ui' ||
+    cleanLang === 'ui-tree'
   );
+}
+
+function extractCompleteDslLines(rawCode: string): string {
+  const lines = rawCode.split(/\r?\n/);
+  const complete: string[] = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const trimmed = lines[i]!.trim();
+    if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('#')) continue;
+    const openIdx = trimmed.indexOf('(');
+    const closeIdx = trimmed.lastIndexOf(')');
+    if (i === lines.length - 1 && (openIdx <= 0 || closeIdx <= openIdx)) {
+      continue;
+    }
+    if (openIdx > 0 && closeIdx > openIdx) {
+      complete.push(trimmed);
+    }
+  }
+  return complete.join('\n');
 }
 
 export function tryParsePrismFence(language: string, code: string): RichWidgetSpecPayload | null {
   if (!isPrismFenceLanguage(language)) {
     return null;
   }
+  const cleanLang = language.trim().toLowerCase();
   const trimmedCode = code.trim();
-  if (!trimmedCode.startsWith('{') || !trimmedCode.endsWith('}')) {
-    return null;
+  if (!trimmedCode) return null;
+
+  // 1. JSON array payloads (e.g., AG-UI event streams: [{ "type": "STATE_SNAPSHOT", ... }])
+  if (trimmedCode.startsWith('[') && trimmedCode.endsWith(']')) {
+    try {
+      const parsed: unknown = JSON.parse(trimmedCode);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return {
+          title: cleanLang === 'agui' || cleanLang === 'ag-ui' ? 'AG-UI Live Surface' : 'Prism Surface',
+          template: 'ui-tree',
+          report: parsed as unknown as Record<string, unknown>,
+          size: 'inline',
+        };
+      }
+    } catch {
+      return null;
+    }
   }
-  try {
-    const parsed: unknown = JSON.parse(trimmedCode);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+
+  // 2. JSON object payloads (native Prism wrapper, root ui-tree, A2UI, OpenUI JSON, or single AG-UI event)
+  if (trimmedCode.startsWith('{') && trimmedCode.endsWith('}')) {
+    try {
+      const parsed: unknown = JSON.parse(trimmedCode);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return null;
+      }
+      const record = parsed as Record<string, unknown>;
+      const hasTitle = typeof record.title === 'string' && record.title.trim().length > 0;
+      const hasTemplate = typeof record.template === 'string' && record.template.trim().length > 0;
+      const hasWidgetCode =
+        typeof record.widgetCode === 'string' && record.widgetCode.trim().length > 0;
+      const hasHtml = typeof record.html === 'string' && record.html.trim().length > 0;
+      const hasReport =
+        record.report !== undefined &&
+        record.report !== null &&
+        (typeof record.report === 'object' || typeof record.report === 'string');
+
+      const isRootUniversalTree =
+        Array.isArray(record.blocks) ||
+        Array.isArray(record.components) ||
+        Array.isArray(record.surface) ||
+        typeof record.component === 'string' ||
+        typeof record.type === 'string';
+
+      if (!hasTitle && !hasTemplate && !hasWidgetCode && !hasHtml && !hasReport) {
+        if (!isRootUniversalTree) {
+          return null;
+        }
+        return {
+          id: typeof record.id === 'string' && record.id.trim() ? record.id.trim() : undefined,
+          title:
+            typeof record.name === 'string' && record.name.trim()
+              ? record.name.trim()
+              : cleanLang === 'a2ui'
+                ? 'A2UI Surface'
+                : cleanLang === 'openui'
+                  ? 'OpenUI Surface'
+                  : 'Prism Surface',
+          template: 'ui-tree',
+          report: record,
+          size: typeof record.size === 'string' ? record.size : 'inline',
+        };
+      }
+
+      const title = hasTitle
+        ? (record.title as string).trim()
+        : hasTemplate
+          ? (record.template as string).trim()
+          : typeof record.id === 'string'
+            ? record.id.trim()
+            : '';
+
+      return {
+        id: typeof record.id === 'string' && record.id.trim() ? record.id.trim() : undefined,
+        title,
+        template: hasTemplate
+          ? (record.template as string).trim()
+          : hasReport && !hasWidgetCode && !hasHtml
+            ? 'ui-tree'
+            : undefined,
+        widgetCode: hasWidgetCode
+          ? (record.widgetCode as string)
+          : hasHtml
+            ? (record.html as string)
+            : undefined,
+        report: hasReport ? (record.report as Record<string, unknown>) : undefined,
+        size: typeof record.size === 'string' ? record.size : 'inline',
+        state:
+          record.state !== null &&
+          typeof record.state === 'object' &&
+          !Array.isArray(record.state)
+            ? (record.state as Record<string, unknown>)
+            : undefined,
+      };
+    } catch {
       return null;
     }
-    const record = parsed as Record<string, unknown>;
-    const hasTitle = typeof record.title === 'string' && record.title.trim().length > 0;
-    const hasTemplate = typeof record.template === 'string' && record.template.trim().length > 0;
-    const hasWidgetCode =
-      typeof record.widgetCode === 'string' && record.widgetCode.trim().length > 0;
-    const hasHtml = typeof record.html === 'string' && record.html.trim().length > 0;
-    const hasReport =
-      record.report !== null &&
-      typeof record.report === 'object' &&
-      !Array.isArray(record.report);
+  }
 
-    if (!hasTitle && !hasTemplate && !hasWidgetCode && !hasHtml && !hasReport) {
-      return null;
-    }
-
-    const title = hasTitle
-      ? (record.title as string).trim()
-      : hasTemplate
-      ? (record.template as string).trim()
-      : typeof record.id === 'string'
-      ? record.id.trim()
-      : '';
-
+  // 3. Line-oriented OpenUI streaming DSL (e.g., Heading("Title")\nMetric("Latency", "38", "ms"))
+  const dslLines = extractCompleteDslLines(trimmedCode);
+  if (dslLines.length > 0) {
+    const firstLine = dslLines.split('\n')[0] ?? '';
+    const titleMatch = firstLine.match(/\(\s*["']([^"']+)["']/);
     return {
-      id: typeof record.id === 'string' && record.id.trim() ? record.id.trim() : undefined,
-      title,
-      template: hasTemplate ? (record.template as string).trim() : undefined,
-      widgetCode: hasWidgetCode
-        ? (record.widgetCode as string)
-        : hasHtml
-        ? (record.html as string)
-        : undefined,
-      report: hasReport ? (record.report as Record<string, unknown>) : undefined,
-      size: typeof record.size === 'string' ? record.size : 'inline',
-      state:
-        record.state !== null &&
-        typeof record.state === 'object' &&
-        !Array.isArray(record.state)
-          ? (record.state as Record<string, unknown>)
-          : undefined,
+      title: titleMatch?.[1]?.trim() || 'Prism Surface',
+      template: 'ui-tree',
+      report: dslLines as unknown as Record<string, unknown>,
+      size: 'inline',
     };
-  } catch {
-    return null;
   }
+
+  return null;
 }
 
 function closePartialJson(raw: string): string | null {
   const trimmed = raw.trim();
-  if (!trimmed.startsWith('{')) return null;
+  if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return null;
 
   const stack: string[] = [];
   let inString = false;
@@ -322,9 +407,22 @@ export function tryParsePartialPrismFence(
   language: string,
   code: string,
 ): RichWidgetSpecPayload | null {
-  const exact = tryParsePrismFence(language, code);
+  if (!isPrismFenceLanguage(language)) {
+    return null;
+  }
+  const trimmed = code.trim();
+  if (!trimmed) return null;
+
+  // Incremental line-by-line OpenUI DSL streaming buffer
+  if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
+    const completeLines = extractCompleteDslLines(trimmed);
+    if (!completeLines) return null;
+    return tryParsePrismFence(language, completeLines);
+  }
+
+  const exact = tryParsePrismFence(language, trimmed);
   if (exact) return exact;
-  const closed = closePartialJson(code);
+  const closed = closePartialJson(trimmed);
   if (!closed) return null;
   const partial = tryParsePrismFence(language, closed);
   if (!partial || !partial.template || partial.widgetCode) return null;
@@ -1242,8 +1340,13 @@ const InlineImageWithActions: React.FC<InlineImageWithActionsProps> = ({
 }) => {
   const t = useTranslator();
   const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [faviconUrl, setFaviconUrl] = useState<string | null>(null);
   const sourceHost = safeHttpHost(sourceUrl);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   useEffect(() => {
     if (!sourceUrl || !sourceHost || !resolveFaviconUrl) {
@@ -1275,6 +1378,10 @@ const InlineImageWithActions: React.FC<InlineImageWithActionsProps> = ({
 
   const downloadName = name || alt || 'image';
 
+  if (failed) {
+    return null;
+  }
+
   return (
     <span className="group/media relative inline-block my-1.5 align-top">
       <button
@@ -1299,6 +1406,8 @@ const InlineImageWithActions: React.FC<InlineImageWithActionsProps> = ({
           src={src}
           alt={alt}
           loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
           className={
             sourceUrl
               ? 'max-h-[172px] max-w-[290px] sm:max-w-[336px] w-auto rounded-xl border border-zv-line-subtle/60 object-cover block shadow-zv-sm'
@@ -1368,11 +1477,28 @@ const CompactWebMediaGallery: React.FC<{
   readonly openPreviewLabel: string;
   readonly onOpenImage: (item: MediaLightboxItem) => void;
 }> = ({ entries, openPreviewLabel, onOpenImage }) => {
-  const visible = entries.slice(0, 3);
-  const isBento = visible.length >= 3;
-  const extraCount = entries.length > 3 ? entries.length - 3 : 0;
+  const [failedSrcs, setFailedSrcs] = useState<ReadonlySet<string>>(() => new Set());
 
-  const lightboxGallery: MediaLightboxItem[] = entries.map((entry) => ({
+  const markFailed = useCallback((src: string) => {
+    setFailedSrcs((prev) => {
+      if (prev.has(src)) return prev;
+      const next = new Set(prev);
+      next.add(src);
+      return next;
+    });
+  }, []);
+
+  const validEntries = entries.filter((entry) => !failedSrcs.has(entry.src));
+  if (validEntries.length === 0) {
+    return null;
+  }
+
+  const visible = validEntries.slice(0, 3);
+  const isBento = visible.length >= 3;
+  const isSingle = visible.length === 1;
+  const extraCount = validEntries.length > 3 ? validEntries.length - 3 : 0;
+
+  const lightboxGallery: MediaLightboxItem[] = validEntries.map((entry) => ({
     src: entry.src,
     alt: entry.alt,
     sourceUrl: entry.sourceUrl,
@@ -1380,17 +1506,25 @@ const CompactWebMediaGallery: React.FC<{
   }));
 
   const gridClass = isBento
-    ? 'grid-cols-[1.35fr_1fr] max-w-[540px]'
-    : 'grid-cols-2 max-w-[440px]';
+    ? 'grid-cols-[1.45fr_1fr] max-w-[660px]'
+    : isSingle
+      ? 'grid-cols-1 max-w-[480px]'
+      : 'grid-cols-2 max-w-[540px]';
 
   return (
     <div
       data-testid="chat-media-gallery"
-      className={`my-2 grid ${gridClass} gap-1.5 rounded-2xl overflow-hidden`}
+      className={`my-3 grid ${gridClass} gap-1.5 rounded-2xl overflow-hidden`}
     >
       {visible.map((entry, idx) => {
         const isLastWithMore = idx === visible.length - 1 && extraCount > 0;
-        const tileSpanClass = isBento && idx === 0 ? 'row-span-2 h-[218px]' : isBento ? 'h-[106px]' : 'h-[148px]';
+        const tileSpanClass = isBento && idx === 0
+          ? 'row-span-2 h-[268px]'
+          : isBento
+            ? 'h-[131px]'
+            : isSingle
+              ? 'h-[240px]'
+              : 'h-[172px]';
         const item = lightboxGallery[idx]!;
         return (
           <button
@@ -1405,20 +1539,23 @@ const CompactWebMediaGallery: React.FC<{
             }
             title={entry.alt || openPreviewLabel}
             aria-label={entry.alt || openPreviewLabel}
-            className={`group/tile relative ${tileSpanClass} w-full overflow-hidden rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40 cursor-zoom-in`}
+            className={`group/tile relative ${tileSpanClass} w-full overflow-hidden rounded-xl border border-zv-line-subtle/45 bg-zv-sunken/40 cursor-zoom-in`}
           >
             <img
               src={entry.src}
               alt={entry.alt}
               loading="lazy"
+              referrerPolicy="no-referrer"
+              onError={() => markFailed(entry.src)}
               className="size-full object-cover transition-transform duration-200 group-hover/tile:scale-[1.03] block"
             />
             {isLastWithMore && (
               <span
                 data-testid="chat-media-gallery-more"
-                className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-zv-surface/85 backdrop-blur-sm border border-zv-line-subtle px-2 py-0.5 text-[11px] font-semibold text-zv-primary shadow-zv-sm"
+                className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-black/75 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[11px] font-semibold text-white shadow-zv-sm"
               >
-                {`+${extraCount}`}
+                <Icon name="chrome.photo" size={12} />
+                <span>{validEntries.length}</span>
               </span>
             )}
           </button>
@@ -1858,7 +1995,51 @@ function renderInlineContent(
       continue;
     }
 
-    const nextSpecialIndex = remaining.search(/[`![*_~]|==|<mark[\s>]|::citation\{/i);
+    // 7. Inline LaTeX math: \(...\), $$...$$, or $...$ (avoiding currency like $100)
+    const parenMathMatch = remaining.match(/^\\\((.+?)\\\)/);
+    if (parenMathMatch && parenMathMatch[1]?.trim()) {
+      elements.push(
+        <MathExpression
+          key={`${baseKey}-imath-${keyIndex++}`}
+          expression={parenMathMatch[1]}
+          display={false}
+        />,
+      );
+      remaining = remaining.slice(parenMathMatch[0].length);
+      continue;
+    }
+
+    const doubleDollarMathMatch = remaining.match(/^\$\$([^$\n]+?)\$\$/);
+    if (doubleDollarMathMatch && doubleDollarMathMatch[1]?.trim()) {
+      elements.push(
+        <MathExpression
+          key={`${baseKey}-ddmath-${keyIndex++}`}
+          expression={doubleDollarMathMatch[1].trim()}
+          display={false}
+        />,
+      );
+      remaining = remaining.slice(doubleDollarMathMatch[0].length);
+      continue;
+    }
+
+    const dollarMathMatch = remaining.match(/^\$(?!\s)([^$\n]+?)(?<!\s)\$(?![0-9])/);
+    if (dollarMathMatch && dollarMathMatch[1]) {
+      const candidate = dollarMathMatch[1];
+      const looksLikeCurrency = /^\d[\d.,]*$/.test(candidate.trim());
+      if (!looksLikeCurrency) {
+        elements.push(
+          <MathExpression
+            key={`${baseKey}-dmath-${keyIndex++}`}
+            expression={candidate}
+            display={false}
+          />,
+        );
+        remaining = remaining.slice(dollarMathMatch[0].length);
+        continue;
+      }
+    }
+
+    const nextSpecialIndex = remaining.search(/[`![*_~$]|==|<mark[\s>]|::citation\{|\\\(/i);
     if (nextSpecialIndex === -1) {
       elements.push(
         <span key={`${baseKey}-txt-${keyIndex++}`}>
@@ -1964,24 +2145,58 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
 
     while (i < lines.length) {
       const line = lines[i] ?? '';
-      if (line.trim().startsWith('$$')) {
-        const single = line.trim();
-        if (single.length > 4 && single.endsWith('$$')) {
+      const trimmedMathLine = line.trim();
+      if (trimmedMathLine.startsWith('$$') || trimmedMathLine.startsWith('\\[')) {
+        const isBracket = trimmedMathLine.startsWith('\\[');
+        const closeMarker = isBracket ? '\\]' : '$$';
+        if (trimmedMathLine.length > 4 && trimmedMathLine.endsWith(closeMarker)) {
           blocks.push(
-            <MathExpression key={`math-${blockKey++}`} expression={single.slice(2, -2)} display />,
+            <MathExpression
+              key={`math-${blockKey++}`}
+              expression={trimmedMathLine.slice(2, -2)}
+              display
+            />,
           );
           i += 1;
           continue;
         }
         const mathLines: string[] = [];
+        const firstInner = trimmedMathLine.slice(2).trim();
+        if (firstInner) mathLines.push(firstInner);
         i += 1;
-        while (i < lines.length && !(lines[i] ?? '').trim().endsWith('$$')) {
+        while (i < lines.length && !(lines[i] ?? '').trim().includes(closeMarker)) {
           mathLines.push(lines[i] ?? '');
           i += 1;
         }
-        if (i < lines.length) i += 1;
+        if (i < lines.length) {
+          const closingLine = (lines[i] ?? '').trim();
+          const closeIdx = closingLine.indexOf(closeMarker);
+          const beforeClose = closeIdx > 0 ? closingLine.slice(0, closeIdx).trim() : '';
+          if (beforeClose) mathLines.push(beforeClose);
+          i += 1;
+        }
         blocks.push(
           <MathExpression key={`math-${blockKey++}`} expression={mathLines.join('\n')} display />,
+        );
+        continue;
+      }
+
+      const beginEnvMatch = trimmedMathLine.match(/^\\begin\{(aligned|align\*?|equation\*?|gather\*?|cases|bmatrix|pmatrix|vmatrix)\}/);
+      if (beginEnvMatch && beginEnvMatch[1]) {
+        const envName = beginEnvMatch[1];
+        const endTag = `\\end{${envName}}`;
+        const envLines: string[] = [trimmedMathLine];
+        i += 1;
+        if (!trimmedMathLine.includes(endTag)) {
+          while (i < lines.length) {
+            const cur = lines[i] ?? '';
+            envLines.push(cur);
+            i += 1;
+            if (cur.includes(endTag)) break;
+          }
+        }
+        blocks.push(
+          <MathExpression key={`math-${blockKey++}`} expression={envLines.join('\n')} display />,
         );
         continue;
       }
@@ -2042,6 +2257,21 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
         }
 
         const normalizedFenceLang = language.trim().toLowerCase();
+        if (
+          hasClosingFence
+          && (normalizedFenceLang === 'latex' || normalizedFenceLang === 'tex' || normalizedFenceLang === 'math')
+          && rawCode.trim().length > 0
+          && !/\\documentclass\b/i.test(rawCode)
+        ) {
+          blocks.push(
+            <MathExpression
+              key={`${uniquePrefix}-fenced-math-${blockKey++}`}
+              expression={rawCode.trim()}
+              display
+            />,
+          );
+          continue;
+        }
         if (normalizedFenceLang === 'mermaid' || normalizedFenceLang === 'svg') {
           blocks.push(
             <RichDiagramEmbed

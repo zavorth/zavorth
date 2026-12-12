@@ -22,7 +22,7 @@ export const TurnTokenomicsBadge: React.FC<TurnTokenomicsBadgeProps> = ({
 
   const costFormatted =
     tokenomics.costCents < 1
-      ? `${(tokenomics.costCents * 10).toFixed(2)}¢`
+      ? `${tokenomics.costCents.toFixed(2)}¢`
       : `$${(tokenomics.costCents / 100).toFixed(4)}`;
 
   return (

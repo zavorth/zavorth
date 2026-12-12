@@ -126,8 +126,8 @@ export function FailureCard({
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       }
-    } catch {
-      // Clipboard write failure fallback
+    } catch (error: unknown) {
+      console.warn('[FailureCard] Clipboard write failed.', error);
     }
   };
 
@@ -152,9 +152,6 @@ export function FailureCard({
         <div className="zv-failure-card__heading">
           <div className="zv-failure-card__title-row">
             <h3 className="zv-failure-card__title">{title}</h3>
-            {surface?.layer && (
-              <span className="zv-failure-card__layer-badge">{surface.layer}</span>
-            )}
           </div>
           <p className="zv-failure-card__body">{body}</p>
         </div>

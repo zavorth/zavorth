@@ -139,7 +139,7 @@ describe('Chat Feature Components', () => {
 
       expect(view.container.textContent).toContain('DeepSeek-V4.1-Flash');
       expect(view.container.textContent).toContain('2,540 tokens');
-      expect(view.container.textContent).toContain('2.80¢');
+      expect(view.container.textContent).toContain('0.28¢');
       expect(view.container.textContent).toContain('1.4s');
 
       // Click to expand details

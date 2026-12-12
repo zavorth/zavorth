@@ -232,12 +232,18 @@ export class WsTransport implements Transport {
       // The timeout only guards a call the gateway never answers; it is
       // cleared as soon as the answer arrives, so an answered call leaves no
       // timer behind.
+      const timeoutMs =
+        method === 'chat.send' || method === 'agent.run'
+          ? 240_000
+          : method === 'session.create'
+            ? 120_000
+            : 60_000;
       const timer = setTimeout(() => {
         if (this.#pendingCalls.has(requestId)) {
           this.#pendingCalls.delete(requestId);
           reject(new Error(`Request timeout: ${method}`));
         }
-      }, 60_000);
+      }, timeoutMs);
 
       this.#pendingCalls.set(requestId, {
         resolve: resolve as (value: unknown) => void,
