@@ -8,6 +8,8 @@ import {
 import { extractMarkdownTablesFromMessages } from '../src/presentation/zones/workspace/SharedTablesModal';
 import {
   $voiceNarrationEnabled,
+  resolveVoiceLanguage,
+  setVoiceLanguageOverride,
   setVoiceNarrationEnabled,
   toggleVoiceNarration,
   stripMarkdownForSpeech,
@@ -87,6 +89,19 @@ describe('Wave 3 — Desktop 2.0 Enhancements', () => {
       expect(toggleVoiceNarration()).toBe(true);
       expect($voiceNarrationEnabled.get()).toBe(true);
       expect(toggleVoiceNarration()).toBe(false);
+    });
+
+    it('resolves spoken language as explicit > settings override > machine language', () => {
+      try {
+        setVoiceLanguageOverride('auto');
+        expect(resolveVoiceLanguage()).toBe(navigator.language);
+        setVoiceLanguageOverride('ja-JP');
+        expect(resolveVoiceLanguage()).toBe('ja-JP');
+        expect(resolveVoiceLanguage('fr-FR')).toBe('fr-FR');
+        expect(localStorage.getItem('zavorth.voice.tts.language')).toBe('ja-JP');
+      } finally {
+        setVoiceLanguageOverride('auto');
+      }
     });
   });
 

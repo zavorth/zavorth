@@ -4,6 +4,7 @@ import { resolveGatewayHttpOrigin } from '../gateway/gatewayHttpClient.js';
 
 const STORAGE_KEY = 'zavorth.voice.narration.enabled';
 const ENGINE_STORAGE_KEY = 'zavorth.voice.tts.engine';
+const LANGUAGE_STORAGE_KEY = 'zavorth.voice.tts.language';
 
 export type TtsEngineMode = 'auto' | 'gateway' | 'system';
 
@@ -25,9 +26,38 @@ function readInitialEngine(): TtsEngineMode {
   return 'auto';
 }
 
+function readInitialLanguageOverride(): string {
+  if (typeof window === 'undefined') return 'auto';
+  try {
+    return localStorage.getItem(LANGUAGE_STORAGE_KEY) || 'auto';
+  } catch (error) { rendererLogger.debug('ignore', error); return 'auto'; }
+}
+
 export const $voiceNarrationEnabled = atom<boolean>(readInitialEnabled());
 export const $isSpeakingNarration = atom<boolean>(false);
 export const $ttsEngineMode = atom<TtsEngineMode>(readInitialEngine());
+export const $voiceLanguageOverride = atom<string>(readInitialLanguageOverride());
+
+export function setVoiceLanguageOverride(language: string): void {
+  const normalized = String(language || '').trim() || 'auto';
+  $voiceLanguageOverride.set(normalized);
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, normalized);
+    }
+  } catch (error) {
+    rendererLogger.debug('Ignore restricted storage', error);
+  }
+}
+
+/** Explicit per-call language wins, then the settings override, then the machine language. */
+export function resolveVoiceLanguage(explicit?: string): string {
+  const explicitTrimmed = String(explicit || '').trim();
+  if (explicitTrimmed) return explicitTrimmed;
+  const override = $voiceLanguageOverride.get().trim();
+  if (override && override !== 'auto') return override;
+  return typeof navigator !== 'undefined' ? navigator.language : '';
+}
 
 let activeAudioElement: HTMLAudioElement | null = null;
 let activeAudioObjectUrl: string | null = null;
@@ -134,7 +164,7 @@ function speakViaSystemSpeech(
   const chunks = splitSpeechChunks(cleanText, 420);
   if (chunks.length === 0) return false;
 
-  const resolvedLang = lang || (typeof navigator !== 'undefined' ? navigator.language : '');
+  const resolvedLang = resolveVoiceLanguage(lang);
   const clampedRate = Math.max(0.5, Math.min(2.0, rate));
 
   const speakChunkAt = (index: number): void => {
@@ -192,7 +222,7 @@ async function trySpeakViaGatewayTts(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         text: cleanText,
-        language: lang || (typeof navigator !== 'undefined' ? navigator.language : undefined),
+        language: resolveVoiceLanguage(lang) || undefined,
       }),
       signal: controller.signal,
     });

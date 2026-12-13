@@ -380,6 +380,20 @@ export const DOMAIN_PANEL_DEFINITIONS: readonly DomainPanelDefinition[] = [
         },
       },
       {
+        key: 'voice.tts_language',
+        labelKey: 'settings.field.voice.tts_language.label',
+        descriptionKey: 'settings.field.voice.tts_language.description',
+        type: 'select',
+        defaultValue: 'auto',
+        options: ['auto', 'pt-BR', 'en-US', 'es-ES', 'fr-FR', 'de-DE', 'ja-JP'],
+        onApply: async (v) => {
+          const language = String(v || 'auto');
+          const { setVoiceLanguageOverride } = await import('@/core/voice/VoiceNarrationService');
+          setVoiceLanguageOverride(language);
+          await syncGatewayConfigValue('voice.ttsLanguage', language);
+        },
+      },
+      {
         key: 'voice.provider',
         labelKey: 'settings.field.voice.provider.label',
         descriptionKey: 'settings.field.voice.provider.description',
