@@ -2229,6 +2229,22 @@ async function main() {
     // Ensure Gateway is connected & Quick Entry reflects connected state before opening Quick Entry
     const gatewaySummary = await verifyLiveGatewayConnection(activeMainPage);
 
+    // Stage results consumed by the final summary below. Declared here so
+    // the templatesOnly/RPC blocks assign into outer scope instead of
+    // shadowing block-local consts the summary cannot reach.
+    let islandBehavior = null;
+    let quickEntrySubmitted = false;
+    let quickEntryReceipt = null;
+    let physicalAltSpaceToggled = false;
+    let companionOpenState = null;
+    let companionVoiceEvidence = null;
+    let findBarSummary = null;
+    let ptySummary = null;
+    let profilePoolSummary = null;
+    let codexSummary = null;
+    let conversationsSummary = null;
+    let cockpitSummary = null;
+
     // --templates-only skips Quick Entry/Companion/Island and the RPC stages,
     // going straight to the TemplatesScreenshot capture below.
     if (!templatesOnly) {
@@ -2358,7 +2374,7 @@ async function main() {
       if (!(element instanceof HTMLButtonElement)) throw new Error('Quick Entry submit control is not a button');
       element.click();
     });
-    let quickEntryReceipt = null;
+    quickEntryReceipt = null;
     const receiptDeadline = Date.now() + 30000;
     let lastSessionIds = [];
     let lastSessionsPayload = null;
@@ -2406,7 +2422,7 @@ async function main() {
       quickEntryReceipt,
       `Quick Entry prompt must appear in canonical Gateway history on the renderer connection; new sessions=${JSON.stringify(lastSessionIds)}; ui=${JSON.stringify(quickEntryFailureState)}; sessions=${JSON.stringify(lastSessionsPayload)}`,
     );
-    const quickEntrySubmitted = (quickEntryReceipt?.historyMatches ?? 0) >= 1;
+    quickEntrySubmitted = (quickEntryReceipt?.historyMatches ?? 0) >= 1;
     assert.equal(quickEntrySubmitted, true, 'Quick Entry success must derive from a Gateway history receipt');
     await activeMainPage.evaluate(async () => {
       return await window.zavorthDesktop.ipcInvoke('surface:hide', { id: 'surface-quick-entry' });
@@ -2416,7 +2432,7 @@ async function main() {
     await activeMainPage.bringToFront();
     const initialCompanion = await activeMainPage.evaluate(() => window.zavorthDesktop.companion.getState());
     sendPhysicalAltSpaceWin32();
-    let physicalAltSpaceToggled = false;
+    physicalAltSpaceToggled = false;
     const hotkeyWaitDeadline = Date.now() + 1200;
     while (Date.now() < hotkeyWaitDeadline) {
       const st = await activeMainPage.evaluate(() => window.zavorthDesktop.companion.getState());
@@ -2429,11 +2445,11 @@ async function main() {
     if (!physicalAltSpaceToggled) {
       await activeMainPage.evaluate(() => window.zavorthDesktop.companion.summon('text'));
     }
-    const companionOpenState = await activeMainPage.evaluate(() => window.zavorthDesktop.companion.getState());
+    companionOpenState = await activeMainPage.evaluate(() => window.zavorthDesktop.companion.getState());
     assert.equal(companionOpenState?.visible, true, 'Companion window must become visible via Alt+Space or summon');
     const companionPage = await waitForBrowserPage(activeSession.browser, 'surface=companion', 10000);
     assert.ok(companionPage, 'Companion dedicated BrowserWindow target must exist');
-    let companionVoiceEvidence = null;
+    companionVoiceEvidence = null;
     if (companionPage) {
       await companionPage.waitForLoadState('domcontentloaded');
       const textarea = companionPage.locator('textarea');
@@ -2753,7 +2769,7 @@ async function main() {
     assert.equal(wakeStates.hidden, 'hidden');
 
     // Dynamic Island: exercise switching & DOM verification across ALL 18 views + interactive controls
-    const islandBehavior = await islandPage.evaluate(async () => {
+    islandBehavior = await islandPage.evaluate(async () => {
       const viewKeys = [
         'overview', 'empty', 'approval', 'question', 'error', 'finished',
         'confused', 'upload', 'uploading', 'choose', 'mail', 'prompt',
@@ -2859,17 +2875,17 @@ async function main() {
     if (!templatesOnly) {
     // Run FindBar, Contested PTY/BackendPool, Codex Strict, Conversations/Attachments/Approvals, and Cockpit 2.1-2.5
     console.error('[verify-f3] stage: FindBar');
-    const findBarSummary = await verifyLiveFindBar(activeMainPage);
+    findBarSummary = await verifyLiveFindBar(activeMainPage);
     console.error('[verify-f3] stage: PTY');
-    const ptySummary = await verifyLivePtyAndBackendPool(activeMainPage);
+    ptySummary = await verifyLivePtyAndBackendPool(activeMainPage);
     console.error('[verify-f3] stage: ProfileBackendPool');
-    const profilePoolSummary = await verifyLiveProfileBackendPool(activeMainPage);
+    profilePoolSummary = await verifyLiveProfileBackendPool(activeMainPage);
     console.error('[verify-f3] stage: Codex');
-    const codexSummary = await verifyLiveCodexRpc(activeMainPage);
+    codexSummary = await verifyLiveCodexRpc(activeMainPage);
     console.error('[verify-f3] stage: Conversations');
-    const conversationsSummary = await verifyLiveConversationsApprovalsUploads(activeMainPage, host);
+    conversationsSummary = await verifyLiveConversationsApprovalsUploads(activeMainPage, host);
     console.error('[verify-f3] stage: Cockpit');
-    const cockpitSummary = await verifyLiveCockpitRpc(activeMainPage, host);
+    cockpitSummary = await verifyLiveCockpitRpc(activeMainPage, host);
     }
 
     if (templatesOnly || process.env.ZAVORTH_SHOT_TEMPLATES === '1') {
