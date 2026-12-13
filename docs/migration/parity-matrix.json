@@ -362,7 +362,7 @@
     },
     {
       "id": "cockpit-src:infra-gov",
-      "predecessor": "apps/zavorth-cockpit/src (audit, logging, bootstrap, context-engine, compat, interactive, link-understanding, projects, shared, storage, templates, trajectory)",
+      "predecessor": "apps/zavorth-cockpit/src (audit, logging, bootstrap, context-engine, compat, interactive, link-understanding, projects, shared, storage, templates, trajectory, utils)",
       "successor": "src/domain/observability",
       "state": "ported",
       "evidenceTest": "apps/zavorth-desktop/tests/conversation-audit-fixes.test.ts",
@@ -370,7 +370,7 @@
     },
     {
       "id": "cockpit-src:mcp-tools-plugins",
-      "predecessor": "apps/zavorth-cockpit/src (mcp, plugins, plugin-sdk, plugin-state)",
+      "predecessor": "apps/zavorth-cockpit/src (mcp, plugins, plugin-sdk, plugin-state, skills, hooks)",
       "successor": "src/domain/ecosystem",
       "state": "ported",
       "evidenceTest": "apps/zavorth-desktop/tests/chrome-plugins.test.tsx",

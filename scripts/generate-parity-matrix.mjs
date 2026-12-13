@@ -141,13 +141,13 @@ const COCKPIT_CLUSTERS = [
   { id: 'sessions-conversation', members: ['sessions', 'transcripts', 'chat', 'talk', 'auto-reply', 'boards', 'session-cards'], successor: 'src/domain/sessions', tokens: ['session'] },
   { id: 'channels-surfaces', members: ['channels', 'meeting-bot', 'tts', 'voicewake', 'realtime-transcription'], successor: 'src/domain/channels', tokens: ['channel'] },
   { id: 'models-providers', members: ['llm', 'model-catalog', 'model-picker', 'provider-runtime', 'routing'], successor: 'src/domain/providers', tokens: ['provider'] },
-  { id: 'mcp-tools-plugins', members: ['mcp', 'tools', 'plugins', 'plugin-sdk', 'plugin-state'], successor: 'src/domain/ecosystem', tokens: ['mcp', 'plugin'] },
+  { id: 'mcp-tools-plugins', members: ['mcp', 'tools', 'plugins', 'plugin-sdk', 'plugin-state', 'skills', 'hooks'], successor: 'src/domain/ecosystem', tokens: ['mcp', 'plugin'] },
   { id: 'memory', members: ['memory', 'memory-host-sdk', 'snapshot'], successor: 'src/domain/memory', tokens: ['memory'] },
   { id: 'scheduling', members: ['cron', 'daemon', 'poll'], successor: 'src/domain/execution', tokens: ['schedule', 'cron'] },
   { id: 'ui-tui', members: ['tui', 'canvas', 'wizard', 'status', 'pairing'], successor: 'apps/zavorth-desktop/src/presentation/zones/studio', tokens: ['studio', 'canvas'] },
   { id: 'media', members: ['media', 'media-generation', 'media-understanding', 'image-generation', 'music-generation', 'video-generation'], successor: 'src/domain/ecosystem', tokens: ['media'] },
   { id: 'web-nodehost', members: ['web', 'web-fetch', 'web-search', 'node-host', 'proxy-capture'], successor: 'src/domain/nodes', tokens: ['web', 'node'] },
-  { id: 'infra-gov', members: ['audit', 'logging', 'bootstrap', 'context-engine', 'compat', 'docker-healthcheck', 'entry', 'global-state', 'interactive', 'link-understanding', 'projects', 'runtime-artifacts', 'scripts', 'shared', 'storage', 'templates', 'trajectory'], successor: 'src/domain/observability', tokens: ['observability', 'audit'] },
+  { id: 'infra-gov', members: ['audit', 'logging', 'bootstrap', 'context-engine', 'compat', 'docker-healthcheck', 'entry', 'global-state', 'interactive', 'link-understanding', 'projects', 'runtime-artifacts', 'scripts', 'shared', 'storage', 'templates', 'trajectory', 'utils'], successor: 'src/domain/observability', tokens: ['observability', 'audit'] },
 ];
 
 const rows = [];
