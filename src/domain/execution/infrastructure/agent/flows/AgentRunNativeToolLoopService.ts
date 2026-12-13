@@ -127,6 +127,37 @@ export type NativeToolLoopStats = {
   emulatedReflectionNudges: number;
 };
 
+/** Provider-reported token usage summed across every model call of the turn. */
+export type ModelUsageTotals = {
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  /** Model calls the loop observed (initial call included). */
+  calls: number;
+  /** Calls for which the provider actually reported usage. */
+  reportedCalls: number;
+};
+
+/**
+ * Extracts provider-reported usage from one model call. Providers report it
+ * as `response.tokens {input, output}`; some paths still carry it under
+ * `metadata.usage` with OpenAI-style field names. Returns zeros when the
+ * provider reported nothing — never estimates.
+ */
+export function extractCallUsage(result: LlmRuntimeResult): { inputTokens: number; outputTokens: number; cacheReadTokens: number } {
+  const responseTokens = (result.response as { tokens?: { input?: number; output?: number; cacheRead?: number } } | undefined)?.tokens;
+  const meta = result.metadata && typeof result.metadata === 'object' ? result.metadata : {};
+  const metaUsage = meta.usage && typeof meta.usage === 'object' ? meta.usage as Record<string, unknown> : null;
+  const num = (value: unknown): number => {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  };
+  const inputTokens = num(responseTokens?.input ?? metaUsage?.input_tokens ?? metaUsage?.prompt_tokens ?? metaUsage?.inputTokens ?? metaUsage?.input);
+  const outputTokens = num(responseTokens?.output ?? metaUsage?.output_tokens ?? metaUsage?.completion_tokens ?? metaUsage?.outputTokens ?? metaUsage?.output);
+  const cacheReadTokens = num(responseTokens?.cacheRead ?? metaUsage?.cacheRead ?? metaUsage?.cache_read_input_tokens);
+  return { inputTokens, outputTokens, cacheReadTokens };
+}
+
 /** How a single tool call inside a native tool-loop round ended. */
 export type AgentRoundToolOutcome =
   | 'executed'
@@ -185,6 +216,7 @@ export type NativeToolLoopResult = {
   evidenceTexts: string[];
   toolReceiptCount: number;
   stats: NativeToolLoopStats;
+  modelUsage: ModelUsageTotals;
   roundReceipts: AgentRoundReceipt[];
   turnState: AgentTurnState;
   events: Array<
@@ -371,6 +403,24 @@ export class AgentRunNativeToolLoopService {
     const events: NativeToolLoopResult['events'] = [];
     const roundReceipts: AgentRoundReceipt[] = [];
     let result = input.initialResult;
+    const modelUsage: ModelUsageTotals = {
+      inputTokens: 0,
+      outputTokens: 0,
+      cacheReadTokens: 0,
+      calls: 0,
+      reportedCalls: 0,
+    };
+    const addCallUsage = (callResult: LlmRuntimeResult): void => {
+      const usage = extractCallUsage(callResult);
+      modelUsage.calls += 1;
+      modelUsage.inputTokens += usage.inputTokens;
+      modelUsage.outputTokens += usage.outputTokens;
+      modelUsage.cacheReadTokens += usage.cacheReadTokens;
+      if (usage.inputTokens > 0 || usage.outputTokens > 0) {
+        modelUsage.reportedCalls += 1;
+      }
+    };
+    addCallUsage(result);
 
     if (!this.llmRuntime || !this.toolRuntime || input.tools.length === 0) {
       return {
@@ -378,6 +428,7 @@ export class AgentRunNativeToolLoopService {
         evidenceTexts,
         toolReceiptCount: 0,
         stats,
+        modelUsage,
         roundReceipts,
         turnState: this.buildTurnState(stats, input.options.signal?.aborted === true),
         events,
@@ -402,6 +453,7 @@ export class AgentRunNativeToolLoopService {
         });
         if (recovery.recovered) {
           result = recovery.result;
+          addCallUsage(result);
           stopReasonRecoveryUsed = true;
           stats.stopReasonRecoveries += 1;
           events.push(
@@ -520,6 +572,7 @@ export class AgentRunNativeToolLoopService {
               });
             },
           );
+          addCallUsage(result);
           continue;
         }
         stats.rounds += 1;
@@ -946,6 +999,7 @@ export class AgentRunNativeToolLoopService {
             });
           },
         );
+        addCallUsage(result);
       }
     } finally {
       if (input.options.signal?.aborted) {
@@ -961,6 +1015,7 @@ export class AgentRunNativeToolLoopService {
       evidenceTexts,
       toolReceiptCount: stats.executed,
       stats,
+      modelUsage,
       roundReceipts,
       turnState: this.buildTurnState(stats, input.options.signal?.aborted === true),
       events,

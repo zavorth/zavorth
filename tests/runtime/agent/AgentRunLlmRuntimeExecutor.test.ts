@@ -399,6 +399,54 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
     );
   });
 
+  it('aggregates provider-reported token usage across all model rounds into run metadata', async () => {
+    const llmRuntime = {
+      chatDetailed: jest
+        .fn()
+        .mockResolvedValueOnce({
+          providerName: 'gemini',
+          modelName: 'test-model',
+          route: route(),
+          response: {
+            content: '',
+            toolCalls: [{ id: 'call-read', name: 'read_file', arguments: { filePath: 'README.md' } }],
+            finishReason: 'tool_calls',
+            tokens: { input: 11, output: 5 },
+          },
+        })
+        .mockResolvedValueOnce({
+          providerName: 'gemini',
+          modelName: 'test-model',
+          route: route(),
+          response: {
+            content: 'Final answer from README.',
+            toolCalls: [],
+            finishReason: 'stop',
+            tokens: { input: 20, output: 7 },
+          },
+        }),
+      getPreferredProviderName: jest.fn(() => 'gemini'),
+    };
+    const toolRuntime = {
+      getToolDefinitions: jest.fn(() => [readFileTool()]),
+      executeTool: jest.fn().mockResolvedValue('README content'),
+      hasTool: jest.fn((name: string) => name === 'read_file'),
+      isAvailable: jest.fn(() => true),
+    };
+    const executor = new AgentRunLlmRuntimeExecutor({
+      llmRuntime: asPartial(llmRuntime),
+      toolRuntime,
+    });
+
+    const result = await executor.executeIfAvailable(run(), request());
+
+    expect(result?.metadata?.inputTokens).toBe(31);
+    expect(result?.metadata?.outputTokens).toBe(12);
+    expect(result?.metadata?.modelUsageTotals).toEqual(
+      expect.objectContaining({ inputTokens: 31, outputTokens: 12, calls: 2 }),
+    );
+  });
+
   it('fails instead of completing when the model returns no visible text and no tool executes', async () => {
     const llmRuntime = {
       chatDetailed: jest.fn().mockResolvedValue({

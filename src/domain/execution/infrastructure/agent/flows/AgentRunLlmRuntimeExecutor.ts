@@ -466,8 +466,9 @@ pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
       })
       : null;
 
-    // Per-session model usage ledger (best-effort)
-    this.recordSessionModelUsage(run, request, result, options);
+    // Per-session model usage ledger (best-effort); totals span every
+    // model call of the turn, not just the final round.
+    this.recordSessionModelUsage(run, request, result, options, toolLoop.modelUsage);
     const canonicalRuntime = this.describeCanonicalRuntime(result);
 
     const emptyTurnFailure = !content && toolLoop.stats.executed === 0;
@@ -509,6 +510,9 @@ pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
         },
       ],
       metadata: {
+        inputTokens: toolLoop.modelUsage.inputTokens,
+        outputTokens: toolLoop.modelUsage.outputTokens,
+        modelUsageTotals: toolLoop.modelUsage,
         llmRuntimeRoute: result.route,
         ...(canonicalRuntime ? { canonicalModelRuntime: canonicalRuntime } : {}),
         agentTurnState: toolLoop.turnState,
@@ -834,6 +838,7 @@ pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
     request: UniversalAgentRequest,
     result: LlmRuntimeResult,
     options?: { costRouteClass?: string; costRouteReason?: string },
+    modelUsageTotals?: { inputTokens: number; outputTokens: number } | null,
   ): void {
     try {
       const sessionId = String(request.sessionId || run.sessionId || '').trim();
@@ -846,8 +851,12 @@ pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
       const usage = meta.usage && typeof meta.usage === 'object'
         ? meta.usage as Record<string, unknown>
         : meta;
-      const inputTokens = Number(usage.input_tokens ?? usage.prompt_tokens ?? usage.inputTokens ?? 0) || 0;
-      const outputTokens = Number(usage.output_tokens ?? usage.completion_tokens ?? usage.outputTokens ?? 0) || 0;
+      // Turn totals first (all rounds); then this call's provider-reported
+      // `response.tokens`; only then legacy metadata usage shapes.
+      const responseTokens = (result.response as { tokens?: { input?: number; output?: number } } | undefined)?.tokens;
+      const numOrZero = (value: unknown): number => Number(value) || 0;
+      const inputTokens = modelUsageTotals ? numOrZero(modelUsageTotals.inputTokens) : numOrZero(responseTokens?.input ?? usage.input_tokens ?? usage.prompt_tokens ?? usage.inputTokens);
+      const outputTokens = modelUsageTotals ? numOrZero(modelUsageTotals.outputTokens) : numOrZero(responseTokens?.output ?? usage.output_tokens ?? usage.completion_tokens ?? usage.outputTokens);
       const costClass = String(options?.costRouteClass || meta.costRouteClass || '').trim();
       const noteParts = [
         result.route?.fallbackUsed ? 'fallback-route' : '',
