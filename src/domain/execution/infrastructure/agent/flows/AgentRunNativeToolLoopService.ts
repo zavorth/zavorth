@@ -659,8 +659,10 @@ export class AgentRunNativeToolLoopService {
             'hashline_edit_file',
             'edit',
           ]).has(toolCall.name.toLowerCase());
+          const responseContentHaveUntrustedMarker = containsUntrustedContentMarker(result.response.content);
           const influencedByUntrustedContent =
             toolArgsHaveUntrustedMarker ||
+            responseContentHaveUntrustedMarker ||
             (messagesHaveUntrustedMarker && !isLocalWorkspaceFileTool);
           const sourceTrust = influencedByUntrustedContent ? 'untrusted-content' : 'trusted-user';
           const effectMapping = mapToolCallToEffectDecision({
