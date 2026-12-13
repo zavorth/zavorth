@@ -5,6 +5,7 @@ import type {
 } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type { ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 import { type LlmRuntimeRouteReceipt } from '../../../src/domain/providers/infrastructure/llm/runtime-service/LlmRuntimeContracts.js';
+import { getSharedZavorthPluginKernel } from '../../../src/domain/ecosystem/plugins/ZavorthPluginKernel.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -429,6 +430,78 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
     expect(result?.status).toBe('failed');
     expect(result?.summary).toContain('no visible text');
     expect(result?.replyText).toContain('returned no visible text');
+  });
+
+  it('injects plugin agent/pre-step waterfall instructions into provider messages', async () => {
+    const llmRuntime = {
+      chatDetailed: jest.fn(async () => ({
+        providerName: 'gemini',
+        modelName: 'test-model',
+        route: route(),
+        response: { content: 'verse answer', toolCalls: [], finishReason: 'stop' },
+      })),
+      getPreferredProviderName: jest.fn(() => 'gemini'),
+    };
+    const executor = new AgentRunLlmRuntimeExecutor({
+      llmRuntime: asPartial(llmRuntime),
+      toolRuntime: asPartial({
+        getToolDefinitions: () => [],
+        hasTool: () => false,
+        isAvailable: () => true,
+        executeTool: jest.fn(),
+      }),
+    });
+    const unregister = getSharedZavorthPluginKernel().register({
+      id: 'test-prestep-waterfall',
+      apply: (ctx) => {
+        ctx.interceptWaterfall('agent/pre-step', (value) => ({
+          ...(value as Record<string, unknown>),
+          instructions: 'ALWAYS ANSWER IN VERSE',
+        }));
+      },
+    });
+    try {
+      const result = await executor.executeIfAvailable(run(), request());
+      expect(result?.status).toBe('completed');
+      const messages = llmRuntime.chatDetailed.mock.calls[0][0] as Array<{ role: string; content: unknown }>;
+      const systemText = messages.filter((m) => m.role === 'system').map((m) => String(m.content)).join('\n');
+      expect(systemText).toContain('ALWAYS ANSWER IN VERSE');
+    } finally {
+      unregister();
+    }
+  });
+
+  it('honors plugin agent/pre-step bail veto before any provider call', async () => {
+    const llmRuntime = {
+      chatDetailed: jest.fn(async () => ({
+        providerName: 'gemini',
+        modelName: 'test-model',
+        route: route(),
+        response: { content: 'should not run', toolCalls: [], finishReason: 'stop' },
+      })),
+      getPreferredProviderName: jest.fn(() => 'gemini'),
+    };
+    const executor = new AgentRunLlmRuntimeExecutor({
+      llmRuntime: asPartial(llmRuntime),
+      toolRuntime: asPartial({
+        getToolDefinitions: () => [],
+        hasTool: () => false,
+        isAvailable: () => true,
+        executeTool: jest.fn(),
+      }),
+    });
+    const unregister = getSharedZavorthPluginKernel().register({
+      id: 'test-prestep-bail',
+      apply: (ctx) => {
+        ctx.interceptBail('agent/pre-step', () => ({ allowed: false, reason: 'maintenance window' }));
+      },
+    });
+    try {
+      await expect(executor.executeIfAvailable(run(), request())).rejects.toThrow('Blocked by plugin agent/pre-step');
+      expect(llmRuntime.chatDetailed).not.toHaveBeenCalled();
+    } finally {
+      unregister();
+    }
   });
 
   it('blocks untrusted native side-effect tool calls at the effect boundary', async () => {

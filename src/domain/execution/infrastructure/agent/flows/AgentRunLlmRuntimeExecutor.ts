@@ -52,6 +52,7 @@ import { WidgetRenderTranscript } from '../../../../surface/application/services
 import { SessionModelRouteService } from '../../../../sessions/application/SessionModelRouteService.js';
 import { resolveUserExecutionSandboxPreference } from '../../../../workspace/isolation/userIsolationPreference.js';
 import { resolveAgentJudgmentOps } from '../../../application/agent-judgment-ports/AgentJudgmentResolver.js';
+import { getSharedZavorthPluginKernel } from '../../../../ecosystem/plugins/ZavorthPluginKernel.js';
 import { config } from '../../../../../shared/config/index.js';
 /**
  * The agent executor consumes the canonical LLM runtime. `chatDetailed` keeps
@@ -250,6 +251,32 @@ export class AgentRunLlmRuntimeExecutor {
     return `The model call through provider ${initialResult.providerName} completed with finish reason ${toolLoopResult.response.finishReason || 'stop'}, but returned no visible text.`;
   }
 
+  private async runPluginPreStep(run: UniversalAgentRun, request: UniversalAgentRequest): Promise<string> {
+    try {
+      const kernel = getSharedZavorthPluginKernel();
+      const payload = {
+        runId: run.id,
+        sessionId: run.sessionId || request.sessionId || '',
+        text: request.text,
+        instructions: '',
+      };
+      const bail = await kernel.runBail<typeof payload, { allowed?: boolean; reason?: string }>('agent/pre-step', payload);
+      if (bail?.allowed === false) {
+        throw new Error(`Blocked by plugin agent/pre-step: ${bail.reason || 'no reason given'}`);
+      }
+      const transformed = await kernel.runWaterfall('agent/pre-step', payload);
+      return String(transformed.instructions || '').trim();
+    } catch (error: unknown) {
+      if (error instanceof Error && error.message.startsWith('Blocked by plugin agent/pre-step')) {
+        throw error;
+      }
+      logger.warn('[AgentRunLlmRuntimeExecutor] plugin agent/pre-step hook failed; continuing without it', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return '';
+    }
+  }
+
   public async executeIfAvailable(
     run: UniversalAgentRun,
     request: UniversalAgentRequest,
@@ -261,9 +288,13 @@ export class AgentRunLlmRuntimeExecutor {
 
     const pipeline = new AgentRunExecutorPipeline();
     pipeline.start('input', pipeline.describeInput(run, request));
+    const preStepInstructions = await this.runPluginPreStep(run, request);
     const prepared = this.requestBuilder.prepare(run, request);
     // countToolReceipts is captured by AgentRunLlmRequestBuilder and carried into hallucination mitigation.
     const messages = prepared.messages;
+    if (preStepInstructions) {
+      messages.splice(1, 0, { role: 'system', content: `Plugin pre-step instructions:\n${preStepInstructions}` });
+    }
     const nativeTools = this.nativeToolLoop.resolveNativeTools(run, request);
     const assistantStreamState = this.createAssistantStreamState(run, request);
     let options = this.withRuntimeAssistantStream(run, prepared.options, assistantStreamState);
