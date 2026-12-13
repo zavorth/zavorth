@@ -1964,13 +1964,16 @@ async function stopElectronSession({ electronProc, isExited, browser, mainPage, 
       killPidTree(electronProc.pid);
     }
   }
-  for (let attempt = 0; attempt < 5; attempt += 1) {
+  // Electron child processes (gpu/utility/renderer) exit after the main
+  // process under load; poll long enough for the cascade to actually reap
+  // instead of asserting on slow kernel cleanup. The gate stays zero.
+  for (let attempt = 0; attempt < 20; attempt += 1) {
     const residual = listZavorthTestElectronPids(userDataDir);
     if (residual.length === 0) break;
     for (const pid of residual) {
       killPidTree(pid);
     }
-    await new Promise((r) => setTimeout(r, 300));
+    await new Promise((r) => setTimeout(r, 500));
   }
   return listZavorthTestElectronPids(userDataDir);
 }
