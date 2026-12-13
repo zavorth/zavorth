@@ -129,11 +129,15 @@ export class WorkspaceFsPolicy {
   }
 
   public resolveWritePath(filePath: string): WorkspaceFsResolvedPath {
+    const normalizedTarget = String(filePath || '').replace(/\\/g, '/').replace(/^\.\//, '');
+    const scopedTarget = normalizedTarget.toLowerCase().startsWith('output/')
+      ? normalizedTarget.slice('output/'.length)
+      : normalizedTarget;
     return this.resolvePath({
       access: 'write',
       scope: 'workspace_output',
       root: this.getWriteRoot(),
-      targetPath: filePath,
+      targetPath: scopedTarget,
     });
   }
 
@@ -144,6 +148,25 @@ export class WorkspaceFsPolicy {
       root: this.getWriteRoot(),
       targetPath: filePath,
     });
+  }
+
+  public resolveMovePaths(sourcePath: string, destinationPath: string): {
+    sourcePath: string;
+    destinationPath: string;
+    workspaceRoot: string;
+  } {
+    const source = this.resolveReadPath(sourcePath);
+    const destination = this.resolvePath({
+      access: 'write',
+      scope: 'workspace_output',
+      root: this.getWorkspaceRoot(),
+      targetPath: destinationPath,
+    });
+    return {
+      sourcePath: source.absolutePath,
+      destinationPath: destination.absolutePath,
+      workspaceRoot: source.workspaceRoot,
+    };
   }
 
   public resolveApplyPatchPath(filePath: string): WorkspaceFsResolvedPath {

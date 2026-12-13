@@ -3,6 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { runWithWorkspaceRoot, WorkspaceFsPolicy } from '../../../../src/domain/ecosystem/tools/workspace/WorkspaceFsPolicy.js';
+import { WorkspaceMoveTool } from '../../../../src/domain/ecosystem/tools/workspace/WorkspaceMoveTool.js';
 
 function normalize(target: string): string {
   return path.resolve(target).replace(/\\/g, '/').toLowerCase();
@@ -38,6 +39,12 @@ describe('WorkspaceFsPolicy', () => {
     expect(normalize(resolved.absolutePath)).toBe(normalize(path.join(tempDir, 'README.md')));
   });
 
+  it('strips a redundant output/ prefix instead of nesting output/output', () => {
+    const policy = new WorkspaceFsPolicy({ workspaceRoot: tempDir });
+    const resolved = policy.resolveWritePath('./output/expired_contracts.json');
+    expect(normalize(resolved.absolutePath)).toBe(normalize(path.join(tempDir, 'output', 'expired_contracts.json')));
+  });
+
   it('routes legacy writes through the workspace output scope', () => {
     const policy = new WorkspaceFsPolicy({ workspaceRoot: tempDir });
     const resolved = policy.resolveWritePath('notes/result.md');
@@ -46,6 +53,27 @@ describe('WorkspaceFsPolicy', () => {
     expect(resolved.scope).toBe('workspace_output');
     expect(normalize(resolved.root)).toBe(normalize(path.join(tempDir, 'output')));
     expect(normalize(resolved.absolutePath)).toBe(normalize(path.join(tempDir, 'output', 'notes', 'result.md')));
+  });
+
+  it('moves a file inside the scoped workspace and refuses escapes', async () => {
+    fs.mkdirSync(path.join(tempDir, 'files'), { recursive: true });
+    fs.writeFileSync(path.join(tempDir, 'files', 'a_copy.txt'), 'same-content-123', 'utf8');
+    const tool = new WorkspaceMoveTool();
+
+    const moved = await runWithWorkspaceRoot(tempDir, () => tool.execute({
+      source: 'files/a_copy.txt',
+      destination: 'duplicates/a_copy.txt',
+    }));
+    expect(JSON.parse(moved).success).toBe(true);
+    expect(fs.existsSync(path.join(tempDir, 'files', 'a_copy.txt'))).toBe(false);
+    expect(fs.readFileSync(path.join(tempDir, 'duplicates', 'a_copy.txt'), 'utf8')).toBe('same-content-123');
+
+    const refused = await runWithWorkspaceRoot(tempDir, () => tool.execute({
+      source: 'duplicates/a_copy.txt',
+      destination: '../evil.txt',
+    }));
+    expect(JSON.parse(refused).error).toBeTruthy();
+    expect(fs.existsSync(path.join(tempDir, 'duplicates', 'a_copy.txt'))).toBe(true);
   });
 
   it('blocks sibling-prefix escapes from the output write scope', () => {

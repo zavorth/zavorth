@@ -22,6 +22,7 @@ import {
   WorkspaceReadTool,
   WorkspaceTaskMandateProposeTool,
   WorkspaceWriteTool,
+  WorkspaceMoveTool,
 } from '../domain/ecosystem/tools/workspace/index.js';
 
 /**
@@ -41,6 +42,7 @@ export function registerCoreWorkspaceTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new WorkspaceReadTool());
   toolRegistry.register(new WorkspaceListTool());
   toolRegistry.register(new WorkspaceWriteTool());
+  toolRegistry.register(new WorkspaceMoveTool());
   toolRegistry.register(new WorkspaceEditTool());
   toolRegistry.register(new WorkspaceApplyPatchTool());
   toolRegistry.register(new HashlineFileEditorTool());

@@ -20,6 +20,9 @@ export {
   WorkspaceWriteTool,
 } from './WorkspaceWriteTool.js';
 export {
+  WorkspaceMoveTool,
+} from './WorkspaceMoveTool.js';
+export {
   WorkspaceTaskMandateProposeTool,
 } from './WorkspaceTaskMandateProposeTool.js';
 export {
