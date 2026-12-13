@@ -297,3 +297,33 @@ describe('CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock)', (
     expect(normalize(result)).toMatchSnapshot();
   });
 });
+
+describe('CanonicalToolExtractionPipeline MiniMax invoke dialect', () => {
+  const pipeline = new CanonicalToolExtractionPipeline();
+  const offered = ['read_file', 'workspace.write', 'workspace.read'];
+
+  it('extracts MiniMax <invoke> calls polluted by minimax special-token markers', () => {
+    const text = ']<]minimax[>[<tool_call>\n]<]minimax[>[<invoke name="read_file">]<]minimax[>[<filePath>./contracts/c3.json]<]minimax[>[</filePath>]<]minimax[>[</invoke>\n]<]minimax[>[</tool_call>';
+    const result = pipeline.extract(text, { offeredTools: offered, packRegistry: emptyRegistry });
+    expect(result.hasToolCalls).toBe(true);
+    expect(result.toolCalls[0]?.name).toBe('read_file');
+    expect(result.toolCalls[0]?.parameters).toEqual({ filePath: './contracts/c3.json' });
+    expect(result.cleanConversationalText).not.toContain('minimax');
+    expect(result.cleanConversationalText).not.toContain('<invoke');
+  });
+
+  it('repairs wire names and malformed invoke names to canonical offered tools', () => {
+    const wire = pipeline.extract(
+      '<tool_call><invoke name="workspace__write"><filepath>output/expired_contracts.json</filepath><content>{"expiredIds":["C-101","C-103"],"totalValue":2000}</content></invoke></tool_call>',
+      { offeredTools: offered, packRegistry: emptyRegistry },
+    );
+    expect(wire.toolCalls[0]?.name).toBe('workspace.write');
+
+    const malformed = pipeline.extract(
+      '<tool_call><invoke name="workspace.write</name><parameters>{"filepath":"output/x.json","content":"{}"}</parameters></invoke></tool_call>',
+      { offeredTools: offered, packRegistry: emptyRegistry },
+    );
+    expect(malformed.hasToolCalls).toBe(true);
+    expect(malformed.toolCalls[0]?.name).toBe('workspace.write');
+  });
+});

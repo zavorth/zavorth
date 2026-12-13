@@ -169,7 +169,13 @@ export class CanonicalToolExtractionPipeline {
       };
     }
 
-    const text = rawText;
+    // Some providers (MiniMax via streaming gateways) serialize special
+    // tokens into the content stream as ']<]minimax[>[' artifacts between
+    // markup fragments; left in place they break every tag match below and
+    // leak into the visible reply.
+    const text = rawText
+      .replaceAll(']<]minimax[>[', '')
+      .replaceAll('<]minimax[>[', '');
     const toolCalls: ExtractedToolCall[] = [];
     const rawSnippets: string[] = [];
     const dialects: string[] = [];
@@ -368,6 +374,63 @@ export class CanonicalToolExtractionPipeline {
         return;
       }
 
+      if (section.mode === 'invoke-attr-kv-args') {
+        let searchIndex = 0;
+        while (searchIndex < text.length) {
+          const openIdx = text.indexOf(section.open, searchIndex);
+          if (openIdx < 0) break;
+          const tagEnd = text.indexOf('>', openIdx + section.open.length);
+          if (tagEnd < 0) break;
+          const closeIdx = text.indexOf(section.close, tagEnd);
+          if (closeIdx < 0) break;
+          const snippet = text.substring(openIdx, closeIdx + section.close.length);
+          searchIndex = closeIdx + section.close.length;
+          if (rawSnippets.includes(snippet)) continue;
+
+          // Search up to the invoke close: malformed emissions may swallow
+          // the attribute's closing quote into following markup, so the
+          // well-formed tag slice alone may contain no closing quote.
+          const attrSegment = text.substring(openIdx, Math.min(closeIdx, openIdx + 300));
+          const nameMatch = /name\s*=\s*"([^"]*)"/.exec(attrSegment);
+          // Malformed emissions can swallow the closing quote into following
+          // markup ('name="workspace.write</name>...'); the name ends at '<'.
+          const rawName = (nameMatch?.[1] ?? '').split('<')[0].trim();
+          if (!rawName) continue;
+
+          const inner = text.substring(tagEnd + 1, closeIdx);
+          const parameters: Record<string, unknown> = {};
+          const pairRegex = /<([A-Za-z_][\w.-]*)>([\s\S]*?)<\/\1>/g;
+          let pair: RegExpExecArray | null;
+          while ((pair = pairRegex.exec(inner)) !== null) {
+            const key = pair[1];
+            if (!key || key === 'invoke' || key === 'tool_call') continue;
+            parameters[key] = section.valueCoercion === 'string' ? pair[2].trim() : parseArgKeyValue(pair[2]);
+          }
+          // Variant: a single <parameters>{json}</parameters> body
+          // carries the whole argument object.
+          const parametersBody = parameters.parameters;
+          if (typeof parametersBody === 'string') {
+            const parsedBody = jsonRepair.parseSafe<Record<string, unknown>>(parametersBody, {});
+            if (parsedBody.success && parsedBody.data && typeof parsedBody.data === 'object') {
+              for (const [key, value] of Object.entries(parsedBody.data)) {
+                parameters[key] = value;
+              }
+              delete parameters.parameters;
+            }
+          }
+
+          const resolvedName = resolveAcceptedName(rawName, manifest.trusted, snippet);
+          if (resolvedName) {
+            pushCall(resolvedName, parameters, snippet, manifest.id, {
+              jsonRepaired: false,
+              nameRepaired: resolvedName !== rawName,
+              argumentsUnparsed: false,
+            });
+          }
+        }
+        return;
+      }
+
       if (section.mode === 'function-json-body') {
         let functionSearch = 0;
         while (functionSearch < text.length) {
@@ -496,7 +559,8 @@ export class CanonicalToolExtractionPipeline {
     }
 
     // Remove raw tool call snippets to produce clean conversational text.
-    let cleanText = rawText;
+    // Base is the marker-cleaned text snippets were matched against.
+    let cleanText = text;
     for (const snippet of rawSnippets) {
       cleanText = cleanText.replace(snippet, '');
     }

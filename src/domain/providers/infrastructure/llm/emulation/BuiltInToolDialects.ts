@@ -63,6 +63,27 @@ export const BUILT_IN_TOOL_DIALECTS: readonly ToolDialectManifest[] = [
     ],
   },
   {
+    // MiniMax dialect: <tool_call><invoke name="tool">...kv...</invoke></tool_call>
+    // emitted as text even on native-capable routes; without this pass the
+    // markup leaks into the reply and the write/read never executes.
+    id: 'minimax-invoke',
+    trusted: true,
+    priority: 58,
+    gated: false,
+    markers: [],
+    nameKeys: [],
+    argsKeys: [],
+    sections: [
+      {
+        open: '<invoke',
+        close: '</invoke>',
+        mode: 'invoke-attr-kv-args',
+        valueCoercion: 'typed',
+        allowNesting: true,
+      },
+    ],
+  },
+  {
     id: 'function-block',
     trusted: true,
     priority: 50,

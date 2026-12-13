@@ -41,6 +41,7 @@ export type ToolDialectSectionMode =
   | 'name-tag-json-args'
   | 'name-tag-kv-args'
   | 'function-json-body'
+  | 'invoke-attr-kv-args'
   | 'json-scan';
 
 export interface ToolDialectSection {
@@ -71,6 +72,7 @@ const SECTION_MODES: readonly ToolDialectSectionMode[] = [
   'name-tag-json-args',
   'name-tag-kv-args',
   'function-json-body',
+  'invoke-attr-kv-args',
   'json-scan',
 ];
 
