@@ -1,6 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ZAVORTH_CONFIG_DIR, type GatewayConnectionProfile } from './ConnectionProfile.js';
+import {
+  DEFAULT_GATEWAY_PORT,
+  ZAVORTH_CONFIG_DIR,
+  gatewayControlUrl,
+  normalizeRemoteHeaders,
+  normalizeSshConfig,
+  normAuthMode,
+  type GatewayConnectionProfile,
+  type SshProfileConfig,
+} from './ConnectionProfile.js';
 
 export interface DesktopGatewayProfile extends GatewayConnectionProfile {
   readonly id: string;
@@ -8,6 +17,14 @@ export interface DesktopGatewayProfile extends GatewayConnectionProfile {
   readonly kind?: 'local' | 'remote' | 'cloud' | 'ssh';
   readonly managedLocal?: boolean;
   readonly isDefault?: boolean;
+  /** SSH endpoint facts when kind is 'ssh'. */
+  readonly ssh?: SshProfileConfig;
+  /** Extra per-connection remote headers (access proxies etc.), sanitized. */
+  readonly headers?: Readonly<Record<string, string>>;
+  /** Cloud organization the envelope belongs to (identity-relevant for cloud). */
+  readonly org?: string;
+  /** Remote auth mode; identity and dial behavior branch on it. */
+  readonly authMode?: 'token' | 'oauth';
 }
 
 export interface DesktopProfileRegistry {
@@ -31,25 +48,38 @@ function validProfile(value: unknown): DesktopGatewayProfile | null {
   const record = value as Record<string, unknown>;
   const id = optionalText(record.id);
   const label = optionalText(record.label);
-  const url = optionalText(record.url);
-  if (!id || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(id) || !label || !url) return null;
+  if (!id || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(id) || !label) return null;
+
+  const ssh = normalizeSshConfig(record.ssh);
+  const rawUrl = optionalText(record.url);
+  const url = rawUrl ?? (ssh ? gatewayControlUrl(DEFAULT_GATEWAY_PORT) : undefined);
+  if (!url) return null;
   if (!url.startsWith('ws://') && !url.startsWith('wss://')) return null;
   try {
     new URL(url);
   } catch {
     return null;
   }
+
   const httpUrl = optionalText(record.httpUrl);
   const token = optionalText(record.token);
   const password = optionalText(record.password);
   const deviceToken = optionalText(record.deviceToken);
-  const kind =
+  const declaredKind =
     record.kind === 'local' ||
     record.kind === 'remote' ||
     record.kind === 'cloud' ||
     record.kind === 'ssh'
       ? record.kind
       : undefined;
+  const kind = ssh ? 'ssh' : declaredKind;
+  if (kind === 'ssh' && !ssh) return null;
+
+  const headers = normalizeRemoteHeaders(record.headers);
+  const org = optionalText(record.org);
+  const authMode =
+    record.authMode === 'oauth' || record.authMode === 'token' ? normAuthMode(record.authMode) : undefined;
+
   return {
     id,
     label,
@@ -61,6 +91,10 @@ function validProfile(value: unknown): DesktopGatewayProfile | null {
     ...(password ? { password } : {}),
     ...(deviceToken ? { deviceToken } : {}),
     ...(record.isDefault === true ? { isDefault: true } : {}),
+    ...(ssh ? { ssh } : {}),
+    ...(Object.keys(headers).length > 0 ? { headers } : {}),
+    ...(org ? { org } : {}),
+    ...(authMode ? { authMode } : {}),
   };
 }
 
@@ -83,9 +117,15 @@ export function loadDesktopProfileRegistry(
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return fallback;
     return fallback;
   }
-  const profiles = Array.isArray(parsed.profiles)
+  const parsedProfiles = Array.isArray(parsed.profiles)
     ? parsed.profiles.map(validProfile).filter((profile): profile is DesktopGatewayProfile => profile !== null)
     : [];
+  const seenIds = new Set<string>();
+  const profiles = parsedProfiles.filter((profile) => {
+    if (seenIds.has(profile.id)) return false;
+    seenIds.add(profile.id);
+    return true;
+  });
   const withDefault = profiles.some((profile) => profile.id === 'default')
     ? profiles
     : [fallback.profiles[0], ...profiles];
@@ -95,6 +135,55 @@ export function loadDesktopProfileRegistry(
       ? requestedActive!
       : 'default',
     profiles: withDefault,
+  };
+}
+
+/**
+ * Remove a profile by id. Refuses unknown ids and removing the final
+ * remaining profile. When the removed profile was active, the active
+ * pointer falls back to the default profile (then the first remaining).
+ */
+export function removeDesktopProfile(
+  registry: DesktopProfileRegistry,
+  id: string,
+): DesktopProfileRegistry | null {
+  if (!registry.profiles.some((profile) => profile.id === id)) {
+    return null;
+  }
+  const profiles = registry.profiles.filter((profile) => profile.id !== id);
+  if (profiles.length === 0) {
+    return null;
+  }
+  const activeProfileId =
+    registry.activeProfileId !== id
+      ? registry.activeProfileId
+      : (profiles.find((profile) => profile.isDefault)?.id ?? profiles[0]?.id ?? registry.activeProfileId);
+  return { activeProfileId, profiles };
+}
+
+/**
+ * Make a profile the primary (default): it becomes the sole `isDefault`
+ * carrier and the active profile. Returns null for unknown ids.
+ */
+export function setPrimaryDesktopProfile(
+  registry: DesktopProfileRegistry,
+  id: string,
+): DesktopProfileRegistry | null {
+  if (!registry.profiles.some((profile) => profile.id === id)) {
+    return null;
+  }
+  return {
+    activeProfileId: id,
+    profiles: registry.profiles.map((profile) => {
+      if (profile.id === id) {
+        return { ...profile, isDefault: true };
+      }
+      if (profile.isDefault) {
+        const { isDefault: _removed, ...rest } = profile;
+        return rest;
+      }
+      return profile;
+    }),
   };
 }
 

@@ -84,6 +84,225 @@ export function gatewayHttpBaseUrl(profile: GatewayConnectionProfile): string {
   return url.replace(/\/+$/, '');
 }
 
+/** SSH endpoint facts for a remote profile reached through a tunnel. */
+export interface SshProfileConfig {
+  readonly host: string;
+  readonly user?: string;
+  readonly port?: number;
+  readonly identityFile?: string;
+  readonly remotePath?: string;
+  readonly remoteProfile?: string;
+}
+
+const REMOTE_HEADER_NAME_RE = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
+
+const FORBIDDEN_REMOTE_HEADER_NAMES = new Set([
+  'authorization',
+  'connection',
+  'content-length',
+  'content-type',
+  'cookie',
+  'host',
+  'origin',
+  'referer',
+  'te',
+  'trailer',
+  'transfer-encoding',
+  'upgrade',
+  'x-zavorth-session-token',
+]);
+
+const RESERVED_REMOTE_PROFILES = new Set(['zavorth', 'test', 'tmp', 'root', 'sudo']);
+
+/**
+ * Canonical remote base URL: scheme-less pastes gain http://, hash/query are
+ * dropped, trailing slashes stripped. Only http/https survive.
+ */
+export function normalizeRemoteBaseUrl(rawUrl: string): string {
+  let value = String(rawUrl || '').trim();
+
+  if (!value) {
+    throw new Error('Remote gateway URL is required.');
+  }
+
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) {
+    value = `http://${value}`;
+  }
+
+  let parsed: URL;
+
+  try {
+    parsed = new URL(value);
+  } catch (error) {
+    throw new Error(`Remote gateway URL is not valid: ${error instanceof Error ? error.message : String(error)}`);
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error(`Remote gateway URL must be http:// or https://, got ${parsed.protocol}`);
+  }
+
+  parsed.hash = '';
+  parsed.search = '';
+  parsed.pathname = parsed.pathname.replace(/\/+$/, '');
+
+  return parsed.toString().replace(/\/+$/, '');
+}
+
+export function buildGatewayWsUrl(baseUrl: string, token: string): string {
+  const parsed = new URL(baseUrl);
+  const wsScheme = parsed.protocol === 'https:' ? 'wss' : 'ws';
+  const prefix = parsed.pathname.replace(/\/+$/, '');
+  return `${wsScheme}://${parsed.host}${prefix}/api/ws?token=${encodeURIComponent(token)}`;
+}
+
+export function buildGatewayWsUrlWithTicket(baseUrl: string, ticket: string): string {
+  const parsed = new URL(baseUrl);
+  const wsScheme = parsed.protocol === 'https:' ? 'wss' : 'ws';
+  const prefix = parsed.pathname.replace(/\/+$/, '');
+  return `${wsScheme}://${parsed.host}${prefix}/api/ws?ticket=${encodeURIComponent(ticket)}`;
+}
+
+/** Coerce a remote auth mode to one of the two supported values ('token' default). */
+export function normAuthMode(mode: unknown): 'token' | 'oauth' {
+  return mode === 'oauth' ? 'oauth' : 'token';
+}
+
+function sanitizeRemoteHeaderValue(value: unknown): string {
+  return String(value ?? '')
+    .replace(/[\r\n]+/g, '')
+    .trim();
+}
+
+/**
+ * Sanitize per-connection remote headers to plain values: valid token names
+ * only, hop-by-hop/credential headers dropped, CR/LF stripped from values
+ * (clipboard pastes of access-proxy tokens routinely carry a trailing
+ * newline, and bare CR/LF in a value is a request-splitting vector).
+ */
+export function normalizeRemoteHeaders(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return {};
+  }
+
+  const out: Record<string, string> = {};
+
+  for (const [name, secret] of Object.entries(raw)) {
+    const headerName = String(name ?? '').trim();
+    const lower = headerName.toLowerCase();
+
+    if (!headerName || !REMOTE_HEADER_NAME_RE.test(headerName) || FORBIDDEN_REMOTE_HEADER_NAMES.has(lower)) {
+      continue;
+    }
+
+    if (typeof secret === 'string') {
+      const value = sanitizeRemoteHeaderValue(secret);
+      if (value) {
+        out[headerName] = value;
+      }
+      continue;
+    }
+
+    if (secret && typeof secret === 'object') {
+      const record = secret as Record<string, unknown>;
+      const encoding = String(record.encoding ?? '');
+      const value = sanitizeRemoteHeaderValue(record.value);
+      if (value && (encoding === 'safeStorage' || encoding === 'plain' || !encoding)) {
+        out[headerName] = value;
+      }
+    }
+  }
+
+  return out;
+}
+
+export function remoteRequestMatchesBaseUrl(requestUrl: string, baseUrl: string): boolean {
+  try {
+    const request = new URL(requestUrl);
+    const base = new URL(baseUrl);
+    const basePath = base.pathname.replace(/\/+$/, '');
+
+    const requestProtocol =
+      request.protocol === 'ws:' ? 'http:' : request.protocol === 'wss:' ? 'https:' : request.protocol;
+    const baseProtocol = base.protocol === 'ws:' ? 'http:' : base.protocol === 'wss:' ? 'https:' : base.protocol;
+
+    if (requestProtocol !== baseProtocol || request.host !== base.host) {
+      return false;
+    }
+
+    return !basePath || request.pathname === basePath || request.pathname.startsWith(`${basePath}/`);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Normalize an SSH endpoint record: tolerates pasted "ssh user@host" commands,
+ * user@host prefixes, [host]:port and host:port spellings. Explicit port wins
+ * over parsed port; default port 22 is omitted from the result.
+ */
+export function normalizeSshConfig(entry: unknown): SshProfileConfig | null {
+  if (!entry || typeof entry !== 'object') {
+    return null;
+  }
+
+  const record = entry as Record<string, unknown>;
+  let host = String(record.host ?? '').trim().replace(/^ssh\s+/i, '').trim();
+
+  if (!host) {
+    return null;
+  }
+
+  let parsedUser: string | undefined;
+  let parsedPort: number | undefined;
+  const at = host.indexOf('@');
+
+  if (at > 0) {
+    parsedUser = host.slice(0, at);
+    host = host.slice(at + 1);
+  }
+
+  const bracketed = /^\[([^\]]+)](?::(\d+))?$/.exec(host);
+
+  if (bracketed) {
+    host = bracketed[1] ?? host;
+    if (bracketed[2]) {
+      parsedPort = Number(bracketed[2]);
+    }
+  } else if ((host.match(/:/g) || []).length === 1) {
+    const [name, rawPort] = host.split(':');
+    if (name && rawPort !== undefined && /^\d+$/.test(rawPort)) {
+      host = name;
+      parsedPort = Number(rawPort);
+    }
+  }
+
+  if (!host) {
+    return null;
+  }
+
+  const user = String(record.user ?? '').trim() || parsedUser || '';
+  const rawExplicitPort = String(record.port ?? '').trim();
+  const explicitPort = /^\d+$/.test(rawExplicitPort) ? Number(rawExplicitPort) : null;
+  const port = explicitPort ?? parsedPort;
+
+  const identityFile = String(record.identityFile ?? record.keyPath ?? '').trim();
+  const remotePath = String(record.remotePath ?? record.remoteZavorthPath ?? '').trim();
+  const remoteProfile = String(record.remoteProfile ?? '').trim();
+
+  return {
+    host,
+    ...(user ? { user } : {}),
+    ...(port !== null && port !== undefined && Number.isInteger(port) && port > 0 && port <= 65535 && port !== 22
+      ? { port }
+      : {}),
+    ...(identityFile ? { identityFile } : {}),
+    ...(remotePath ? { remotePath } : {}),
+    ...(remoteProfile && /^[a-z0-9][a-z0-9_-]{0,63}$/.test(remoteProfile) && !RESERVED_REMOTE_PROFILES.has(remoteProfile)
+      ? { remoteProfile }
+      : {}),
+  };
+}
+
 /**
  * Resolves the Gateway the desktop talks to.
  *
