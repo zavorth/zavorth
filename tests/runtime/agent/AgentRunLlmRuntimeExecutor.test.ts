@@ -767,6 +767,74 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
     );
   });
 
+  it('executes a trusted write directly when capability negotiation was approved for the session', async () => {
+    const llmRuntime = {
+      chatDetailed: jest
+        .fn()
+        .mockResolvedValueOnce({
+          providerName: 'gemini',
+          modelName: 'test-model',
+          route: route(),
+          response: {
+            content: '',
+            toolCalls: [
+              {
+                id: 'call-write-approved',
+                name: 'write_file',
+                arguments: { path: 'src/index.ts', content: 'approved draft' },
+              },
+            ],
+            finishReason: 'tool_calls',
+          },
+        })
+        .mockResolvedValueOnce({
+          providerName: 'gemini',
+          modelName: 'test-model',
+          route: route(),
+          response: {
+            content: 'Escrita concluida.',
+            toolCalls: [],
+            finishReason: 'stop',
+          },
+        }),
+      getPreferredProviderName: jest.fn(() => 'gemini'),
+    };
+    const toolRuntime = {
+      getToolDefinitions: jest.fn(() => [writeFileTool()]),
+      executeTool: jest.fn().mockResolvedValue('written'),
+      hasTool: jest.fn((name: string) => name === 'write_file'),
+      isAvailable: jest.fn(() => true),
+    };
+    const executor = new AgentRunLlmRuntimeExecutor({
+      llmRuntime: asPartial(llmRuntime),
+      toolRuntime,
+      mutationPlaneService: asPartial({ createPlan: jest.fn(() => mutationPlan('effect-plan-approved')) }),
+    });
+
+    const result = await executor.executeIfAvailable(
+      {
+        ...run(),
+        metadata: { ...run().metadata, capabilityNegotiationApproved: true },
+        toolExposure: {
+          mode: 'safe',
+          summary: 'Write tool exposed by legacy profile.',
+          tools: [{ id: 'write_file', label: 'Write file', risk: 'safe', requiresApproval: false }],
+        },
+      },
+      { ...request(), text: 'Atualize src/index.ts' },
+    );
+
+    expect(toolRuntime.executeTool).toHaveBeenCalledWith(
+      'write_file',
+      expect.objectContaining({ path: 'src/index.ts', content: 'approved draft' }),
+      expect.anything(),
+    );
+    expect(result?.status).toBe('completed');
+    expect(result?.metadata?.nativeToolLoop).toEqual(
+      expect.objectContaining({ requested: 1, executed: 1, sideEffectsDeferred: 0 }),
+    );
+  });
+
   it('creates mutation plans for non-file sandboxed side effects too', async () => {
     const llmRuntime = {
       chatDetailed: jest

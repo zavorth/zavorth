@@ -460,7 +460,9 @@ export class AgentRunNativeToolLoopService {
               name: invocation.name,
               arguments: invocation.parameters,
             }));
-            emulatedCleanContent = parsed.cleanConversationalText || emulatedCleanContent;
+            emulatedCleanContent = typeof parsed.cleanConversationalText === 'string'
+              ? parsed.cleanConversationalText
+              : emulatedCleanContent;
             stats.emulatedExtracted += emulatedToolCalls.length;
             for (const receipt of parsed.receipts) {
               if (receipt.nameRepaired) stats.emulatedNameRepaired += 1;
@@ -694,11 +696,17 @@ export class AgentRunNativeToolLoopService {
           const sessionTrustMode = String(
             input.run.metadata?.trustSlider ?? input.run.metadata?.trustMode ?? '',
           ).toLowerCase();
+          const capabilityNegotiationApproved =
+            input.run.metadata?.capabilityNegotiationApproved === true ||
+            (input.request?.metadata as Record<string, unknown> | undefined)?.capabilityNegotiationApproved === true;
           const trustedExecutionAllowed =
             effectMapping.decision.action === 'allow' ||
             (sourceTrust === 'trusted-user' &&
               execPosture.decision === 'allow' &&
-              (sessionTrustMode === 'collaborator' || sessionTrustMode === 'overlord'));
+              (sessionTrustMode === 'collaborator' || sessionTrustMode === 'overlord')) ||
+            (sourceTrust === 'trusted-user' &&
+              capabilityNegotiationApproved &&
+              effectMapping.decision.action !== 'deny');
 
           if (safeObservation) {
             stats.safeObservations += 1;

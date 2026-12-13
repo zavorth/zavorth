@@ -6,7 +6,6 @@ import type {
   PrefixStabilityInput,
   PrefixStabilityOutput,
 } from '../../../../shared/ports/executionPorts.js';
-import { ZAVORTH_TOOL_SPEC_IMMUNE_MARKER } from '../../../../../domain/providers/infrastructure/adapters/EmulatedToolCallingProviderDecorator.js';
 import type { LlmRunOptions } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { UniversalAgentRequest, UniversalAgentRun, UniversalToolExposure } from '../UniversalAgentRuntimeTypes.js';
 import {
@@ -27,8 +26,6 @@ import { softInjectPluginOsPrompt } from '../../../../ecosystem/application/Plug
 import { formatCredentialReadinessBlock } from '../../../application/AgentHarnessCredentialHints.js';
 import { formatAgentToolModelGuidance } from '../../../application/AgentToolModelGuidance.js';
 import { getProductSurfaceRuntime } from '../../../../surface/application/ZavorthProductSurfaceRuntimeService.js';
-import { ZavorthUniversalToolCallingAdapterService } from '../../../../../../src/domain/providers/infrastructure/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
-import { ModelToolCallingCapabilityTracker } from '../../../../../../src/domain/providers/infrastructure/llm/ModelToolCallingCapabilityTracker.js';
 import { resolveSurfaceCapabilityContext, ChannelCapabilityEvidenceStore } from '../../../../channels/application/capabilities/SurfaceCapabilityGate.js';
 import { buildSurfaceCapabilitiesBlock } from '../../../../../application/services/DynamicSystemPromptService.js';
 import { loadCorePersonalityPrompt } from '../../../application/CorePersonalityPromptLoader.js';
@@ -353,18 +350,9 @@ export class AgentRunLlmRequestBuilder {
         error: asErrorLike(err).message,
       });
     }
-    // When the active model has no native tool calling, teach it the emulated
-    // invocation format so governed tools remain reachable.
-    try {
-      const emulationSpec = this.buildEmulatedToolSpecification(run, request);
-      if (emulationSpec) {
-        systemPrompt = `${systemPrompt}\n\n${emulationSpec}`;
-      }
-    } catch (err: unknown) {
-      logger.warn('[AgentRunLlmRequestBuilder] Emulated tool spec build degraded', {
-        error: asErrorLike(err).message,
-      });
-    }
+    // Tool-calling emulation specifications (with full parameter schemas) are
+    // injected per-request by UniversalCapabilityBroker so provider failover
+    // and native-vs-emulated negotiation stay accurate without stale prefixes.
     try {
       systemPrompt = `${systemPrompt}${buildSurfaceCapabilitiesBlock(capabilityContext)}`;
     } catch (err: unknown) {
@@ -537,68 +525,6 @@ export class AgentRunLlmRequestBuilder {
       const source = normalizeText(entry.source) || undefined;
       target.push({ category, source, content });
     }
-  }
-
-  private buildEmulatedToolSpecification(
-    run: UniversalAgentRun,
-    request: UniversalAgentRequest,
-  ): string {
-    const capabilityContext = resolveSurfaceCapabilityContext({
-      channel: request.channel || 'unknown',
-      chatId: request.metadata?.chatId ? String(request.metadata.chatId) : null,
-      evidenceStore: this.evidenceStore,
-    });
-    const isTurnActive = (run.events || []).length > 0;
-    const filteredResult = filterToolsByCapabilityContext<UniversalToolExposure>(
-      run.toolExposure.tools,
-      capabilityContext,
-      { isTurnActive, previousTools: run.toolExposure?.tools },
-    );
-    const tools: UniversalToolExposure[] = filteredResult.visibleTools;
-    if (tools.length === 0) {
-      return '';
-    }
-    const providerName = normalizeText(
-      run.modelProfile?.providerLabel
-      || request.modelProfile?.providerLabel
-      || run.metadata?.providerName,
-    );
-    const modelId = normalizeText(
-      run.modelProfile?.modelLabel
-      || request.modelProfile?.modelLabel
-      || run.metadata?.modelName,
-    );
-    const tracker = ModelToolCallingCapabilityTracker.getInstance();
-    const track = tracker.getTrack(providerName, modelId || null);
-    const injectFull = track === 'emulated';
-    const injectMinimal = track === 'unknown';
-    if (!injectFull && !injectMinimal) {
-      return '';
-    }
-    if (injectMinimal) {
-      const toolNames = tools.map((tool: UniversalToolExposure) => tool.id).join(', ');
-      return [
-        ZAVORTH_TOOL_SPEC_IMMUNE_MARKER,
-        '__zavorth_emulated_tools__',
-        `Available tools: ${toolNames}`,
-        'To invoke a tool, output: {"tool": "tool_name", "arguments": {...}}',
-        'You may call several tools in sequence.',
-        ZAVORTH_TOOL_SPEC_IMMUNE_MARKER,
-      ].join('\n');
-    }
-    const toolDefinitions = tools.map((tool: UniversalToolExposure) => ({
-      name: tool.id,
-      description: tool.description || tool.label || tool.id,
-      parameters: {
-        type: 'object' as const,
-        properties: {},
-      },
-    }));
-    const rawSpec = new ZavorthUniversalToolCallingAdapterService().buildPromptToolSpecifications(
-      toolDefinitions,
-      'XML_TAGS',
-    );
-    return `${ZAVORTH_TOOL_SPEC_IMMUNE_MARKER}\n${rawSpec}\n${ZAVORTH_TOOL_SPEC_IMMUNE_MARKER}`;
   }
 
   private buildDesktopProfilePrompt(metadata: Record<string, unknown>): string {
