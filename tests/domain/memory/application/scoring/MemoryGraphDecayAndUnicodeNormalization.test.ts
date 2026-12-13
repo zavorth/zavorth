@@ -9,7 +9,7 @@ import { normalizeText, tokenizeNormalizedText } from '../../../../../src/shared
 import { toSafeNodeId, getEquivalentNodeIds } from '../../../../../src/shared/infrastructure/memory/graphNodeId.js';
 import type { GraphNode } from '../../../../../src/domain/memory/infrastructure/graph/types.js';
 
-describe('Marco 0 — Frente 1: Memory Graph Decay & Unicode Normalization', () => {
+describe('Memory Graph Decay & Unicode Normalization', () => {
   describe('MemoryRecallScorer: Canonical Temporal Decay Formula', () => {
     it('calculates exact half-life decay at 0, 90, and 180 days', () => {
       const now = new Date('2026-10-10T00:00:00.000Z').getTime();

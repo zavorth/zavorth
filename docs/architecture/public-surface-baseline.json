@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T06:46:59.458Z",
+  "generatedAt": "2026-12-13T00:11:04.508Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/adapters/codex/index.ts": [
@@ -1954,7 +1954,8 @@
       "SearchQueryPolicyDecision",
       "SearchQueryRequest",
       "SearchQueryResult",
-      "SearchResultItem"
+      "SearchResultItem",
+      "SearchVideoItem"
     ],
     "src/contracts/core/SelfmodOptimizationContract.ts": [
       "SelfmodCompanionImpact",
@@ -4704,6 +4705,7 @@
       "createEmptyLlmRoleTelemetry",
       "formatRoleSurfaceLabel",
       "normalizeRoleSurface",
+      "resolveEffectiveBaseRole",
       "resolveLlmRoleScopeId"
     ],
     "src/contracts/runtime/MemoryRuntimePort.ts": [
@@ -5789,8 +5791,11 @@
     ],
     "src/contracts/search/ImageSearchAdapterContract.ts": [
       "IImageSearchAdapter",
+      "IVideoSearchAdapter",
       "ImageSearchRequest",
-      "ImageSearchResultItem"
+      "ImageSearchResultItem",
+      "VideoSearchRequest",
+      "VideoSearchResultItem"
     ],
     "src/contracts/search/SearchAdapterContract.ts": [
       "CapabilitySelection",
@@ -9564,6 +9569,7 @@
       "getOpenAiCompatibleRouteIdsSet",
       "getZavorthConfig",
       "homeDirectory",
+      "isJestWorker",
       "loadYamlFile",
       "loadYamlFileSync",
       "loadZavorthYaml",

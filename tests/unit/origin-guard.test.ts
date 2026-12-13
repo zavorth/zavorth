@@ -5,7 +5,7 @@ import {
   isOwnTypedOrigin,
 } from '../../src/domain/security/MessageOriginAuthorityGuard.js';
 
-describe('Etapa 1 — MessageOrigin Authority Split & Outside-Fed Write Guard (#2267)', () => {
+describe('MessageOrigin Authority Split & Outside-Fed Write Guard (#2267)', () => {
   it('only grants operator authority to direct first-party app or verified non-forwarded owner DMs', () => {
     expect(isOwnTypedOrigin({ origin: 'app' })).toBe(true);
     expect(isOwnTypedOrigin({ origin: 'channel', verifiedOwnerDirectDm: true })).toBe(true);

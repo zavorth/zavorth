@@ -14,7 +14,7 @@ import {
   ZavorthResilientUpdateSupervisor,
 } from '../../src/shared/runtime/updater/ZavorthResilientUpdateSupervisor.js';
 
-describe('Marco 0 — Frente 3: Resilient Auto-Update & Git Supervisor', () => {
+describe('Resilient Auto-Update & Git Supervisor', () => {
   let tempDir: string;
   let backupDir: string;
 

@@ -54,11 +54,19 @@ export const MaintenancePanel: React.FC<{ className?: string }> = ({ className =
         setBackupNotice(t('settings.host.backup.createdOk', { name: created.filename }));
         await refreshBackups();
       } else {
-        setBackupNotice(created.error);
+        setBackupNotice(
+          t('settings.host.backup.unavailable', {
+            reason: created.error || 'Could not create backup.',
+          }),
+        );
       }
     } catch (error) {
       rendererLogger.debug('CommandCenter maintenance: backup creation failed', error);
-      setBackupNotice(error instanceof Error ? error.message : String(error));
+      setBackupNotice(
+        t('settings.host.backup.unavailable', {
+          reason: error instanceof Error ? error.message : 'Could not create backup.',
+        }),
+      );
     } finally {
       setBackupBusy(false);
     }

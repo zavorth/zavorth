@@ -362,7 +362,7 @@ export const UsageAndCostsView: React.FC<UsageAndCostsViewProps> = ({
           </div>
         ) : null}
 
-        {/* Wave F: Real Machine & Host Telemetry */}
+        {/* Real Machine & Host Telemetry */}
         <MachineTelemetrySection />
 
         {/* 5 Activity KPIs (skeleton while loading first fetch) */}

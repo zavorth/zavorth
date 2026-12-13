@@ -205,6 +205,19 @@ const SANDBOX_STYLES = `
       cursor: pointer;
     }
     *, *::before, *::after { box-sizing: border-box; }
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 32px !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+      background-repeat: no-repeat !important;
+      background-position: right 10px center !important;
+      background-size: 12px 12px !important;
+    }
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
     html, body {
       margin: 0;
       padding: 0;
@@ -237,6 +250,86 @@ const SANDBOX_STYLES = `
  * The host does not know template names. It owns the bridge, the design kit
  * and the safety boundary; the document inside is whatever the model wrote.
  */
+const HOST_THEME_PRECEDENCE_STYLES = `
+    :root:root {
+      color-scheme: light;
+      --text-heading: #18181b;
+      --text-body: #27272a;
+      --text-muted: #71717a;
+      --text-selected: #09090b;
+      --badge-bg: rgba(0, 0, 0, 0.05);
+      --border-normal: rgba(0, 0, 0, 0.08);
+      --bg-normal: transparent;
+      --bg-card-subtle: rgba(0, 0, 0, 0.02);
+      --border-selected: rgba(24, 24, 27, 0.24);
+      --bg-selected: rgba(24, 24, 27, 0.06);
+      --border-divider: rgba(0, 0, 0, 0.08);
+      --accent: #18181b;
+      --accent-contrast: #ffffff;
+      --prism-surface: rgba(0, 0, 0, 0.025);
+      --prism-surface-raised: rgba(0, 0, 0, 0.045);
+      --prism-border: rgba(0, 0, 0, 0.1);
+    }
+    html.dark:root {
+      color-scheme: dark;
+      --text-heading: #f4f4f5;
+      --text-body: #d4d4d8;
+      --text-muted: #a1a1aa;
+      --text-selected: #fafafa;
+      --badge-bg: rgba(255, 255, 255, 0.07);
+      --border-normal: transparent;
+      --bg-normal: transparent;
+      --bg-card-subtle: rgba(255, 255, 255, 0.03);
+      --border-selected: rgba(255, 255, 255, 0.16);
+      --bg-selected: rgba(255, 255, 255, 0.06);
+      --border-divider: rgba(255, 255, 255, 0.08);
+      --accent: #e4e4e7;
+      --accent-contrast: #18181b;
+      --prism-surface: rgba(255, 255, 255, 0.03);
+      --prism-surface-raised: rgba(255, 255, 255, 0.06);
+      --prism-border: rgba(255, 255, 255, 0.1);
+    }
+    .zv-btn-primary {
+      background: var(--accent) !important;
+      color: var(--accent-contrast) !important;
+      border-color: transparent !important;
+    }
+`;
+
+const BUTTON_CONTRAST_GUARD_SCRIPT = `
+  <script>
+    (function() {
+      function parseRgb(str) {
+        var m = /rgba?\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)/i.exec(str || '');
+        if (!m) return null;
+        return [Number(m[1]), Number(m[2]), Number(m[3])];
+      }
+      function lum(rgb) {
+        return (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+      }
+      function fixButtonContrast() {
+        var btns = document.querySelectorAll('button');
+        for (var i = 0; i < btns.length; i++) {
+          var cs = getComputedStyle(btns[i]);
+          if (!cs.backgroundColor || cs.backgroundColor === 'rgba(0, 0, 0, 0)' || cs.backgroundColor === 'transparent') continue;
+          var bg = parseRgb(cs.backgroundColor);
+          var fg = parseRgb(cs.color);
+          if (!bg || !fg) continue;
+          var bgL = lum(bg);
+          var fgL = lum(fg);
+          if (Math.abs(bgL - fgL) < 0.35) {
+            btns[i].style.color = bgL < 0.5 ? '#ffffff' : '#18181b';
+          }
+        }
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', fixButtonContrast);
+      } else {
+        fixButtonContrast();
+      }
+    })();
+  </script>`;
+
 function buildSandboxHtml(
   spec: DesktopWidgetSpec,
   mountToken: string,
@@ -423,6 +516,8 @@ function buildSandboxHtml(
   <div id="prism-root">
     ${customContent}
   </div>
+  <style>${HOST_THEME_PRECEDENCE_STYLES}</style>
+  ${BUTTON_CONTRAST_GUARD_SCRIPT}
 </body>
 </html>`;
 }

@@ -18,7 +18,7 @@ function ctx(userId: string, orgId: string, orgRole: 'owner' | 'admin' | 'member
   return { userId: userId as UserId, orgId: orgId as OrgId, orgRole, roles: [] };
 }
 
-describe('Phase 5 — Approvals and human-wait state', () => {
+describe('Approvals and human-wait state', () => {
   it('blocks sensitive action until approved, executes once on approval, and is idempotent on double decision', async () => {
     const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
     const realtime = new GatewayConversationRealtimeService(conv);

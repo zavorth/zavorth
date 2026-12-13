@@ -4,7 +4,7 @@ import { parseAnsiToSpans } from '../../../src/ai-gateway/app/(zavorthControl)/c
 import { CanvasArtifactDrawer, type CanvasArtifact } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/CanvasArtifactDrawer.js';
 import type { CanvasDocument } from '../../../src/domain/surface/canvas/domain/CanvasNodeSchemas.js';
 
-describe('ZavorthControl Phase 3 - Unified Shell & PTY Terminal Drawer', () => {
+describe('ZavorthControl - Unified Shell & PTY Terminal Drawer', () => {
   describe('ZavorthControlTerminal ANSI Parsing & Exit Code Detection', () => {
     it('parses raw ANSI color escape codes into structured styled spans', () => {
       const rawOutput = '\x1b[31mError:\x1b[0m \x1b[32mBuild succeeded\x1b[0m';

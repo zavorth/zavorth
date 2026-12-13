@@ -1,5 +1,8 @@
 import type { UniversalAgentRun } from '../UniversalAgentRuntimeTypes.js';
-import { redactPrivacyValue } from '../../../../../domain/security/privacy/PrivacyRedactor.js';export type AgentRunEvidenceSnapshotRef = {
+import { redactPrivacyValue } from '../../../../../domain/security/privacy/PrivacyRedactor.js';
+import { logger } from '../../../../../logger.js';
+
+export type AgentRunEvidenceSnapshotRef = {
   id: string;
   key: string;
   runId: string;
@@ -207,7 +210,9 @@ export class AgentRunEvidenceStore {
   private cloneSnapshot(snapshot: Record<string, unknown>): Record<string, unknown> {
     try {
       return structuredClone(snapshot) as Record<string, unknown>;
-    } catch (error: unknown) {return { ...snapshot };
+    } catch (error: unknown) {
+      logger.debug('[AgentRunEvidenceStore] structuredClone fallback to shallow copy', error);
+      return { ...snapshot };
     }
   }
 

@@ -17,10 +17,12 @@ export class MemoryWikiService {
   private readonly gitWiki: GitMarkdownWikiService;
 
   constructor(runtime: MemoryWikiServiceRuntime = {}) {
-    this.gitWiki = new GitMarkdownWikiService({
-      now: runtime.now,
-      storageDir: runtime.storageDir,
-    });
+    this.gitWiki = runtime.storageDir || runtime.now
+      ? new GitMarkdownWikiService({
+          now: runtime.now,
+          storageDir: runtime.storageDir,
+        })
+      : GitMarkdownWikiService.getInstance();
   }
 
   public upsertPage(request: MemoryWikiUpsertRequest): MemoryWikiUpsertResult {

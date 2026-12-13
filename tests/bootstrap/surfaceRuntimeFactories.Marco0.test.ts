@@ -7,7 +7,7 @@ import { NestedSessionReporter } from '../../src/domain/execution/application/se
 import type { AgentRunRuntimeEventBus, AgentRunRuntimeEventType } from '../../src/domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 import type { BootstrapFoundation } from '../../src/bootstrap/bootstrapTypes.js';
 
-describe('Marco 0: IoC Foundation & Pure Injection of EventBus', () => {
+describe('IoC Foundation & Pure Injection of EventBus', () => {
   let mockEventBus: AgentRunRuntimeEventBus;
   let emittedEvents: Array<{ type: AgentRunRuntimeEventType; payload?: Record<string, unknown> }>;
 

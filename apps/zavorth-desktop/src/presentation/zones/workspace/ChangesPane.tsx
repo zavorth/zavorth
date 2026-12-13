@@ -966,10 +966,10 @@ export const ChangesPane: React.FC = () => {
       if (res.ok) {
         loadWorkspaceDiff(workspacePath || undefined);
       } else {
-        toast.error(res.error || 'Failed to stage file');
+        toast.error('Failed to stage file');
       }
-    } catch (err) {
-      toast.error(String(err));
+    } catch {
+      toast.error('Failed to stage file');
     }
   };
 
@@ -983,10 +983,10 @@ export const ChangesPane: React.FC = () => {
       if (res.ok) {
         loadWorkspaceDiff(workspacePath || undefined);
       } else {
-        toast.error(res.error || 'Failed to unstage file');
+        toast.error('Failed to unstage file');
       }
-    } catch (err) {
-      toast.error(String(err));
+    } catch {
+      toast.error('Failed to unstage file');
     }
   };
 
@@ -1002,10 +1002,10 @@ export const ChangesPane: React.FC = () => {
         loadWorkspaceDiff(workspacePath || undefined);
         toast.success(`Reverted ${file}`);
       } else {
-        toast.error(res.error || 'Failed to revert file');
+        toast.error('Failed to revert file');
       }
-    } catch (err) {
-      toast.error(String(err));
+    } catch {
+      toast.error('Failed to revert file');
     }
   };
 
@@ -1027,10 +1027,10 @@ export const ChangesPane: React.FC = () => {
         }
         toast.success(`Committed: ${res.commitSha?.slice(0, 7) || 'ok'}`);
       } else {
-        toast.error(res.error || 'Commit failed');
+        toast.error('Commit failed');
       }
-    } catch (err) {
-      toast.error(String(err));
+    } catch {
+      toast.error('Commit failed');
     } finally {
       setIsCommitting(false);
     }
@@ -1047,10 +1047,10 @@ export const ChangesPane: React.FC = () => {
       if (res.ok) {
         toast.success(`Pushed ${res.branch || diffState?.branch || 'branch'}`);
       } else {
-        toast.error(res.error || 'Push failed');
+        toast.error('Push failed');
       }
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
+    } catch {
+      toast.error('Push failed');
     } finally {
       setIsPushing(false);
     }
@@ -1084,10 +1084,10 @@ export const ChangesPane: React.FC = () => {
         setPrBody('');
         toast.success(res.prUrl ? `PR created: ${res.prUrl}` : 'Pull request created');
       } else {
-        toast.error(res.error || 'Failed to create pull request');
+        toast.error('Failed to create pull request');
       }
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
+    } catch {
+      toast.error('Failed to create pull request');
     } finally {
       setIsCreatingPr(false);
     }

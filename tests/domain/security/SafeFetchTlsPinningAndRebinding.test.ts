@@ -5,7 +5,7 @@ import {
 import { safeFetch } from '../../../src/domain/security/SafeFetchService.js';
 import { sanitizedProviderFetch } from '../../../src/domain/security/SanitizedProviderFetch.js';
 
-describe('Marco 0 — Frente 2: Network Security, TLS Pinning & SafeFetch Hardening', () => {
+describe('Network Security, TLS Pinning & SafeFetch Hardening', () => {
   describe('ProviderCertificatePinRegistry: SPKI Pinning & TOFU Window', () => {
     let registry: ProviderCertificatePinRegistry;
 

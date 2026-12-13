@@ -3,6 +3,25 @@ import { persistBoolean, readKey, storedBoolean, writeKey } from '@/lib/storage'
 
 const TOUR_STORAGE_KEY = 'zavorth.guided_tour.completed';
 const TOURS_ENABLED_KEY = 'zavorth.guidance.tours.v1';
+const WELCOME_POPUP_SHOWN_KEY = 'zavorth.onboarding.welcome_popup_shown.v1';
+
+export const $onboardingWelcomeVisible = atom<boolean>(false);
+
+/**
+ * Triggers the top-center welcome pop-up strictly once after the user
+ * completes (or skips through) the initial onboarding flow.
+ */
+export function triggerOnboardingWelcomePopupOnce(): void {
+  if (storedBoolean(WELCOME_POPUP_SHOWN_KEY, false)) {
+    return;
+  }
+  persistBoolean(WELCOME_POPUP_SHOWN_KEY, true);
+  $onboardingWelcomeVisible.set(true);
+}
+
+export function dismissOnboardingWelcomePopup(): void {
+  $onboardingWelcomeVisible.set(false);
+}
 
 export interface GuidedTourStep {
   readonly id: string;

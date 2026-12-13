@@ -1,5 +1,5 @@
 /**
- * WorkspaceBoundTerminalRuntime — Fase W3: the cohesive terminal port that
+ * WorkspaceBoundTerminalRuntime — cohesive terminal port that
  * absorbs the orphaned TerminalPtyHost role, jailing every shell/PTY spawn
  * to the session's WorkspaceBinding and physically wiring the three planes:
  *

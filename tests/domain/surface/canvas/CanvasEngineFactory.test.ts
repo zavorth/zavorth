@@ -1,5 +1,5 @@
 /**
- * CanvasEngineFactory tests — Marco G3: clean composition of the
+ * CanvasEngineFactory tests — clean composition of the
  * prompt-to-canvas engine with the default LLM adapter, provider overrides,
  * and the endpoint + enricher incremental-editing integration.
  */

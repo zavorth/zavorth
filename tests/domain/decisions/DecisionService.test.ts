@@ -46,7 +46,7 @@ function createHarness(store: DecisionStorePort, nowRef: { value: number } = { v
   return { service, eventBus, executor };
 }
 
-describe('Phase 1 — Unified DecisionService, StateMachine, PolicyEngine, Executor & Stores', () => {
+describe('Unified DecisionService, StateMachine, PolicyEngine, Executor & Stores', () => {
   it('enforces the single state machine and blocks invalid transitions', () => {
     expect(canTransitionDecisionState('draft', 'pending')).toBe(true);
     expect(canTransitionDecisionState('pending', 'answered')).toBe(true);

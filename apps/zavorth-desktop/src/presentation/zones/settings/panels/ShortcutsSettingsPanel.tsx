@@ -74,7 +74,7 @@ export const ShortcutsSettingsPanel: React.FC = () => {
       setRecordingActionId(null);
 
       if (conflicts.length > 0) {
-        const message = `Combo '${combo}' conflicts with: ${conflicts.join(', ')}`;
+        const message = t('settings.shortcuts.conflict', { combo, conflicts: conflicts.join(', ') });
         setConflictNotice(message);
         toast.warning?.(message);
       } else {

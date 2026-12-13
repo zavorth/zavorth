@@ -12,7 +12,7 @@ import type { GatewayAgentSummary } from '../../../src/domain/gateway/applicatio
 import { PersonaRegistryService } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaRegistryService.js';
 import type { IMessageContext } from '../../../src/contracts/core/IMessageBroker.js';
 
-describe('Marco 4: Desktop UI & Channel Unification (Zavorth Spark Hangar & SharedSurface)', () => {
+describe('Desktop UI & Channel Unification (Zavorth Spark Hangar & SharedSurface)', () => {
   let tempDir: string;
   let personaRegistry: PersonaRegistryService;
   let commandPack: SharedSurfaceBotCommandPack;

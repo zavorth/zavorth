@@ -1,5 +1,5 @@
 /**
- * CanvasLlmContract E2E tests — Marco G5: full round-trip of the canvas
+ * CanvasLlmContract E2E tests — full round-trip of the canvas
  * generation pipeline against a REAL model provider.
  *
  * Opt-in execution: the suite runs ONLY when CANVAS_LLM_E2E === '1'

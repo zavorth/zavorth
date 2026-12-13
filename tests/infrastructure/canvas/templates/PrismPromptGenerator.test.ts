@@ -1,7 +1,7 @@
 import { PrismPromptGenerator } from '../../../../src/infrastructure/canvas/templates/PrismPromptGenerator.js';
 import { PrismTemplateRepository } from '../../../../src/infrastructure/canvas/templates/PrismTemplateRepository.js';
 
-describe('Marco 1: PrismPromptGenerator', () => {
+describe('PrismPromptGenerator', () => {
   let repository: PrismTemplateRepository;
 
   beforeEach(() => {

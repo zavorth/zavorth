@@ -99,9 +99,8 @@ function createDefaultVisionAdapter(): IMediaUnderstandingAdapter | null {
     const selection = resolveOperationSelection('image');
     const provider = ProviderFactory.create(selection.providerId);
     return new ProviderVisionAnalysisAdapter({ provider });
-  } catch {
-    // No provider configured yet: media understanding stays unavailable until
-    // one is connected. Never a constructor failure, never a vendor default.
+  } catch (error: unknown) {
+    logger.debug('[MediaUnderstandingService] Default vision adapter unavailable:', error);
     return null;
   }
 }

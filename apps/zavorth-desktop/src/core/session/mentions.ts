@@ -86,6 +86,145 @@ export function buildMentionCandidates(bots: readonly MentionSource[]): MentionC
   }));
 }
 
+export interface WidgetMentionSource {
+  readonly id: string;
+  readonly title: string;
+  readonly template?: string | undefined;
+  readonly report?: Record<string, unknown> | undefined;
+  readonly widgetCode?: string | undefined;
+}
+
+export interface SessionMentionSource {
+  readonly id: string;
+  readonly title: string;
+  readonly messages?: readonly { readonly role: string; readonly content: string }[] | undefined;
+}
+
+export interface ContextMentionSources {
+  readonly bots: readonly MentionSource[];
+  readonly widgets?: readonly WidgetMentionSource[] | undefined;
+  readonly sessions?: readonly SessionMentionSource[] | undefined;
+  readonly activeSessionId?: string | null | undefined;
+}
+
+const MAX_SESSION_MENTIONS = 8;
+const MAX_WIDGET_MENTIONS = 8;
+
+/**
+ * Builds unified `@` mention candidates across bots, active PrismUI widgets
+ * (`@widget.<slug>`), and recent sessions (`@session.<slug>`).
+ */
+export function buildContextMentionCandidates(
+  sources: ContextMentionSources,
+): MentionCandidate[] {
+  const candidates: MentionCandidate[] = buildMentionCandidates(sources.bots);
+  const seenHandles = new Set(candidates.map((c) => c.handle.toLowerCase()));
+
+  for (const widget of (sources.widgets ?? []).slice(0, MAX_WIDGET_MENTIONS)) {
+    const slug = slugifyHandle(widget.title) || slugifyHandle(widget.id);
+    if (!slug) continue;
+    const handle = `widget.${slug}`;
+    if (seenHandles.has(handle)) continue;
+    seenHandles.add(handle);
+    candidates.push({
+      id: `widget:${widget.id}`,
+      handle,
+      name: widget.title,
+      role: widget.template || 'widget',
+    });
+  }
+
+  for (const session of (sources.sessions ?? [])
+    .filter((s) => s.id !== sources.activeSessionId && s.title.trim().length > 0)
+    .slice(0, MAX_SESSION_MENTIONS)) {
+    const slug = slugifyHandle(session.title) || slugifyHandle(session.id);
+    if (!slug) continue;
+    const handle = `session.${slug}`;
+    if (seenHandles.has(handle)) continue;
+    seenHandles.add(handle);
+    candidates.push({
+      id: `session:${session.id}`,
+      handle,
+      name: session.title,
+      role: 'session',
+    });
+  }
+
+  return candidates;
+}
+
+const CONTEXT_MENTION_TOKEN_PATTERN = /(?:^|\s)@(widget|session)\.([a-z0-9._-]+)/gi;
+const MAX_WIDGET_CONTEXT_CHARS = 900;
+const MAX_SESSION_MESSAGE_CHARS = 240;
+const MAX_SESSION_MESSAGES_INCLUDED = 3;
+
+/**
+ * Resolves `@widget.<slug>` and `@session.<slug>` tokens in an outgoing prompt
+ * into a compact, provider-agnostic `<referenced_context>` preamble.
+ */
+export function buildMentionContextPreamble(
+  prompt: string,
+  sources: {
+    readonly widgets?: readonly WidgetMentionSource[] | undefined;
+    readonly sessions?: readonly SessionMentionSource[] | undefined;
+  },
+): string {
+  const sections: string[] = [];
+  const seen = new Set<string>();
+
+  for (const match of prompt.matchAll(CONTEXT_MENTION_TOKEN_PATTERN)) {
+    const kind = (match[1] ?? '').toLowerCase();
+    const slug = (match[2] ?? '').toLowerCase();
+    const dedupeKey = `${kind}.${slug}`;
+    if (!slug || seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+
+    if (kind === 'widget') {
+      const widget = (sources.widgets ?? []).find(
+        (w) => (slugifyHandle(w.title) || slugifyHandle(w.id)) === slug,
+      );
+      if (!widget) continue;
+      const bodyRaw = widget.report
+        ? JSON.stringify(widget.report)
+        : widget.widgetCode
+          ? widget.widgetCode.replace(/\s+/g, ' ').trim()
+          : '';
+      const body =
+        bodyRaw.length > MAX_WIDGET_CONTEXT_CHARS
+          ? `${bodyRaw.slice(0, MAX_WIDGET_CONTEXT_CHARS)}…`
+          : bodyRaw;
+      sections.push(
+        `<widget handle="@widget.${slug}" title="${widget.title}" template="${widget.template ?? 'custom'}">${body}</widget>`,
+      );
+      continue;
+    }
+
+    if (kind === 'session') {
+      const session = (sources.sessions ?? []).find(
+        (s) => (slugifyHandle(s.title) || slugifyHandle(s.id)) === slug,
+      );
+      if (!session) continue;
+      const recent = (session.messages ?? [])
+        .slice(-MAX_SESSION_MESSAGES_INCLUDED)
+        .map((m) => {
+          const text = m.content.replace(/\s+/g, ' ').trim();
+          const clipped =
+            text.length > MAX_SESSION_MESSAGE_CHARS
+              ? `${text.slice(0, MAX_SESSION_MESSAGE_CHARS)}…`
+              : text;
+          return `${m.role}: ${clipped}`;
+        })
+        .join('\n');
+      sections.push(
+        `<session handle="@session.${slug}" title="${session.title}">\n${recent}\n</session>`,
+      );
+    }
+  }
+
+  if (sections.length === 0) return '';
+  return `<referenced_context>\n${sections.join('\n')}\n</referenced_context>\n\n`;
+}
+
 /**
  * Finds the mention token the caret sits in.
  *

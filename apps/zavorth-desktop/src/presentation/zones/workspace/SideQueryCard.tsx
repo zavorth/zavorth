@@ -6,6 +6,7 @@ import {
   $activeSideQuery,
   clearActiveSideQuery,
 } from '@/core/workspace/previewOverlayStore';
+import { MarkdownRenderer } from './MarkdownRenderer';
 
 export const SideQueryCard: React.FC = () => {
   const t = useTranslator();
@@ -42,8 +43,8 @@ export const SideQueryCard: React.FC = () => {
         </div>
       )}
       {sideQuery.status === 'ready' && (
-        <div className="mt-2 whitespace-pre-wrap text-[13px] leading-relaxed text-zv-secondary" data-testid="side-query-answer">
-          {sideQuery.answer}
+        <div className="mt-2 text-[13px] leading-relaxed text-zv-secondary" data-testid="side-query-answer">
+          <MarkdownRenderer content={sideQuery.answer} />
         </div>
       )}
       {sideQuery.status === 'error' && (

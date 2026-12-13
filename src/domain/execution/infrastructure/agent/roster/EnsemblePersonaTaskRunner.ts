@@ -395,14 +395,14 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
             : [];
         tools = allTools.filter((t) => allowedSet.has(t.name.toLowerCase()));
         if (typeof this.toolRegistry.getTool === 'function') {
-          // Initialize governed proxy gate to enforce tool boundary
           const sourceRegistry = this.toolRegistry;
-          createGovernedToolProxy(
+          const governedProxy = createGovernedToolProxy(
             {
               getTool: (name: string) => sourceRegistry.getTool?.(name),
             },
             new Set(input.persona.allowedTools),
           );
+          tools = tools.filter((t) => governedProxy.getTool(t.name) !== undefined);
         }
         this.validateDelegationLineage(input, allTools);
       }

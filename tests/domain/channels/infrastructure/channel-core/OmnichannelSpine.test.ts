@@ -5,7 +5,7 @@ import {
 import { CentralChannelRuntimeService } from '../../../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
 import type { IChannelGatewayAdapter } from '../../../../../src/domain/channels/infrastructure/channel-core/ChannelGatewayAdapterContract.js';
 
-describe('Phase 4: Omnichannel Spine & Surface Platform Descriptors', () => {
+describe('Omnichannel Spine & Surface Platform Descriptors', () => {
   it('registers surface platform descriptors with capability attributes', () => {
     const registry = new ChannelGatewayRegistry();
     const descriptors = registry.listPlatformDescriptors();

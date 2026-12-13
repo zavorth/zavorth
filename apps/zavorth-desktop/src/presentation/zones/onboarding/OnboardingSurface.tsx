@@ -119,9 +119,13 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
   const [optionsMenuOpen, setOptionsMenuOpen] = useState<boolean>(false);
   const [resetDialogOpen, setResetDialogOpen] = useState<boolean>(false);
   const [welcomeVisible, setWelcomeVisible] = useState<boolean>(false);
+  const [welcomeExiting, setWelcomeExiting] = useState<boolean>(false);
+  const [welcomeDecodedChars, setWelcomeDecodedChars] = useState<number>(0);
+  const [welcomeScrambleTick, setWelcomeScrambleTick] = useState<number>(0);
   const resetCancelRef = useRef<HTMLButtonElement | null>(null);
   const optionsMenuRef = useRef<HTMLDivElement | null>(null);
   const welcomeTimerRef = useRef<number | null>(null);
+  const welcomeExitTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!optionsMenuOpen) {
@@ -296,6 +300,11 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
       window.clearTimeout(welcomeTimerRef.current);
       welcomeTimerRef.current = null;
     }
+    if (welcomeExitTimerRef.current !== null) {
+      window.clearTimeout(welcomeExitTimerRef.current);
+      welcomeExitTimerRef.current = null;
+    }
+    setWelcomeExiting(false);
     setWelcomeVisible(false);
     onNavigateBack?.();
     startGuidedTourIfEligible();
@@ -306,23 +315,35 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
       if (welcomeTimerRef.current !== null) {
         window.clearTimeout(welcomeTimerRef.current);
       }
+      if (welcomeExitTimerRef.current !== null) {
+        window.clearTimeout(welcomeExitTimerRef.current);
+      }
     };
   }, []);
 
   /**
    * The hand-off out of onboarding.
    *
-   * Shows a brief, refined welcome celebration before entering the configured
-   * workspace and starting the guided tour.
+   * Shows a minimal text-decode welcome transition before revealing the workspace
+   * and starting the guided tour.
    */
   const completeOnboarding = useCallback(() => {
+    setWelcomeExiting(false);
+    setWelcomeDecodedChars(0);
+    setWelcomeScrambleTick(0);
     setWelcomeVisible(true);
     if (welcomeTimerRef.current !== null) {
       window.clearTimeout(welcomeTimerRef.current);
     }
+    if (welcomeExitTimerRef.current !== null) {
+      window.clearTimeout(welcomeExitTimerRef.current);
+    }
+    welcomeExitTimerRef.current = window.setTimeout(() => {
+      setWelcomeExiting(true);
+    }, 2050);
     welcomeTimerRef.current = window.setTimeout(() => {
       finalizeOnboardingExit();
-    }, 1850);
+    }, 2480);
   }, [finalizeOnboardingExit]);
 
   const handleQuickMission = async (templateId: string): Promise<unknown> => {
@@ -343,6 +364,34 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
     setResetDialogOpen(false);
     await resetJourney();
   };
+
+  const welcomeEyebrowText = t('onboarding.welcome.title');
+  const welcomeBrandText = 'Zavorth';
+
+  useEffect(() => {
+    if (!welcomeVisible) {
+      return;
+    }
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      setWelcomeDecodedChars(welcomeBrandText.length);
+      return;
+    }
+    const start = Date.now();
+    const durationMs = 740;
+    const interval = window.setInterval(() => {
+      const progress = Math.min(1, (Date.now() - start) / durationMs);
+      const decoded = Math.floor(progress * welcomeBrandText.length);
+      setWelcomeDecodedChars(decoded);
+      setWelcomeScrambleTick((tick) => tick + 1);
+      if (progress >= 1) {
+        window.clearInterval(interval);
+      }
+    }, 36);
+    return () => window.clearInterval(interval);
+  }, [welcomeVisible]);
 
   return (
     <div
@@ -816,43 +865,40 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
       {/* Welcome Celebration Overlay */}
       {welcomeVisible &&
         (() => {
-          const isPortuguese = copy.locale.toLowerCase().startsWith('pt');
-          const welcomeTitle = t('onboarding.welcome.title', {
-            defaultValue: 'Welcome to Zavorth',
-          });
-          const welcomeSubtitle = t('onboarding.welcome.subtitle', {
-            defaultValue: 'Your workspace is ready.',
-          });
+          const welcomeSubtitle = t('onboarding.welcome.subtitle');
+          const scrambleGlyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789·—•';
+          const settledPart = welcomeBrandText.slice(0, welcomeDecodedChars);
+          const pendingPart = welcomeBrandText
+            .slice(welcomeDecodedChars)
+            .split('')
+            .map((ch, idx) =>
+              ch === ' '
+                ? ' '
+                : scrambleGlyphs[(welcomeScrambleTick + idx * 7) % scrambleGlyphs.length],
+            )
+            .join('');
           const welcomeNode = (
             <div
               role="status"
               aria-live="polite"
               data-testid="onboarding-welcome-overlay"
               onClick={finalizeOnboardingExit}
-              className="zv-welcome-backdrop fixed inset-0 z-50 flex flex-col items-center justify-center bg-zv-canvas/92 px-6 backdrop-blur-xl cursor-pointer select-none"
+              className={`${welcomeExiting ? 'zv-welcome-backdrop-exit' : 'zv-welcome-backdrop'} fixed inset-0 z-50 flex flex-col items-center justify-center px-6 backdrop-blur-2xl cursor-pointer select-none`}
             >
-              <div className="relative flex flex-col items-center text-center max-w-md space-y-5">
-                <div
-                  aria-hidden="true"
-                  className="zv-welcome-halo pointer-events-none absolute -top-10 size-44 rounded-full bg-zv-accent/20 blur-3xl"
-                />
-                <div className="relative flex size-16 items-center justify-center rounded-2xl border border-zv-line-subtle bg-zv-raised/90 shadow-zv-xl zv-mascot-float">
-                  <div className="flex items-center gap-2">
-                    <span className="h-3.5 w-1.5 rounded-full bg-zv-primary" />
-                    <span className="h-3.5 w-1.5 rounded-full bg-zv-primary" />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <h2 className="zv-welcome-wordmark text-2xl sm:text-3xl font-semibold tracking-tight text-zv-primary">
-                    {welcomeTitle}
-                  </h2>
-                  <p className="zv-welcome-subtitle text-sm text-zv-secondary">
-                    {welcomeSubtitle}
-                  </p>
-                </div>
-                <div className="w-48 h-1 overflow-hidden rounded-full bg-zv-line-subtle/40">
-                  <div className="zv-welcome-progress-bar h-full w-full rounded-full bg-zv-primary" />
-                </div>
+              <div className="flex flex-col items-center text-center max-w-2xl space-y-5">
+                <p className="zv-welcome-eyebrow">{welcomeEyebrowText}</p>
+                <h2 className="zv-welcome-wordmark">
+                  {settledPart.length > 0 && (
+                    <span className="zv-welcome-brand-settled">{settledPart}</span>
+                  )}
+                  {pendingPart.length > 0 && (
+                    <span className="font-mono font-normal text-white/35">
+                      {pendingPart}
+                    </span>
+                  )}
+                </h2>
+                <div className="zv-welcome-horizon" aria-hidden="true" />
+                <p className="zv-welcome-subtitle">{welcomeSubtitle}</p>
               </div>
             </div>
           );

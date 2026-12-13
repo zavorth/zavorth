@@ -144,7 +144,9 @@ export class SkillLicenseClassifierService {
       }
       const parsed = JSON.parse(this.readFileSyncImpl(filePath, 'utf8'));
       return parsed && typeof parsed === 'object' ? parsed as Record<string, unknown> : null;
-    } catch (error: unknown) {return null;
+    } catch (error: unknown) {
+      logger.debug('[SkillLicenseClassifierService] Failed reading JSON metadata', { filePath, error });
+      return null;
     }
   }
 

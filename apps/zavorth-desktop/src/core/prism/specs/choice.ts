@@ -1,4 +1,4 @@
-import { asTrimmedString, isRecord } from './primitives';
+import { asTrimmedString, isRecord, unwrapArray } from './primitives';
 
 /** One selectable option of a choice widget. */
 export interface ChoiceOption {
@@ -15,11 +15,12 @@ export interface ChoiceOption {
  * dropped instead of being replaced with a placeholder.
  */
 export function parseChoiceOptions(raw: unknown): ChoiceOption[] {
-  if (!Array.isArray(raw)) return [];
+  const list = unwrapArray(raw);
+  if (list.length === 0) return [];
 
   const options: ChoiceOption[] = [];
-  for (let index = 0; index < raw.length; index += 1) {
-    const item = raw[index];
+  for (let index = 0; index < list.length; index += 1) {
+    const item = list[index];
     if (typeof item === 'string') {
       const title = asTrimmedString(item);
       if (title) options.push({ id: String(index + 1), title });

@@ -42,7 +42,7 @@ class MockPodcastAudioEngine implements IPodcastAudioEngine {
   }
 }
 
-describe('MNEMOS Codex Phase 4: MCP Ecosystem & Agent Meta-Tools', () => {
+describe('MNEMOS Codex: MCP Ecosystem & Agent Meta-Tools', () => {
   let tempDir: string;
   let facade: CodexFacade;
   let mcpServer: MnemosMcpServer;

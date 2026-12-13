@@ -4,7 +4,7 @@ import { buildZavorthCliFailureReport } from '../../../../src/presentation/cli/Z
 import { getI18nService } from '../../../../src/i18n/index.js';
 
 /**
- * Phase U5: the setup studio composes its failure output through the
+ * the setup studio composes its failure output through the
  * unified failure presentation, so the operator reads the same explanation
  * every other surface shows.
  */

@@ -67,6 +67,14 @@ export interface SearchMediaItem {
   readonly faviconUrl?: string | null;
 }
 
+export interface SearchVideoItem {
+  readonly videoUrl: string;
+  readonly title: string;
+  readonly sourceHost: string;
+  readonly thumbnailUrl?: string | null;
+  readonly duration?: string | null;
+}
+
 export interface SearchProviderEvidence {
   providerId: string;
   effectiveQuery: string;
@@ -99,6 +107,7 @@ export interface SearchQueryResult {
   evidenceDomain: SearchEvidenceDomain;
   items: SearchResultItem[];
   media?: SearchMediaItem[];
+  videos?: SearchVideoItem[];
   groundedSynthesis?: SearchGroundedSynthesis | null;
   policyDecision: SearchQueryPolicyDecision;
   error?: SearchQueryError | null;
@@ -136,6 +145,8 @@ export interface ISearchQueryAdapter {
 
 export interface AdapterSearchOutput {
   items: AdapterSearchItem[];
+  media?: SearchMediaItem[];
+  videos?: SearchVideoItem[];
   groundedSynthesis?: SearchGroundedSynthesis | null;
   providerId: string;
 }

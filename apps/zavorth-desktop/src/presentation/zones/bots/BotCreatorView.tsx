@@ -463,7 +463,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
               </div>
             </div>
 
-            {/* Wave C (Option A): Quiet, borderless collapsible Advanced Options */}
+            {/* Collapsible Advanced Options */}
             <div className="pt-1">
               <div className="flex items-center justify-between">
                 <button
@@ -614,14 +614,14 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
 
                   <div className="flex flex-col gap-1">
                     <label className="text-[11.5px] font-medium text-zv-secondary">
-                      Permanent rules (AGENTS.md)
+                      {t('bots.creator.permanentRulesLabel')}
                     </label>
                     <textarea
                       data-testid="bot-agents-md-input"
                       rows={2}
                       value={agentsMd}
                       onChange={(e) => setAgentsMd(e.target.value)}
-                      placeholder="Fixed instructions and memory preferences for this agent..."
+                      placeholder={t('bots.creator.instructionsPlaceholder')}
                       className="w-full rounded-lg bg-zv-raised/70 border border-zv-line focus:border-zv-line-strong px-3 py-2 font-mono text-[11.5px] leading-relaxed text-zv-primary placeholder-zv-muted outline-none transition-colors resize-none"
                     />
                   </div>

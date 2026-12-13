@@ -63,7 +63,15 @@ export {
   registerChannelMediaTools,
 };
 
-export function createBootstrapToolRuntime(logRepo: LogRepository) {
+export interface BootstrapToolRuntimeOptions {
+  readonly profile?: string;
+  readonly deferNonCoreFamilies?: boolean;
+}
+
+export function createBootstrapToolRuntime(
+  logRepo: LogRepository,
+  options: BootstrapToolRuntimeOptions = {},
+) {
   const bootStartedAt = Date.now();
   const markBootStage = (label: string): void => {
     logger.info(`[BOOT-TIMING] ${label} ${Date.now() - bootStartedAt}ms`);
@@ -78,15 +86,35 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
   markBootStage('core-tools');
   registerDeveloperTools(toolRegistry);
   markBootStage('developer-tools');
-  registerChannelMediaTools(toolRegistry);
-  markBootStage('channel-media-tools');
-  registerWebEcosystemTools(toolRegistry);
-  markBootStage('web-ecosystem-tools');
-  registerGovernanceTools(toolRegistry);
-  registerHarnessReflectionTools(toolRegistry);
-  registerProviderConnectTools(toolRegistry);
-  registerExternalAgentTools(toolRegistry);
-  markBootStage('governance-and-extension-tools');
+
+  let deferredFamiliesLoaded = false;
+  const ensureDeferredToolFamiliesLoaded = (): boolean => {
+    if (deferredFamiliesLoaded) {
+      return false;
+    }
+    deferredFamiliesLoaded = true;
+    registerChannelMediaTools(toolRegistry);
+    markBootStage('channel-media-tools');
+    registerWebEcosystemTools(toolRegistry);
+    markBootStage('web-ecosystem-tools');
+    registerGovernanceTools(toolRegistry);
+    registerHarnessReflectionTools(toolRegistry);
+    registerProviderConnectTools(toolRegistry);
+    registerExternalAgentTools(toolRegistry);
+    markBootStage('governance-and-extension-tools');
+    return true;
+  };
+
+  if (options.deferNonCoreFamilies) {
+    const timer = setImmediate(() => {
+      ensureDeferredToolFamiliesLoaded();
+    });
+    if (typeof timer.unref === 'function') {
+      timer.unref();
+    }
+  } else {
+    ensureDeferredToolFamiliesLoaded();
+  }
 
   bindCoreMemoryConsolidator();
 
@@ -183,6 +211,7 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
     mcpCapabilityControlPlaneService,
     plugins,
     pluginOs,
+    ensureDeferredToolFamiliesLoaded,
     dispose,
   };
 }

@@ -82,17 +82,10 @@ export class AgentSwarmMeshService {
         assignedPeer.status = 'busy';
 
         try {
-          let execResult: { output: unknown; executionTimeMs: number; tokensUsed: number; forceSlaBreach?: boolean };
-
-          if (this.executionHandler) {
-            execResult = await this.executionHandler(assignedPeer, task);
-          } else {
-            execResult = {
-              output: `Task ${task.taskId} executed successfully by ${assignedPeer.name}`,
-              executionTimeMs: 1500,
-              tokensUsed: 350,
-            };
+          if (!this.executionHandler) {
+            throw new Error(`AgentSwarmMeshService requires an executionHandler to run task "${task.taskId}".`);
           }
+          const execResult = await this.executionHandler(assignedPeer, task);
 
           if (execResult.forceSlaBreach || execResult.executionTimeMs > auction.winningBid.slaGuaranteeMs) {
             // SLA breach detected!

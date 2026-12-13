@@ -12,7 +12,7 @@ import { classifyFailurePresentation } from '../../../../src/domain/surface/appl
 import { getI18nService } from '../../../../src/i18n/index.js';
 
 /**
- * Phase U2: `buildZavorthFailureExplanation` is a projection of the unified
+ * `buildZavorthFailureExplanation` is a projection of the unified
  * failure-presentation descriptor onto the `ZavorthFailureExplanation/v1`
  * wire. The wire shape, its constant fields and the GoRenderer output must
  * stay byte-identical — these tests pin the two real GoRenderer call shapes,

@@ -2,6 +2,7 @@ import { spawn } from 'child_process';
 import fs from 'fs';
 import fsp from 'fs/promises';
 import path from 'path';
+import { logger } from '../../../../../logger.js';
 import { safeFetch } from '../../../../../domain/security/SafeFetchService.js';
 import type {
   ZavorthActionDefinition,
@@ -46,7 +47,9 @@ function redactUrl(value: string): string {
   try {
     const url = new URL(value);
     return `${url.protocol}//${url.host}/***`;
-  } catch (error: unknown) {return '***';
+  } catch (error: unknown) {
+    logger.debug('[governedOps] Failed parsing URL for redaction', error);
+    return '***';
   }
 }
 
@@ -274,7 +277,9 @@ function mcpConfigPath(root: string): string {
 function readMcpConfig(root: string): Record<string, unknown> {
   try {
     if (fs.existsSync(mcpConfigPath(root))) return JSON.parse(fs.readFileSync(mcpConfigPath(root), 'utf8'));
-  } catch (error: unknown) {return {};
+  } catch (error: unknown) {
+    logger.debug('[governedOps] Failed reading mcp.json, returning empty config', { root, error });
+    return {};
   }
   return {};
 }

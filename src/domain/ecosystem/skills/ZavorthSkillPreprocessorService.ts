@@ -540,7 +540,9 @@ export class ZavorthSkillPreprocessorService {
       lines.push(']');
 
       return content + '\n' + lines.join('\n');
-    } catch (error: unknown) {return content;
+    } catch (error: unknown) {
+      logger.debug('[ZavorthSkillPreprocessorService] Config block resolution failed, returning raw content', { error });
+      return content;
     }
   }
 

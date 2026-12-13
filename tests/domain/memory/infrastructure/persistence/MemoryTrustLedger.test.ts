@@ -1,6 +1,6 @@
 import { MemoryTrustLedger } from '../../../../../src/domain/memory/infrastructure/persistence/MemoryTrustLedger.js';
 
-describe('MemoryTrustLedger (Phase 19 - F19.2)', () => {
+describe('MemoryTrustLedger', () => {
   const fixedNow = new Date('2026-09-18T12:00:00.000Z');
 
   it('provides neutral-first trust (0.50) for unrecorded memories without bias', async () => {

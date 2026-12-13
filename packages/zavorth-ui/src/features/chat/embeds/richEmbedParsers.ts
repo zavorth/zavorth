@@ -172,6 +172,34 @@ export function serializeTableToCsv(
   return [headerLine, ...bodyLines].join('\n');
 }
 
+/** Serializes table headers and rows into a clean GFM Markdown pipe table. */
+export function serializeTableToMarkdown(
+  headers: readonly string[],
+  rows: readonly (readonly string[])[],
+): string {
+  const escapeCell = (cell: string): string =>
+    cell.replace(/\r?\n/g, ' ').replace(/\|/g, '\\|').trim();
+  const headerLine = `| ${headers.map(escapeCell).join(' | ')} |`;
+  const separatorLine = `| ${headers.map(() => '---').join(' | ')} |`;
+  const bodyLines = rows.map(
+    (row) => `| ${headers.map((_, idx) => escapeCell(row[idx] ?? '')).join(' | ')} |`,
+  );
+  return [headerLine, separatorLine, ...bodyLines].join('\n');
+}
+
+export interface TableChartIntentInput {
+  readonly title?: string | undefined;
+  readonly headers: readonly string[];
+  readonly rows: readonly (readonly string[])[];
+}
+
+/** Builds a structured, language-neutral prompt asking the agent to visualize a table as an interactive chart. */
+export function buildVisualizeTablePrompt(spec: TableChartIntentInput): string {
+  const markdownTable = serializeTableToMarkdown(spec.headers, spec.rows.slice(0, 40));
+  const heading = spec.title?.trim() ? ` (${spec.title.trim()})` : '';
+  return `Visualize this table${heading} as a clean interactive chart widget:\n\n${markdownTable}`;
+}
+
 /** Parses standard unified diffs or headerless +/- code diffs into discrete actionable hunks. */
 export function parseUnifiedDiff(raw: string): ParsedDiffDocument | null {
   const allLines = raw.split(/\r?\n/).slice(0, MAX_DIFF_LINES);

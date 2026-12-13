@@ -1140,7 +1140,7 @@ export function configureCanonicalPublicApi(
     PublicApiRouter.sendJson(res, result?.status ?? 404, result?.body ?? { success: false });
   }, { access: 'authenticated', authorization: { action: 'onboarding.unified.write', effect: 'write', resource: { kind: 'onboarding-unified', owner: 'authenticated-principal' } } });
 
-  // 11. Wave F: Room Shared Tables, Room File Library & Vault Per-Agent Policies (SQLite-backed)
+  // 11. Room Shared Tables, Room File Library & Vault Per-Agent Policies (SQLite-backed)
   const roomCollabBridge = new DesktopRoomCollaborationBridgeService();
 
   router.register('GET', /^\/api\/rooms\/([^/]+)\/tables$/, async (req, res) => {

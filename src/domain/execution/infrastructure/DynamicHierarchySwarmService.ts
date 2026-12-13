@@ -79,7 +79,7 @@ const DEFAULT_ROOT_ROLES: SwarmRole[] = [
   {
     id: 'implementer',
     label: 'Implementer',
-    systemPrompt: 'Conduza a implementation principal e destaque dependencies concretas.',
+    systemPrompt: 'Lead the primary implementation and surface concrete dependencies.',
   },
   {
     id: 'verifier',
@@ -103,7 +103,7 @@ export class DynamicHierarchySwarmService {
   public planHierarchy(input: DynamicHierarchyRequest): DynamicHierarchyPlan {
     const objective = String(input.objective || '').trim();
     if (!objective) {
-      throw new Error('objective required para o swarm hierarquico.');
+      throw new Error('Objective is required for hierarchical swarm planning.');
     }
 
     const hierarchyId = String(input.hierarchyId || '').trim() || randomUUID();
@@ -384,7 +384,7 @@ export class DynamicHierarchySwarmService {
       role: {
         id: `${node.roleId}.${template.roleIdSuffix}`,
         label: template.label,
-        systemPrompt: `${template.systemPrompt}\n\nContexto pai: ${node.label}.`,
+        systemPrompt: `${template.systemPrompt}\n\nParent context: ${node.label}.`,
       },
       depth: node.depth + 1,
       parentNodeId: node.nodeId,
@@ -433,7 +433,7 @@ export class DynamicHierarchySwarmService {
         {
           roleIdSuffix: 'smoke',
           label: 'Smoke Auditor',
-          systemPrompt: 'Planeje e confira smokes/fixtures que validam o comportamento final.',
+          systemPrompt: 'Plan and verify smoke checks/fixtures that validate final behavior.',
         },
         {
           roleIdSuffix: 'regression',
@@ -451,7 +451,7 @@ export class DynamicHierarchySwarmService {
       {
         roleIdSuffix: 'synthesis',
         label: 'Synthesis Worker',
-        systemPrompt: 'Consolide o recorte com foco em next passo objetivo e sinal alto.',
+        systemPrompt: 'Consolidate the slice with focus on objective next steps and high signal.',
       },
     ];
   }

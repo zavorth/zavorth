@@ -302,7 +302,7 @@ describe('ModelRuntimeDiagnosticsService (Phase 11)', () => {
     const report = renderModelRuntimeDiagnosticsReport(diagnostics.snapshot());
 
     expect(report).toContain('Fabric resilience:');
-    // Phase U5: the events read as sentences for the operator, still
+    // The events read as sentences for the operator, still
     // carrying the ids, states and reasons the diagnostics guarantee.
     expect(report).toContain('Circuit breaker for acme::tts-a moved from CLOSED to OPEN (threshold_reached, 3 consecutive failure(s)).');
     expect(report).toContain('Failover proposed for chat: acme::llm -> beta::chat-1 (rate_limited, advisory, retry in 1s).');

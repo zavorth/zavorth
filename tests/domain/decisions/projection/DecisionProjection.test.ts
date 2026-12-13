@@ -66,7 +66,7 @@ function makeRequest(overrides: Partial<DecisionRequest> = {}): DecisionRequest 
   };
 }
 
-describe('Phase 0 — Channel-agnostic DecisionProjection (4 surfaces)', () => {
+describe('Channel-agnostic DecisionProjection (4 surfaces)', () => {
   it('projects a single DecisionRequest coherently across Desktop/Web, Telegram, CLI, and Plain text', () => {
     const request = makeRequest();
 

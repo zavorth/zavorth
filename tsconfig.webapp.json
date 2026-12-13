@@ -6,10 +6,6 @@
   },
   "include": [
     "src/domain/surface/presentation/web-app/**/*",
-    "src/web/components/**/*",
-    "src/agents/ZavorthEnsembleService.ts",
-    "src/agents/ZavorthEnsembleHelpers.ts",
-    "src/agents/ZavorthEnsembleTypes.ts",
     "src/types.d.ts"
   ],
   "exclude": [

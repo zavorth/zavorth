@@ -1,5 +1,8 @@
 import * as http from 'http';
+import * as path from 'node:path';
 import { randomUUID } from 'crypto';
+import { logger } from '../../../logger.js';
+import { SessionEventLog } from '../infrastructure/SessionEventLog.js';
 import type { GatewayCanonicalStatePayload } from '../../../contracts/channel/GatewayContract.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import { redactSecretText } from '../../security/SecretRedactionService.js';
@@ -35,6 +38,23 @@ export class WebAppRuntimeSessionMutationService {
     helpers: WebAppRuntimeSessionMutationHelpers,
   ): Promise<RuntimeRecord> {
     const result = await deps.processChatSend(body);
+    const userMessage = typeof body.message === 'string'
+      ? body.message
+      : typeof body.content === 'string'
+        ? body.content
+        : '';
+    if (result.sessionId && userMessage.trim()) {
+      try {
+        const eventLog = new SessionEventLog(path.resolve(process.cwd(), 'data', 'desktop-state', 'session-events'));
+        eventLog.append(result.sessionId, {
+          kind: 'turn.user',
+          messageId: `usr-${randomUUID()}`,
+          content: userMessage,
+        });
+      } catch (error: unknown) {
+        logger.warn('[WebAppRuntimeSessionMutationService] Failed to append turn.user to SessionEventLog', error);
+      }
+    }
     const canonicalState = await helpers.buildCanonicalStatePayload(result.sessionId, {
       includeSessionsList: false,
       historyMode: 'fast',

@@ -1,5 +1,6 @@
 
 import { normalizeGatewayControlReplayMode } from './controlSocketProtocol.js';
+import { logger } from '../../../logger.js';
 import type {
   GatewayCallerAuthContext,
   GatewayCodexControlHandlerLike,
@@ -1789,7 +1790,7 @@ export async function handleGatewayControlSocketMessage(input: {
     input.sendError(
       requestId,
       'unknown_method',
-      `Method ${method || '(vazio)'} does not exist in this gateway yet.`,
+      `Method ${method || '(empty)'} does not exist in this gateway yet.`,
     );
   } catch (error: unknown) {
     const err = asErrorLike(error);
@@ -1801,7 +1802,7 @@ export async function handleGatewayControlSocketMessage(input: {
       );
       return;
     }
-    const message = error instanceof Error ? err.message : 'Failed to run o metodo do gateway.';
+    const message = error instanceof Error ? err.message : 'Failed to run gateway method.';
     input.sendError(
       requestId,
       'request_failed',
@@ -1870,7 +1871,8 @@ async function resolveDefaultCodexControlHandler(
     }
     defaultCodexControlHandler = new loaded.GatewayCodexControlHandler({ sendEvent });
     return defaultCodexControlHandler;
-  } catch {
+  } catch (error: unknown) {
+    logger.debug('[Gateway] Codex control handler unavailable:', error);
     return null;
   }
 }

@@ -36,7 +36,7 @@ class MockPodcastAudioEngine implements IPodcastAudioEngine {
   }
 }
 
-describe('MNEMOS Codex Phase 3 — Synthesis Studio & Pluggable Audio Engine', () => {
+describe('MNEMOS Codex — Synthesis Studio & Pluggable Audio Engine', () => {
   let tempDir: string;
 
   beforeEach(() => {

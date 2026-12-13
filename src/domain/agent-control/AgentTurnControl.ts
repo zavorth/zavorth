@@ -32,7 +32,7 @@ export interface TakeWheelResult {
   scopes: readonly TurnScope[];
   /** In-flight actions aborted synchronously by the takeover. */
   preemptedCount: number;
-  /** Fase W4: the compensated disk mutation when rollbackLastAction ran. */
+  /** The compensated disk mutation when rollbackLastAction ran. */
   rolledBackMutation?: { kind: DiskMutationKind; absolutePath: string } | null;
 }
 
@@ -68,7 +68,7 @@ export interface AgentTurnControlOptions {
   approvalTimeoutMs?: number;
   /** Resilient event bus for audit trails, shadow telemetry and replay. */
   eventBus?: AgentControlEventBus;
-  /** Fase W4: compensation engine backing takeWheel({ rollbackLastAction }). */
+  /** Compensation engine backing takeWheel({ rollbackLastAction }). */
   compensator?: ActionCompensator;
   cancelRun?: AgentRunCancellationPort;
   onOwnerChange?: (owner: TurnOwner) => void;

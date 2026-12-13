@@ -6,7 +6,7 @@ import {
   OutOfBandLinkService,
 } from '../../src/domain/security/OutOfBandLinkService.js';
 
-describe('Etapa 4 — Out-of-Band One-Time Links & Canonical API Parity Guard', () => {
+describe('Out-of-Band One-Time Links & Canonical API Parity Guard', () => {
   it('enforces single-use consumption on secret links and 20-link cap on 48h view links', () => {
     const svc = new OutOfBandLinkService('test-signing-key-32-bytes-minimum');
     const now = 1_700_000_000_000;
@@ -40,7 +40,7 @@ describe('Etapa 4 — Out-of-Band One-Time Links & Canonical API Parity Guard', 
     expect(svc.listActiveViewLinks(now + 30_000)).toHaveLength(MAX_ACTIVE_VIEW_LINKS);
   });
 
-  it('verifies all Etapa 2-4 canonical API routes are registered in DesktopCanonicalApiRoutes', () => {
+  it('verifies all canonical API routes are registered in DesktopCanonicalApiRoutes', () => {
     const routesPath = path.resolve(
       process.cwd(),
       'src/domain/surface/presentation/web-app/routes/DesktopCanonicalApiRoutes.ts',

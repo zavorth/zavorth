@@ -56,6 +56,7 @@ export interface UnifiedChatMessage {
   readonly retryPrompt?: string;
   readonly attachments?: readonly ChatAttachment[];
   readonly widgetIds?: readonly string[];
+  readonly recalledMemories?: WorkspaceMessage['recalledMemories'];
   readonly error?: string;
   readonly errorSurface?: ErrorSurface;
 }
@@ -116,6 +117,9 @@ function mapMessage(msg: WorkspaceMessageWithError): UnifiedChatMessage {
     ...(msg.retryPrompt ? { retryPrompt: msg.retryPrompt } : {}),
     ...(msg.attachments && msg.attachments.length > 0 ? { attachments: msg.attachments } : {}),
     ...(msg.widgetIds && msg.widgetIds.length > 0 ? { widgetIds: msg.widgetIds } : {}),
+    ...(msg.recalledMemories && msg.recalledMemories.length > 0
+      ? { recalledMemories: msg.recalledMemories }
+      : {}),
     ...(msg.error ? { error: msg.error } : {}),
     ...(msg.errorSurface ? { errorSurface: msg.errorSurface } : {}),
   };

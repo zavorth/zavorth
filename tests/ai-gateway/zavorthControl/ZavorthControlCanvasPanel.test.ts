@@ -726,7 +726,7 @@ const isCanvasReady = true;
     });
   });
 
-  describe('Phase 2: Multi-Artboard Canvas & Gallery Layout Suite', () => {
+  describe('Multi-Artboard Canvas & Gallery Layout Suite', () => {
     it('renders artboard layout selector with 1-Up, 3-Up, and Grid layout options', () => {
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
@@ -814,7 +814,7 @@ const isCanvasReady = true;
     });
   });
 
-  describe('Phase 3: Floating Prompt Composer & Quiet Verifier Pill Suite', () => {
+  describe('Floating Prompt Composer & Quiet Verifier Pill Suite', () => {
     it('renders Quiet Verifier Pill with default ready status in Review panel', () => {
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
@@ -926,7 +926,7 @@ const isCanvasReady = true;
     });
   });
 
-  describe('Phase 4: Floating Drawers (Inspector Rail & WCAG Review) Suite', () => {
+  describe('Floating Drawers (Inspector Rail & WCAG Review) Suite', () => {
     it('renders the studio sidebar and canvas action toggles in the header actions toolbar', () => {
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {

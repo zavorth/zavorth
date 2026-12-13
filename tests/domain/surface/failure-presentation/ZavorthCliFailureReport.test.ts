@@ -4,7 +4,7 @@ import { buildZavorthCliFailureReport } from '../../../../src/presentation/cli/Z
 import { getI18nService } from '../../../../src/i18n/index.js';
 
 /**
- * Phase U2: `buildZavorthCliFailureReport` is the routing core behind
+ * `buildZavorthCliFailureReport` is the routing core behind
  * `logCliError`. Every CLI failure is classified into the unified descriptor
  * and composed into localized lines; the raw caller message never reaches
  * the user-facing output (it is only a classification signal of last

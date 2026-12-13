@@ -10,7 +10,7 @@ import { initializeBuiltinCommands } from '../../../src/domain/execution/infrast
 import type { CliWriter, ZavorthCliRuntime, ZavorthCliFlags } from '../../../src/presentation/cli/ZavorthCliContract.js';
 import { registerCrmServices, resolveContainerRuntimeManager } from '../../../src/bootstrap/sparkComposition.js';
 
-describe('Marco 3: Chat-First Slash Commands & @mention Routing', () => {
+describe('Chat-First Slash Commands & @mention Routing', () => {
   let tempDir: string;
   let registry: SparkRegistryService;
   let descriptor: SparkCommandDescriptor;

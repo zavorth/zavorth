@@ -131,12 +131,27 @@ export const RemoteMachinesPanel: React.FC = () => {
   const [snapshotDraft, setSnapshotDraft] = useState('');
   const [snapshotRuntime, setSnapshotRuntime] = useState('node-22-ubuntu');
 
+  const syncMachinesStateToBackend = (
+    nextPolicies: Readonly<Record<string, NodeApprovalPolicy>>,
+    nextSnapshots: readonly WorkerSnapshotRecord[],
+  ): void => {
+    if (typeof fetch !== 'function') return;
+    void fetch('/api/machines/policy-and-snapshots', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nodePolicies: nextPolicies, snapshots: nextSnapshots }),
+    }).catch((error) => {
+      rendererLogger.debug('failed to sync machine policies/snapshots', error);
+    });
+  };
+
   const handlePolicyChange = (machineId: string, policy: NodeApprovalPolicy): void => {
     const next = { ...nodePolicies, [machineId]: policy };
     setNodePolicies(next);
     try {
       localStorage.setItem(NODE_POLICY_KEY, JSON.stringify(next));
     } catch (error) { rendererLogger.debug('ignore storage quota errors', error); }
+    syncMachinesStateToBackend(next, snapshots);
   };
 
   const handleCreateSnapshot = (event: React.FormEvent): void => {
@@ -155,6 +170,7 @@ export const RemoteMachinesPanel: React.FC = () => {
     try {
       localStorage.setItem(WORKER_SNAPSHOTS_KEY, JSON.stringify(next));
     } catch (error) { rendererLogger.debug('ignore storage quota errors', error); }
+    syncMachinesStateToBackend(nodePolicies, next);
   };
 
   const handleRemoveSnapshot = (id: string): void => {
@@ -163,9 +179,23 @@ export const RemoteMachinesPanel: React.FC = () => {
     try {
       localStorage.setItem(WORKER_SNAPSHOTS_KEY, JSON.stringify(next));
     } catch (error) { rendererLogger.debug('ignore storage quota errors', error); }
+    syncMachinesStateToBackend(nodePolicies, next);
   };
 
   useEffect(() => {
+    if (typeof fetch === 'function') {
+      void fetch('/api/machines/policy-and-snapshots')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { nodePolicies?: Record<string, NodeApprovalPolicy>; snapshots?: WorkerSnapshotRecord[] } | null) => {
+          if (data?.nodePolicies && Object.keys(data.nodePolicies).length > 0) {
+            setNodePolicies(data.nodePolicies);
+          }
+          if (Array.isArray(data?.snapshots) && data.snapshots.length > 0) {
+            setSnapshots(data.snapshots);
+          }
+        })
+        .catch(() => {});
+    }
     void loadProfilesRegistry();
     void loadGatewayEndpointsRegistry();
     void fetchTerminalBackends().then((rep) => {

@@ -61,7 +61,7 @@ export const PinnedWidgetsDashboard: React.FC<PinnedWidgetsDashboardProps> = ({
         className="rounded-2xl border border-zv-line-subtle bg-zv-surface/60 p-4 text-center text-[12px] text-zv-muted"
       >
         <IconLayoutDashboard size={18} stroke={1.6} className="mx-auto mb-1.5 opacity-70" aria-hidden="true" />
-        <span>No pinned widgets yet. Pin any PrismUI card to keep it on your dashboard.</span>
+        <span>{t('widgets.pinnedEmpty')}</span>
       </section>
     );
   }

@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import yaml from 'js-yaml';
 import JSZip from 'jszip';
+import { logger } from '../../../logger.js';
 import {
   ZAVORTH_UNIVERSAL_SKILL_INTAKE_CONTRACT_VERSION,
   type ZavorthUniversalSkillCandidate,
@@ -1109,7 +1110,9 @@ function parseDataFile(text: string, relativePath: string): unknown {
     if (ext === '.json') {
       return JSON.parse(text);
     }
-  } catch (error: unknown) {return null;
+  } catch (error: unknown) {
+    logger.debug('[UniversalSkillIntakeService] Failed parsing structured metadata file', { relativePath, error });
+    return null;
   }
   return null;
 }
@@ -1132,7 +1135,9 @@ function parseFrontmatter(text: string): Record<string, unknown> {
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
       ? parsed as Record<string, unknown>
       : {};
-  } catch (error: unknown) {return {};
+  } catch (error: unknown) {
+    logger.debug('[UniversalSkillIntakeService] Failed parsing YAML frontmatter', { error });
+    return {};
   }
 }
 

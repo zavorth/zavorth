@@ -1,5 +1,5 @@
 /**
- * Workspace domain tests — Fase W1: canonical bindings, session modes and the
+ * Workspace domain tests — canonical bindings, session modes and the
  * single containment primitive.
  *
  * Covers:

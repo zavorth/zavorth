@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { IconArrowUp, IconMessageCircleQuestion, IconX } from '@tabler/icons-react';
 import { ProceduralAvatar, useLocale, useTranslator, type BotSummary } from '@zavorth/ui';
 import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
+import { MarkdownRenderer } from '../workspace/MarkdownRenderer';
 
 export interface SideQuestionExchange {
   readonly id: string;
@@ -183,8 +184,8 @@ export const SideQuestionPanel: React.FC<SideQuestionPanelProps> = ({
                         motion="none"
                       />
                     ) : null}
-                    <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-zv-line/80 bg-zv-raised/50 px-3 py-2 text-[12.5px] leading-relaxed text-zv-primary whitespace-pre-wrap">
-                      {ex.answer}
+                    <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-zv-line/80 bg-zv-raised/50 px-3 py-2 text-[12.5px] leading-relaxed text-zv-primary">
+                      <MarkdownRenderer content={ex.answer} />
                     </div>
                   </div>
                 ) : ex.error ? (

@@ -3,7 +3,7 @@ import { CardViewTemplate } from '../../../../src/infrastructure/canvas/template
 import { z } from 'zod';
 import type { PrismTemplateDescriptor } from '../../../../src/domain/surface/contracts/TemplateDescriptor.js';
 
-describe('Marco 1: PrismTemplateRepository', () => {
+describe('PrismTemplateRepository', () => {
   let repository: PrismTemplateRepository;
 
   beforeEach(() => {

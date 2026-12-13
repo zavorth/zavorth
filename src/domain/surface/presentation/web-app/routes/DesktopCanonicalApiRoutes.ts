@@ -79,24 +79,18 @@ function getRoomFederationService(dataDir: string): GatewayRoomFederationService
     const stateFile = path.join(dataDir, 'desktop-state', 'room-federation.json');
     const persisted = readJsonFile<{
       readonly peers?: readonly FederatedPeerGrant[];
+      readonly epochs?: Readonly<Record<string, number>>;
+      readonly ledger?: Readonly<Record<string, import('../../../../gateway/application/GatewayRoomFederationService.js').RoomTurnIdempotencyEntry>>;
     }>(stateFile, {});
-    for (const grant of persisted.peers ?? []) {
-      if (grant && typeof grant.roomId === 'string' && typeof grant.memberId === 'string') {
-        svc.registerPeerGrant({
-          grantId: grant.grantId,
-          roomId: grant.roomId,
-          memberId: grant.memberId,
-          installationId: grant.installationId,
-          targetUrl: grant.targetUrl,
-          capabilityDigest: grant.capabilityDigest,
-          authorityGatewayId: grant.authorityGatewayId,
-          ttlMs: Math.max(60_000, grant.expiresAt - Date.now()),
-        });
-      }
-    }
+    svc.importSnapshot(persisted);
     sharedRoomFederationByDataDir.set(dataDir, svc);
   }
   return svc;
+}
+
+function saveRoomFederationSnapshot(dataDir: string, fed: GatewayRoomFederationService): void {
+  const fedFile = path.join(dataDir, 'desktop-state', 'room-federation.json');
+  writeJsonFileAtomic(fedFile, fed.exportSnapshot());
 }
 
 function getIdProtocolService(dataDir: string): ZavorthIdProtocolService {
@@ -244,7 +238,8 @@ function readJsonFile<T>(filePath: string, fallback: T): T {
   if (!fs.existsSync(filePath)) return fallback;
   try {
     return JSON.parse(fs.readFileSync(filePath, 'utf8')) as T;
-  } catch {
+  } catch (error: unknown) {
+    logger.debug('[DesktopCanonicalApiRoutes] Failed to parse JSON file, using fallback', { filePath, error });
     return fallback;
   }
 }
@@ -341,6 +336,21 @@ export async function handleDesktopCanonicalApiRoutes(
   url: URL,
   ctx: DesktopCanonicalRouteContext,
 ): Promise<boolean> {
+  try {
+    return await dispatchDesktopCanonicalApiRoutes(req, res, url, ctx);
+  } catch (error: unknown) {
+    logger.error('[DesktopCanonicalApiRoutes] Unhandled route error:', error);
+    ctx.writeJson(res, { ok: false, error: 'Internal server error handling desktop route.' }, 500);
+    return true;
+  }
+}
+
+async function dispatchDesktopCanonicalApiRoutes(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  url: URL,
+  ctx: DesktopCanonicalRouteContext,
+): Promise<boolean> {
   const pathname = url.pathname;
   const method = (req.method || 'GET').toUpperCase();
   const stateDir = path.join(ctx.dataDir, 'desktop-state');
@@ -403,6 +413,53 @@ export async function handleDesktopCanonicalApiRoutes(
     return true;
   }
 
+  const mcpToggleMatch = pathname.match(/^\/api\/mcp\/servers\/([^/]+)\/enabled$/);
+  if (mcpToggleMatch && method === 'PUT') {
+    const serverId = decodeURIComponent(mcpToggleMatch[1]);
+    const body = (await ctx.readJsonBody(req)) as { enabled?: boolean } | null;
+    const enabled = body?.enabled !== false;
+    const mcpFile = path.join(ctx.workspaceRoot, 'data', 'mcp-servers.json');
+    const stored = readJsonFile<{ servers?: Array<Record<string, unknown>> }>(mcpFile, { servers: [] });
+    const servers = Array.isArray(stored.servers) ? stored.servers : [];
+    const idx = servers.findIndex((s) => String(s.id ?? s.name ?? '') === serverId);
+    if (idx >= 0) {
+      servers[idx] = { ...servers[idx], enabled };
+    } else {
+      servers.push({ id: serverId, name: serverId, enabled });
+    }
+    writeJsonFileAtomic(mcpFile, { ...stored, servers });
+    ctx.writeJson(res, { ok: true, id: serverId, enabled }, 200);
+    return true;
+  }
+
+  const toolsetToggleMatch = pathname.match(/^\/api\/tools\/toolsets\/([^/]+)$/);
+  if (toolsetToggleMatch && method === 'PUT') {
+    const toolsetId = decodeURIComponent(toolsetToggleMatch[1]);
+    const body = (await ctx.readJsonBody(req)) as { enabled?: boolean } | null;
+    const enabled = body?.enabled !== false;
+    const toolsetsFile = path.join(ctx.workspaceRoot, 'data', 'toolsets.json');
+    const stored = readJsonFile<Record<string, boolean>>(toolsetsFile, {});
+    stored[toolsetId] = enabled;
+    writeJsonFileAtomic(toolsetsFile, stored);
+    ctx.writeJson(res, { ok: true, id: toolsetId, enabled, toolsets: stored }, 200);
+    return true;
+  }
+
+  const channelActionMatch = pathname.match(/^\/api\/channels\/([^/]+)\/action$/);
+  if (channelActionMatch && method === 'POST') {
+    const channelId = decodeURIComponent(channelActionMatch[1]);
+    const body = (await ctx.readJsonBody(req)) as { action?: string; enabled?: boolean } | null;
+    const action = typeof body?.action === 'string' ? body.action.trim() : 'status';
+    if (action === 'enable' || action === 'disable') {
+      const togglesFile = path.join(stateDir, 'channel-toggles.json');
+      const toggles = readJsonFile<Record<string, boolean>>(togglesFile, {});
+      toggles[channelId] = action === 'enable';
+      writeJsonFileAtomic(togglesFile, toggles);
+    }
+    ctx.writeJson(res, { ok: true, channelId, action }, 200);
+    return true;
+  }
+
   if (pathname === '/api/channels/overview' && method === 'GET') {
     const activeIds = new Set(
       defaultChannelGatewayRegistry
@@ -419,6 +476,17 @@ export async function handleDesktopCanonicalApiRoutes(
     return true;
   }
 
+  if (pathname === '/api/kanban/board' && method === 'GET') {
+    const kanbanFile = path.join(stateDir, 'kanban-tasks.json');
+    const tasks = readJsonFile<PersistedKanbanTask[]>(kanbanFile, []);
+    ctx.writeJson(res, {
+      ok: true,
+      columns: ['backlog', 'todo', 'in_progress', 'review', 'done'],
+      tasks,
+    }, 200);
+    return true;
+  }
+
   if (pathname === '/api/kanban/tasks' && (method === 'GET' || method === 'POST')) {
     const kanbanFile = path.join(stateDir, 'kanban-tasks.json');
     const tasks = readJsonFile<PersistedKanbanTask[]>(kanbanFile, []);
@@ -426,9 +494,13 @@ export async function handleDesktopCanonicalApiRoutes(
       ctx.writeJson(res, { ok: true, tasks }, 200);
       return true;
     }
-    const parsed = KanbanTaskCreateSchema.safeParse(await ctx.readJsonBody(req));
+    const rawBody = (await ctx.readJsonBody(req)) as Record<string, unknown> | null;
+    const normalizedBody = rawBody
+      ? { ...rawBody, status: rawBody.status ?? rawBody.column ?? 'todo' }
+      : rawBody;
+    const parsed = KanbanTaskCreateSchema.safeParse(normalizedBody);
     if (!parsed.success) {
-      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      ctx.writeJson(res, { ok: false, error: 'Invalid kanban task payload.' }, 400);
       return true;
     }
     const now = new Date().toISOString();
@@ -445,6 +517,58 @@ export async function handleDesktopCanonicalApiRoutes(
     tasks.push(task);
     writeJsonFileAtomic(kanbanFile, tasks);
     ctx.writeJson(res, { ok: true, task, id: task.id }, 201);
+    return true;
+  }
+
+  const kanbanMoveMatch = pathname.match(/^\/api\/kanban\/tasks\/([^/]+)\/move$/);
+  if (kanbanMoveMatch && method === 'POST') {
+    const taskId = decodeURIComponent(kanbanMoveMatch[1]);
+    const body = (await ctx.readJsonBody(req)) as { status?: string; column?: string } | null;
+    const nextStatus = (body?.status ?? body?.column ?? 'todo') as PersistedKanbanTask['status'];
+    const kanbanFile = path.join(stateDir, 'kanban-tasks.json');
+    const tasks = readJsonFile<PersistedKanbanTask[]>(kanbanFile, []);
+    const idx = tasks.findIndex((t) => t.id === taskId);
+    if (idx < 0) {
+      ctx.writeJson(res, { ok: false, error: 'Task not found.' }, 404);
+      return true;
+    }
+    tasks[idx] = { ...tasks[idx], status: nextStatus, updatedAt: new Date().toISOString() };
+    writeJsonFileAtomic(kanbanFile, tasks);
+    ctx.writeJson(res, { ok: true, task: tasks[idx] }, 200);
+    return true;
+  }
+
+  const kanbanItemMatch = pathname.match(/^\/api\/kanban\/tasks\/([^/]+)$/);
+  if (kanbanItemMatch && (method === 'PUT' || method === 'DELETE')) {
+    const taskId = decodeURIComponent(kanbanItemMatch[1]);
+    const kanbanFile = path.join(stateDir, 'kanban-tasks.json');
+    const tasks = readJsonFile<PersistedKanbanTask[]>(kanbanFile, []);
+    const idx = tasks.findIndex((t) => t.id === taskId);
+    if (idx < 0) {
+      ctx.writeJson(res, { ok: false, error: 'Task not found.' }, 404);
+      return true;
+    }
+    if (method === 'DELETE') {
+      const next = tasks.filter((t) => t.id !== taskId);
+      writeJsonFileAtomic(kanbanFile, next);
+      ctx.writeJson(res, { ok: true, deletedId: taskId }, 200);
+      return true;
+    }
+    const body = (await ctx.readJsonBody(req)) as Record<string, unknown> | null;
+    const current = tasks[idx];
+    tasks[idx] = {
+      ...current,
+      ...(typeof body?.title === 'string' ? { title: body.title } : {}),
+      ...(typeof body?.description === 'string' ? { description: body.description } : {}),
+      ...(typeof (body?.status ?? body?.column) === 'string'
+        ? { status: String(body?.status ?? body?.column) as PersistedKanbanTask['status'] }
+        : {}),
+      ...(typeof body?.priority === 'string' ? { priority: body.priority as PersistedKanbanTask['priority'] } : {}),
+      ...(body?.assignee !== undefined ? { assignee: typeof body.assignee === 'string' ? body.assignee : null } : {}),
+      updatedAt: new Date().toISOString(),
+    };
+    writeJsonFileAtomic(kanbanFile, tasks);
+    ctx.writeJson(res, { ok: true, task: tasks[idx] }, 200);
     return true;
   }
 
@@ -486,19 +610,42 @@ export async function handleDesktopCanonicalApiRoutes(
   if (pathname === '/api/chat/side-question' && method === 'POST') {
     const parsed = SideQuestionSchema.safeParse(await ctx.readJsonBody(req));
     if (!parsed.success) {
-      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      ctx.writeJson(res, { ok: false, error: 'Invalid side-question payload.' }, 400);
       return true;
     }
-    const scope = parsed.data.channelName ? ` [${parsed.data.channelName}]` : '';
-    ctx.writeJson(
-      res,
-      {
-        ok: true,
-        answer: `Side-question received${scope}: "${parsed.data.question}". Connect an active LLM provider to stream synthesized replies here without interrupting the main thread.`,
-        contextAttached: Boolean(parsed.data.contextSummary),
-      },
-      200,
-    );
+    try {
+      const { LlmRuntimeService } = await import('../../../../providers/infrastructure/llm/LlmRuntimeService.js');
+      const llm = new LlmRuntimeService();
+      const systemContext = parsed.data.contextSummary
+        ? `Answer this side question concisely without mutating workspace state. Context: ${parsed.data.contextSummary}`
+        : 'Answer this side question concisely.';
+      const result = await llm.chatDetailed([
+        { role: 'system', content: systemContext },
+        { role: 'user', content: parsed.data.question },
+      ]);
+      ctx.writeJson(
+        res,
+        {
+          ok: true,
+          answer: result.response.content || '',
+          providerName: result.providerName,
+          modelName: result.modelName || null,
+          contextAttached: Boolean(parsed.data.contextSummary),
+        },
+        200,
+      );
+    } catch (error: unknown) {
+      logger.warn('[DesktopCanonicalApiRoutes] side-question LLM call failed:', error);
+      ctx.writeJson(
+        res,
+        {
+          ok: false,
+          error: 'No active LLM provider available to answer the side question.',
+          contextAttached: Boolean(parsed.data.contextSummary),
+        },
+        503,
+      );
+    }
     return true;
   }
 
@@ -878,7 +1025,7 @@ export async function handleDesktopCanonicalApiRoutes(
     return true;
   }
 
-  // --- Onda U1: Multi-Machine Room Federation (P2 wired to HTTP & UI) ---
+  // --- Multi-Machine Room Federation ---
   if (pathname === '/api/rooms/federation' && method === 'GET') {
     const roomId = url.searchParams.get('roomId')?.trim() || 'default-room';
     const fed = getRoomFederationService(ctx.dataDir);
@@ -918,13 +1065,7 @@ export async function handleDesktopCanonicalApiRoutes(
       ttlMs: parsed.data.ttlMs,
     });
     const peers = fed.listActivePeers(parsed.data.roomId);
-    const fedFile = path.join(stateDir, 'room-federation.json');
-    const existing = readJsonFile<{ peers?: FederatedPeerGrant[] }>(fedFile, {});
-    const mergedPeers = [
-      grant,
-      ...(existing.peers ?? []).filter((p) => !(p.roomId === grant.roomId && p.memberId === grant.memberId)),
-    ];
-    writeJsonFileAtomic(fedFile, { peers: mergedPeers });
+    saveRoomFederationSnapshot(ctx.dataDir, fed);
     ctx.writeJson(res, {
       ok: true,
       grant,
@@ -937,11 +1078,12 @@ export async function handleDesktopCanonicalApiRoutes(
   if (pathname === '/api/rooms/federation/promote' && method === 'POST') {
     const parsed = z.object({ roomId: z.string().min(1) }).safeParse(await ctx.readJsonBody(req));
     if (!parsed.success) {
-      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      ctx.writeJson(res, { ok: false, error: 'Invalid promote payload.' }, 400);
       return true;
     }
     const fed = getRoomFederationService(ctx.dataDir);
     const authorityEpoch = fed.promoteRoomAuthority(parsed.data.roomId);
+    saveRoomFederationSnapshot(ctx.dataDir, fed);
     ctx.writeJson(res, { ok: true, roomId: parsed.data.roomId, authorityEpoch }, 200);
     return true;
   }
@@ -956,7 +1098,7 @@ export async function handleDesktopCanonicalApiRoutes(
     });
     const parsed = DispatchSchema.safeParse(await ctx.readJsonBody(req));
     if (!parsed.success) {
-      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      ctx.writeJson(res, { ok: false, error: 'Invalid dispatch payload.' }, 400);
       return true;
     }
     const fed = getRoomFederationService(ctx.dataDir);
@@ -977,11 +1119,12 @@ export async function handleDesktopCanonicalApiRoutes(
         'completed',
       );
     }
+    saveRoomFederationSnapshot(ctx.dataDir, fed);
     ctx.writeJson(res, { ok: true, claim }, 200);
     return true;
   }
 
-  // --- Onda U1: Thread Lifecycle & Extract-from-Range ---
+  // --- Thread Lifecycle & Extract-from-Range ---
   if (pathname === '/api/rooms/threads/meta' && method === 'GET') {
     const roomId = url.searchParams.get('roomId')?.trim() || undefined;
     const collab = new RoomCollaborationService(ctx.dataDir);
@@ -1009,7 +1152,7 @@ export async function handleDesktopCanonicalApiRoutes(
     return true;
   }
 
-  // --- Onda U1: Agent Feedback & Private Correction Loop ---
+  // --- Agent Feedback & Private Correction Loop ---
   if (pathname === '/api/rooms/feedback' && (method === 'GET' || method === 'POST')) {
     const collab = new RoomCollaborationService(ctx.dataDir);
     if (method === 'GET') {
@@ -1034,7 +1177,7 @@ export async function handleDesktopCanonicalApiRoutes(
     return true;
   }
 
-  // --- Onda U1: Ephemeral LAN Capability-URL Room Sharing ---
+  // --- Ephemeral LAN Capability-URL Room Sharing ---
   if (pathname === '/api/rooms/lan-share') {
     const collab = new RoomCollaborationService(ctx.dataDir);
     if (method === 'GET') {
@@ -1083,7 +1226,7 @@ export async function handleDesktopCanonicalApiRoutes(
     }
   }
 
-  // --- Onda U2: AgentCloudTransfer (P2 wired to HTTP & RemoteMachinesPanel) ---
+  // --- AgentCloudTransfer (wired to HTTP & RemoteMachinesPanel) ---
   if (pathname === '/api/cloud/transfer/status' && method === 'GET') {
     const file = path.join(stateDir, 'cloud-transfer-state.json');
     const state = readJsonFile<{
@@ -1191,7 +1334,7 @@ export async function handleDesktopCanonicalApiRoutes(
     return true;
   }
 
-  // --- Onda U2: Synced ChatLook, Wallpapers & Watched Local Themes ---
+  // --- Synced ChatLook, Wallpapers & Watched Local Themes ---
   if (pathname === '/api/appearance/preferences' && (method === 'GET' || method === 'POST')) {
     const file = path.join(stateDir, 'appearance-preferences.json');
     if (method === 'GET') {
@@ -1231,7 +1374,7 @@ export async function handleDesktopCanonicalApiRoutes(
     return true;
   }
 
-  // --- Onda U3: Schema-Driven Plugin Config & Compatibility Gate ---
+  // --- Schema-Driven Plugin Config & Compatibility Gate ---
   if (pathname === '/api/plugins/config-schemas' && method === 'GET') {
     const svc = new PluginConfigSchemaService(ctx.workspaceRoot, ctx.dataDir);
     ctx.writeJson(res, { ok: true, schemas: svc.listConfigSchemas() }, 200);
@@ -1272,7 +1415,7 @@ export async function handleDesktopCanonicalApiRoutes(
     return true;
   }
 
-  // --- Onda U4: Isolated Profiles, SKILL.md Editor, DM Pairing, CLI Probe & Backtest ---
+  // --- Isolated Profiles, SKILL.md Editor, DM Pairing, CLI Probe & Backtest ---
   if (pathname === '/api/profiles/isolated' && (method === 'GET' || method === 'POST')) {
     const svc = new AgentProfilesAndCliService(ctx.workspaceRoot, ctx.dataDir);
     if (method === 'GET') {
@@ -1467,6 +1610,129 @@ export async function handleDesktopCanonicalApiRoutes(
       maxSuggestions: typeof body?.maxSuggestions === 'number' ? body.maxSuggestions : 3,
     });
     ctx.writeJson(res, { ok: true, suggestions }, 200);
+    return true;
+  }
+
+  const roomFilesMatch = pathname.match(/^\/api\/rooms\/([^/]+)\/files$/);
+  if (roomFilesMatch && (method === 'GET' || method === 'POST' || method === 'DELETE')) {
+    const roomId = decodeURIComponent(roomFilesMatch[1]).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const filesPath = path.join(stateDir, `room-files-${roomId}.json`);
+    const files = readJsonFile<Array<Record<string, unknown>>>(filesPath, []);
+    if (method === 'GET') {
+      ctx.writeJson(res, { ok: true, files }, 200);
+      return true;
+    }
+    if (method === 'POST') {
+      const body = (await ctx.readJsonBody(req)) as Record<string, unknown> | null;
+      const entry = {
+        id: typeof body?.id === 'string' ? body.id : `file_${randomUUID().slice(0, 8)}`,
+        name: typeof body?.name === 'string' ? body.name : 'untitled',
+        path: typeof body?.path === 'string' ? body.path : '',
+        addedAt: new Date().toISOString(),
+      };
+      const next = [entry, ...files.filter((f) => f.id !== entry.id)];
+      writeJsonFileAtomic(filesPath, next);
+      ctx.writeJson(res, { ok: true, file: entry, files: next }, 201);
+      return true;
+    }
+    const body = (await ctx.readJsonBody(req)) as { id?: string } | null;
+    const idToDelete = url.searchParams.get('id') || body?.id || '';
+    const next = files.filter((f) => String(f.id) !== idToDelete);
+    writeJsonFileAtomic(filesPath, next);
+    ctx.writeJson(res, { ok: true, files: next }, 200);
+    return true;
+  }
+
+  const roomTablesMatch = pathname.match(/^\/api\/rooms\/([^/]+)\/tables$/);
+  if (roomTablesMatch && (method === 'GET' || method === 'POST')) {
+    const roomId = decodeURIComponent(roomTablesMatch[1]).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const tablesPath = path.join(stateDir, `room-tables-${roomId}.json`);
+    const tables = readJsonFile<Array<Record<string, unknown>>>(tablesPath, []);
+    if (method === 'GET') {
+      ctx.writeJson(res, { ok: true, tables }, 200);
+      return true;
+    }
+    const body = (await ctx.readJsonBody(req)) as Record<string, unknown> | null;
+    const entry = {
+      id: typeof body?.id === 'string' ? body.id : `tbl_${randomUUID().slice(0, 8)}`,
+      name: typeof body?.name === 'string' ? body.name : 'Shared Table',
+      columns: Array.isArray(body?.columns) ? body.columns : [],
+      rows: Array.isArray(body?.rows) ? body.rows : [],
+      updatedAt: new Date().toISOString(),
+    };
+    const next = [entry, ...tables.filter((t) => t.id !== entry.id)];
+    writeJsonFileAtomic(tablesPath, next);
+    ctx.writeJson(res, { ok: true, table: entry, tables: next }, 201);
+    return true;
+  }
+
+  const pixConfirmMatch = pathname.match(/^\/api\/value-hub\/pix\/([^/]+)\/confirm$/);
+  if (pixConfirmMatch && method === 'POST') {
+    const txid = decodeURIComponent(pixConfirmMatch[1]);
+    const ledgerFile = path.join(stateDir, 'value-hub-pix.json');
+    const ledger = readJsonFile<Record<string, unknown>>(ledgerFile, {});
+    ledger[txid] = { txid, status: 'confirmed', confirmedAt: new Date().toISOString() };
+    writeJsonFileAtomic(ledgerFile, ledger);
+    ctx.writeJson(res, { ok: true, txid, status: 'confirmed' }, 200);
+    return true;
+  }
+
+  const cardBurnMatch = pathname.match(/^\/api\/value-hub\/cards\/([^/]+)\/burn$/);
+  if (cardBurnMatch && method === 'POST') {
+    const grantId = decodeURIComponent(cardBurnMatch[1]);
+    const burnedFile = path.join(stateDir, 'value-hub-burned-cards.json');
+    const burned = readJsonFile<Record<string, unknown>>(burnedFile, {});
+    burned[grantId] = { grantId, burned: true, burnedAt: new Date().toISOString() };
+    writeJsonFileAtomic(burnedFile, burned);
+    ctx.writeJson(res, { ok: true, grantId, burned: true }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/governance/standing-grants' && (method === 'GET' || method === 'POST')) {
+    const grantsFile = path.join(stateDir, 'standing-grants.json');
+    if (method === 'GET') {
+      const grants = readJsonFile<unknown[]>(grantsFile, []);
+      ctx.writeJson(res, { ok: true, grants }, 200);
+      return true;
+    }
+    const body = (await ctx.readJsonBody(req)) as { grants?: unknown[] } | null;
+    const grants = Array.isArray(body?.grants) ? body.grants : [];
+    writeJsonFileAtomic(grantsFile, grants);
+    ctx.writeJson(res, { ok: true, grants }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/governance/allowances' && (method === 'GET' || method === 'POST')) {
+    const allowancesFile = path.join(stateDir, 'conversation-allowances.json');
+    if (method === 'GET') {
+      const allowances = readJsonFile<Record<string, unknown>>(allowancesFile, {});
+      ctx.writeJson(res, { ok: true, allowances }, 200);
+      return true;
+    }
+    const body = (await ctx.readJsonBody(req)) as { allowances?: Record<string, unknown> } | null;
+    const allowances = body?.allowances && typeof body.allowances === 'object' ? body.allowances : {};
+    writeJsonFileAtomic(allowancesFile, allowances);
+    ctx.writeJson(res, { ok: true, allowances }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/machines/policy-and-snapshots' && (method === 'GET' || method === 'POST')) {
+    const machinesFile = path.join(stateDir, 'machines-policy-snapshots.json');
+    const current = readJsonFile<{ nodePolicies?: Record<string, string>; snapshots?: unknown[] }>(machinesFile, {
+      nodePolicies: {},
+      snapshots: [],
+    });
+    if (method === 'GET') {
+      ctx.writeJson(res, { ok: true, ...current }, 200);
+      return true;
+    }
+    const body = (await ctx.readJsonBody(req)) as { nodePolicies?: Record<string, string>; snapshots?: unknown[] } | null;
+    const next = {
+      nodePolicies: body?.nodePolicies && typeof body.nodePolicies === 'object' ? body.nodePolicies : (current.nodePolicies ?? {}),
+      snapshots: Array.isArray(body?.snapshots) ? body.snapshots : (current.snapshots ?? []),
+    };
+    writeJsonFileAtomic(machinesFile, next);
+    ctx.writeJson(res, { ok: true, ...next }, 200);
     return true;
   }
 

@@ -249,7 +249,7 @@ function channelOf(result: { readonly response?: unknown }): Channel {
   return (result.response as { conversation: Channel }).conversation;
 }
 
-describe('Phase 3 — Realtime and presence acceptance', () => {
+describe('Realtime and presence acceptance', () => {
   it('publishes message.created once, counts unread, and clears them on read', async () => {
     const store = new SqliteGatewayConversationStore(tempDbPath());
     stores.push(store);

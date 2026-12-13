@@ -2,7 +2,7 @@ import { MemoryRecallScorer } from '../../../../../src/domain/memory/application
 import { MemoryTrustLedger } from '../../../../../src/domain/memory/infrastructure/persistence/MemoryTrustLedger.js';
 import type { MemoryCandidate } from '../../../../../src/contracts/memory/MemoryRecallScorerContract.js';
 
-describe('MemoryRecallScorer (Phase 19 - F19.1 & F19.4)', () => {
+describe('MemoryRecallScorer', () => {
   const fixedNow = new Date('2026-09-18T10:00:00.000Z');
 
   it('detects trivial prompts and skips recall scoring', () => {

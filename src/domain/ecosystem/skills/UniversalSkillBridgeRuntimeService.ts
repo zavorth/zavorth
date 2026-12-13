@@ -676,7 +676,9 @@ export class UniversalSkillBridgeRuntimeService {
         }
         const parsed = JSON.parse(this.readFileSyncImpl(filePath, 'utf8'));
         return Array.isArray(parsed?.receipts) ? parsed.receipts : [];
-      } catch (error: unknown) {return [];
+      } catch (error: unknown) {
+        logger.debug('[UniversalSkillBridgeRuntimeService] Failed reading bridge receipts, resetting list', { filePath, error });
+        return [];
       }
     })();
     this.mkdirSyncImpl(path.dirname(filePath), { recursive: true });

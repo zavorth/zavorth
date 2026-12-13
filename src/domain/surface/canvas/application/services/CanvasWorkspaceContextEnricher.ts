@@ -1,5 +1,5 @@
 /**
- * CanvasWorkspaceContextEnricher — Marco G3: turns the current canvas state
+ * CanvasWorkspaceContextEnricher — turns the current canvas state
  * plus project facts into the enriched generation context that powers
  * INCREMENTAL editing instructions (e.g. "add a metric card beside container
  * X") instead of blind regeneration.

@@ -5,7 +5,7 @@ import {
 } from '../../src/domain/execution/application/services/scheduler/ScheduleCostEstimator.js';
 import { evaluateDashboardRefreshToolPolicy } from '../../src/domain/execution/application/services/scheduler/DashboardRefreshPolicy.js';
 
-describe('Etapa 2 — Real Schedule Cost Estimator & Read-Only Dashboard Refresh Policy', () => {
+describe('Real Schedule Cost Estimator & Read-Only Dashboard Refresh Policy', () => {
   it('computes accurate monthly runs and non-hardcoded token/cost estimates from cron + prompt', () => {
     expect(estimateRunsPerMonthFromCron('0 * * * *')).toBe(720);
     expect(estimateRunsPerMonthFromCron('0 9 * * *')).toBe(30);

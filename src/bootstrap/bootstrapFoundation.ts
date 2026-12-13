@@ -152,7 +152,11 @@ export async function initializeBootstrapFoundation(
   }
 
   const taskManager = new TaskManager(taskRepo, logRepo);
-  const toolRuntimeServices = createBootstrapToolRuntime(logRepo);
+  const activeProfile = runtimeProfileService.getProfile();
+  const toolRuntimeServices = createBootstrapToolRuntime(logRepo, {
+    profile: activeProfile,
+    deferNonCoreFamilies: activeProfile === 'core',
+  });
   logRepo.log('info', 'Bootstrap', 'TaskManager unified and tools registered.');
   try {
     if (!process.env.ZAVORTH_TOOL_EXPOSURE_PROFILE) {

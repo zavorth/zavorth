@@ -1,4 +1,5 @@
 export type { ZavorthActionDefinition } from './ZavorthActionContracts.js';
+import { logger } from '../../../../logger.js';
 import { ZavorthCapabilityActionExposureService } from '../../../ecosystem/application/ZavorthCapabilityActionExposureService.js';
 import { type GoalLoopLlmRuntime } from '../../../../../src/domain/execution/application/services/GoalLoopService.js';
 import { type GoalLoopAgentRunner } from '../../../../../src/domain/execution/application/services/GoalLoopWorkerService.js';
@@ -706,6 +707,8 @@ function loadGeneratedCapabilityActions(root: string): ZavorthActionDefinition[]
         outputSchema,
         handler: generatedCapabilityCandidateHandler(exposure.actionId),
       }));
-  } catch (error: unknown) {return [];
+  } catch (error: unknown) {
+    logger.debug('[ZavorthActionCatalog] Failed loading generated capability candidates', error);
+    return [];
   }
 }

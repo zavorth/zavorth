@@ -10,7 +10,7 @@ import { DialectPackRegistry } from '../../../../../../src/domain/providers/infr
 import type { ToolDefinition } from '../../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 /**
- * F8 Etapa 1: behavior lock for the canonical extraction pipeline BEFORE the
+ * Behavior lock for the canonical extraction pipeline BEFORE the
  * dialect-DSL refactor. Every dialect pass, grounding decision, receipt flag,
  * clean-text removal and pack interaction is snapshotted here. The refactor
  * (manifest-driven interpreter) must keep these snapshots byte-identical.

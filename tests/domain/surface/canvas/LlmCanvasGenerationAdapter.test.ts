@@ -1,5 +1,5 @@
 /**
- * LlmCanvasGenerationAdapter tests — Marco G2: the concrete LLM adapter on
+ * LlmCanvasGenerationAdapter tests — concrete LLM adapter on
  * top of a stubbed model client.
  *
  * Covered: request translation into the canonical chat messages (strict

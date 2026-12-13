@@ -30,7 +30,7 @@ function ctx(
   return { userId: userId as UserId, orgId: orgId as OrgId, orgRole, roles: [] };
 }
 
-describe('Phase 2 — GatewayConversationApprovalService Facade <-> DecisionService Single Source of Truth & Parity', () => {
+describe('GatewayConversationApprovalService Facade <-> DecisionService Single Source of Truth & Parity', () => {
   it('uses DecisionService as single source of truth, delivers legacy actionPayload to executor, emits unified stream, and prevents legacy divergence', async () => {
     const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
     const realtime = new GatewayConversationRealtimeService(conv);

@@ -274,6 +274,10 @@ export class ZavorthSessionRecallService {
     if (this.storeCache) {
       return this.storeCache;
     }
+    if (!fs.existsSync(this.storePath)) {
+      this.storeCache = { sessions: [] };
+      return this.storeCache;
+    }
     let parsed: Store;
     try {
       const raw = JSON.parse(fs.readFileSync(this.storePath, 'utf8')) as Partial<Store>;

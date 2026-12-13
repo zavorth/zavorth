@@ -42,7 +42,7 @@ function isValidPolicy(value: unknown): value is VaultAgentPolicy {
 }
 
 /**
- * SQLite-backed Host bridge for Wave F collaborative room data and per-agent vault policies.
+ * SQLite-backed Host bridge for collaborative room data and per-agent vault policies.
  * Enforces agent vault access policies centrally on the Zavorth Host.
  */
 export class DesktopRoomCollaborationBridgeService {

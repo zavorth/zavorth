@@ -1,3 +1,4 @@
+import { logger } from '../../../../../logger.js';
 import fsp from 'fs/promises';
 import path from 'path';
 import { createTwoFilesPatch } from 'diff';
@@ -87,7 +88,9 @@ async function exists(target: string): Promise<boolean> {
   try {
     await fsp.access(target);
     return true;
-  } catch (error: unknown) {return false;
+  } catch (error: unknown) {
+    logger.debug('[workspaceFiles] Access check returned false', { target, error });
+    return false;
   }
 }
 

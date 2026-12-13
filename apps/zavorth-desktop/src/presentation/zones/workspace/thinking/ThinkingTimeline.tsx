@@ -3,7 +3,10 @@ import { IconCheck, IconChevronRight, IconMinus, IconX } from '@tabler/icons-rea
 import { ReasoningWheelIcon } from './ReasoningWheelIcon';
 import { useTranslator } from '@zavorth/ui';
 import { ThinkingStepNode, ThinkingStep } from './ThinkingStepNode';
-import { extractStableReasoningSummary, summarizeActivitySteps } from './thinkingSummary';
+import {
+  resolveDynamicThinkingLabel,
+  summarizeActivitySteps,
+} from './thinkingSummary';
 import type { SessionLiveSteps, SessionStepStatus } from '../../../../core/session/sessionSliceStore';
 
 export interface ThinkingTimelineProps {
@@ -87,21 +90,22 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
     : 0;
   const totalLiveCount = liveSteps ? liveSteps.steps.length : 0;
 
-  // During streaming, only show the first line of the latest completed paragraph
-  const stableReasoningSummary = !isCompleted && thinkingText
-    ? extractStableReasoningSummary(thinkingText)
-    : '';
+  const activitySummary =
+    steps.length > 0
+      ? summarizeActivitySteps(steps, (count) => t('chat.thinking.stepsSummary', { count }))
+      : '';
 
-  const activitySummary = steps.length > 0 ? summarizeActivitySteps(steps) : '';
-
-  const activeLabel = activeStatusText ?? t('chat.thinking.active');
-
-  const thinkingLabel =
-    typeof elapsedSeconds === 'number' && elapsedSeconds > 0
-      ? `Thought for ${elapsedSeconds}s`
-      : isCompleted
-        ? t('chat.bubble.thinking')
-        : stableReasoningSummary || t('chat.bubble.thinking');
+  const thinkingLabel = resolveDynamicThinkingLabel({
+    isCompleted,
+    liveSteps,
+    steps,
+    activeStatusText,
+    thinkingText,
+    elapsedSeconds,
+    localizedActiveFallback: t('chat.thinking.active'),
+    localizedCompletedLabel: t('chat.bubble.thinking'),
+    formatElapsed: (value) => t('chat.thinking.elapsed', { value }),
+  });
 
   const handleToggleThought = () => {
     const next = !isThoughtOpen;

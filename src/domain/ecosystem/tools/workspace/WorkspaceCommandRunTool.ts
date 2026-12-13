@@ -79,7 +79,7 @@ export class WorkspaceCommandRunTool extends BaseTool {
       let sessionGateHandled = false;
 
       if (sessionId && this.sessionGate) {
-        // Fase W2: session-bound admission through the canonical gate.
+        // Session-bound admission through the canonical gate.
         sessionGateHandled = true;
         const gateOutcome = await this.sessionGate.evaluateCommand(sessionId, command, cwdInput);
         if (gateOutcome.outcome === 'BLOCKED_UNBOUND') {

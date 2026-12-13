@@ -7,7 +7,10 @@ import type {
   SkillOriginDocument,
   SkillProvenanceMetadata,
   SkillRiskAssessment,
-} from './SkillCatalogContract.js';type SkillProvenanceRuntime = {
+} from './SkillCatalogContract.js';
+import { logger } from '../../../logger.js';
+
+type SkillProvenanceRuntime = {
   existsSync?: typeof fs.existsSync;
   readFileSync?: typeof fs.readFileSync;
 };
@@ -132,7 +135,9 @@ export class SkillProvenanceService {
           audit: this.normalizeAudit(raw.governance?.audit),
         },
       };
-    } catch (error: unknown) {return null;
+    } catch (error: unknown) {
+      logger.debug('[SkillProvenanceService] Failed reading skill origin metadata', { error });
+      return null;
     }
   }
 

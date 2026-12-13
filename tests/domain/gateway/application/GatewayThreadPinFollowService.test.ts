@@ -19,7 +19,7 @@ function ctx(userId: string, orgId: string): ConversationAuthContext {
   return { userId: userId as UserId, orgId: orgId as OrgId, orgRole: 'member', roles: [] };
 }
 
-describe('Phase 4 — Threads, pins, follows, and mentions', () => {
+describe('Threads, pins, follows, and mentions', () => {
   it('associates replies to root message, tracks independent thread reads, and preserves muted mention unreads', () => {
     let now = 100;
     const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:'), now: () => now });

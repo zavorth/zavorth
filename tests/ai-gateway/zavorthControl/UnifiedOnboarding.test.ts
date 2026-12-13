@@ -340,7 +340,7 @@ function contrastRatio(foreground: RgbaColor, background: RgbaColor): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-describe('Unified Onboarding Phase 2 — Catalog API, i18n, Client & UI', () => {
+describe('Unified Onboarding — Catalog API, i18n, Client & UI', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockRequireManagementAuth.mockResolvedValue(null);

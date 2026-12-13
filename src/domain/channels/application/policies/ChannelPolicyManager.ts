@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { logger } from '../../../../logger.js';
 import { CHANNEL_ACTOR_MINIMUM_ROLE } from '../../../../shared/config/configHelpers.js';
 import { resolveZavorthLocalStateFileViaPort } from '../../../../contracts/runtime/ChannelsRuntimePort.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
@@ -498,7 +499,9 @@ export class ChannelPolicyManager {
           ? parsed.policies as Record<string, ChannelAccessPolicy>
           : {},
       };
-    } catch (error: unknown) {return {
+    } catch (error: unknown) {
+      logger.debug('[ChannelPolicyManager] Failed reading policy store, returning empty state', { policyFile: this.policyFile, error });
+      return {
         version: 1,
         updatedAt: this.now().toISOString(),
         policies: {},

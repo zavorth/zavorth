@@ -211,6 +211,8 @@ export class UnifiedSearchTool extends BaseTool {
         });
       }
 
+      this.appendVerifiedMediaLines(lines, result.media);
+      this.appendVerifiedVideoLines(lines, result.videos);
       return lines.join('\n').trim();
     }
 
@@ -247,22 +249,47 @@ export class UnifiedSearchTool extends BaseTool {
       lines.push('');
     });
 
-    if (result.media && result.media.length > 0) {
-      lines.push('--- Verified Web Media (use freely: single [![alt](imageUrl)](sourceUrl), consecutive lines auto-form a Bento gallery, list items `- [![alt](imageUrl)](sourceUrl) **Title** — text` render compact thumbnail rows, or use ui-tree media-row / media-gallery) ---');
-      result.media.forEach((asset, idx) => {
-        lines.push(`${idx + 1}. Title: ${asset.title || asset.sourceHost}`);
-        lines.push(`   Image URL: ${asset.imageUrl}`);
-        lines.push(`   Source URL: ${asset.sourceUrl}`);
-        lines.push(`   Host: ${asset.sourceHost}`);
-        if (asset.faviconUrl) {
-          lines.push(`   Favicon URL: ${asset.faviconUrl}`);
-        }
-      });
-      lines.push('');
-    }
+    this.appendVerifiedMediaLines(lines, result.media);
+    this.appendVerifiedVideoLines(lines, result.videos);
 
     lines.push('Citation format: cite claims inline directly with ::citation{url="SOURCE_URL" title="SHORT_SOURCE_NAME"} (no need to repeat a trailing Sources list; citations render as clickable pills and populate the Sources panel automatically).');
     return lines.join('\n').trim();
+  }
+
+  private appendVerifiedMediaLines(
+    lines: string[],
+    media: SearchQueryResult['media'],
+  ): void {
+    if (!media || media.length === 0) return;
+    lines.push('');
+    lines.push('--- Verified Web Media (place anywhere in the response: top, between sections, list rows `- [![alt](imageUrl)](sourceUrl) **Title** — text`, 3+ consecutive lines for a Bento gallery, or inside `zavorth_show_widget` / ```prism `media-row` / `media-gallery`) ---');
+    media.forEach((asset, idx) => {
+      lines.push(`${idx + 1}. Title: ${asset.title || asset.sourceHost}`);
+      lines.push(`   Image URL: ${asset.imageUrl}`);
+      lines.push(`   Source URL: ${asset.sourceUrl}`);
+      lines.push(`   Host: ${asset.sourceHost}`);
+      if (asset.faviconUrl) {
+        lines.push(`   Favicon URL: ${asset.faviconUrl}`);
+      }
+    });
+    lines.push('');
+  }
+
+  private appendVerifiedVideoLines(
+    lines: string[],
+    videos: SearchQueryResult['videos'],
+  ): void {
+    if (!videos || videos.length === 0) return;
+    lines.push('--- Verified Web Videos (place anywhere in the response as `[Title](videoUrl)` or inside `zavorth_show_widget` / ```prism `video` blocks) ---');
+    videos.forEach((vid, idx) => {
+      lines.push(`${idx + 1}. Title: ${vid.title}${vid.duration ? ` (${vid.duration})` : ''}`);
+      lines.push(`   Video URL: ${vid.videoUrl}`);
+      lines.push(`   Host: ${vid.sourceHost}`);
+      if (vid.thumbnailUrl) {
+        lines.push(`   Thumbnail URL: ${vid.thumbnailUrl}`);
+      }
+    });
+    lines.push('');
   }
 
   private formatErrorResponse(result: SearchQueryResult): string {

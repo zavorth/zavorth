@@ -78,13 +78,16 @@ import { CameraCaptureModal } from './CameraCaptureModal';
 import { VoiceFanMenu } from './VoiceFanMenu';
 import { grantConversationAllowance } from '../../../core/approval/ConversationAllowancesStore';
 import {
-  buildMentionCandidates,
+  buildContextMentionCandidates,
+  buildMentionContextPreamble,
   filterMentionCandidates,
   findMentionQuery,
   resolveMentions,
   type MentionCandidate,
   type MentionQuery,
 } from '../../../core/session/mentions';
+import { applyDeepResearchPrefix } from '../../../core/session/turnMemoryExtractor';
+import { $desktopWidgets } from '../../../core/prism/widgetsStore';
 import {
   activeGroupIdStore,
   activeGroupMembersStore,
@@ -748,6 +751,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     } catch (error) { rendererLogger.debug('ignore storage errors', error); }
     return {};
   });
+  const [deepResearchSessions, setDeepResearchSessions] = useState<Readonly<Record<string, boolean>>>({});
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
 
   const commandRef = useRef<HTMLDivElement>(null);
@@ -949,6 +953,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   // Mention autocomplete
   const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null);
   const [mentionIndex, setMentionIndex] = useState(0);
+  const desktopWidgetsMap = useStore($desktopWidgets);
   const mentionCandidates = useMemo(
     () =>
       conversationMode?.mentionOptions
@@ -965,8 +970,29 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               );
               return member?.displayName ?? t('room.member.unnamed');
             })
-          : buildMentionCandidates(bots ?? []),
-    [conversationMode?.mentionOptions, openRoomId, roomMembers.members, bots, t],
+          : buildContextMentionCandidates({
+              bots: bots ?? [],
+              widgets: Object.values(desktopWidgetsMap).map((widget) => ({
+                id: widget.id ?? widget.title,
+                title: widget.title,
+                template: widget.template,
+              })),
+              sessions: allSessionsForRecall.map((s) => ({
+                id: s.id,
+                title: s.title,
+              })),
+              activeSessionId,
+            }),
+    [
+      activeSessionId,
+      allSessionsForRecall,
+      bots,
+      conversationMode?.mentionOptions,
+      desktopWidgetsMap,
+      openRoomId,
+      roomMembers.members,
+      t,
+    ],
   );
   const mentionMatches = useMemo(
     () => (mentionQuery ? filterMentionCandidates(mentionCandidates, mentionQuery.text) : []),
@@ -1340,7 +1366,24 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         : '';
 
     setIsAnnotationHoverOpen(false);
-    const rawUserPayload = trimmed || (element ? 'Inspect and refactor attached element' : '');
+    const rawUserPayload = applyDeepResearchPrefix(
+      trimmed || (element ? 'Inspect and refactor attached element' : ''),
+      Boolean(activeSessionId && deepResearchSessions[activeSessionId]),
+    );
+    const mentionContextPreamble = buildMentionContextPreamble(rawUserPayload, {
+      widgets: Object.values($desktopWidgets.get()).map((w) => ({
+        id: w.id ?? w.title,
+        title: w.title,
+        template: w.template,
+        report: w.report,
+        widgetCode: w.widgetCode,
+      })),
+      sessions: sessionsStore.get().map((s) => ({
+        id: s.id,
+        title: s.title,
+        messages: s.messages,
+      })),
+    });
     const routedPayload = formatHarnessPromptPrefix(activeExecutionHarness, rawUserPayload);
     // Clear-on-landing, like the room branch: the draft (text, attachments,
     // element, quotes) stays put until the send is accepted — or until a
@@ -1355,7 +1398,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       clearComposerQuotes();
     };
     void dispatchThroughConversation(
-      `${quotePrefix}${routedPayload}`,
+      `${quotePrefix}${mentionContextPreamble}${routedPayload}`,
       element
         ? {
             selector: element.selector,
@@ -3147,6 +3190,28 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                     <span>{t('composer.webSearch.active')}</span>
                   </button>
                 )}
+
+                <button
+                  type="button"
+                  data-testid="composer-deep-research-toggle"
+                  onClick={() => {
+                    if (!activeSessionId) return;
+                    setDeepResearchSessions((prev) => ({
+                      ...prev,
+                      [activeSessionId]: !prev[activeSessionId],
+                    }));
+                  }}
+                  aria-pressed={Boolean(activeSessionId && deepResearchSessions[activeSessionId])}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
+                    activeSessionId && deepResearchSessions[activeSessionId]
+                      ? 'bg-zv-accent-soft text-zv-accent'
+                      : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover/70'
+                  }`}
+                  title="/deepresearch"
+                >
+                  <IconWorld size={12} />
+                  <span>Deep Research</span>
+                </button>
 
                 {isConnectorsOpen && (
                   <div ref={connectorsRef} className="absolute bottom-full left-0 mb-2 z-50">

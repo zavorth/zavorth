@@ -41,7 +41,7 @@ export const StudioTokensTab: React.FC<StudioTokensTabProps> = ({ tokens }) => {
           <div>
             <h2 className="text-[15px] font-bold text-zv-primary">{t('studio.tokens.registryTitle')}</h2>
             <p className="text-[11.5px] text-zv-muted">
-              Active CSS custom properties, responsive scales, and harmonic color palette tokens.
+              {t('studio.tokens.subtitle')}
             </p>
           </div>
         </div>
@@ -66,7 +66,7 @@ export const StudioTokensTab: React.FC<StudioTokensTabProps> = ({ tokens }) => {
                 key={c.key}
                 onClick={() => handleCopyValue(c.key, c.value)}
                 className="p-2.5 rounded-xl border border-zv-line bg-zv-raised hover:border-zv-line-accent/50 transition-all cursor-pointer shadow-xs flex flex-col gap-2 group"
-                title="Click to copy value"
+                title={t('studio.tokens.copyValueHint')}
               >
                 <div
                   className="w-full h-12 rounded-lg border border-white/10 shadow-inner"
@@ -105,7 +105,7 @@ export const StudioTokensTab: React.FC<StudioTokensTabProps> = ({ tokens }) => {
 
       {tokens.length === 0 ? (
         <div className="p-6 rounded-xl border border-zv-line bg-zv-raised/50 text-center text-zv-muted">
-          No design tokens extracted from the active document yet.
+          {t('studio.tokens.empty')}
         </div>
       ) : null}
     </div>

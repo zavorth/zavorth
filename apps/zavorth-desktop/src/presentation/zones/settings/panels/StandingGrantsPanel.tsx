@@ -81,7 +81,27 @@ export const StandingGrantsPanel: React.FC = () => {
 
   useEffect(() => {
     void loadPendingApprovals();
+    if (typeof fetch === 'function') {
+      void fetch('/api/governance/standing-grants')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { grants?: StandingGrantRule[] } | null) => {
+          if (data && Array.isArray(data.grants) && data.grants.length > 0) {
+            setGrants(data.grants);
+            saveStandingGrants(data.grants);
+          }
+        })
+        .catch(() => {});
+    }
   }, [loadPendingApprovals]);
+
+  const syncGrantsToBackend = (updated: StandingGrantRule[]) => {
+    if (typeof fetch !== 'function') return;
+    void fetch('/api/governance/standing-grants', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ grants: updated }),
+    }).catch(() => {});
+  };
 
   const handleAddGrant = () => {
     const clean = toolDraft.trim();
@@ -99,6 +119,7 @@ export const StandingGrantsPanel: React.FC = () => {
     const updated = [next, ...grants];
     setGrants(updated);
     saveStandingGrants(updated);
+    syncGrantsToBackend(updated);
     setToolDraft('');
   };
 
@@ -106,6 +127,7 @@ export const StandingGrantsPanel: React.FC = () => {
     const updated = grants.filter((item) => item.id !== id);
     setGrants(updated);
     saveStandingGrants(updated);
+    syncGrantsToBackend(updated);
   };
 
   return (

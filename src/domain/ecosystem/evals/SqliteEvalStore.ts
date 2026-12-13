@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { runSqliteMigrations } from '../../../shared/persistence/SqliteSchemaMigrator.js';
 
 export interface PersistentEvalScheduleRecord {
   readonly id: string;
@@ -33,7 +34,11 @@ export class SqliteEvalStore {
     }
     this.#db = new DatabaseSync(dbPath);
     this.#db.exec('PRAGMA journal_mode = WAL;');
-    this.#db.exec(`
+    runSqliteMigrations(this.#db, [
+      {
+        version: 1,
+        name: 'eval_core_schema',
+        upSql: `
       CREATE TABLE IF NOT EXISTS eval_schedules (
         id TEXT PRIMARY KEY,
         suite_id TEXT NOT NULL,
@@ -51,7 +56,9 @@ export class SqliteEvalStore {
         created_at TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS idx_eval_runs_suite ON eval_runs(suite_id, created_at DESC);
-    `);
+    `,
+      },
+    ]);
   }
 
   public upsertSchedule(record: PersistentEvalScheduleRecord): void {

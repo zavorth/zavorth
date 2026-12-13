@@ -20,17 +20,23 @@ export function asFiniteNumber(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }
 
+export function unwrapArray(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value;
+  if (isRecord(value) && Object.keys(value).length === 1 && 'item' in value) {
+    const inner = value.item;
+    return Array.isArray(inner) ? inner : [inner];
+  }
+  return [];
+}
+
 export function asStringArray(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((item): item is string => typeof item === 'string');
+  return unwrapArray(value).filter((item): item is string => typeof item === 'string');
 }
 
 export function asRecordArray(value: unknown): Record<string, unknown>[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter(isRecord);
+  return unwrapArray(value).filter(isRecord);
 }
 
 export function asNumberArray(value: unknown): number[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((item): item is number => typeof item === 'number' && Number.isFinite(item));
+  return unwrapArray(value).filter((item): item is number => typeof item === 'number' && Number.isFinite(item));
 }

@@ -26,7 +26,7 @@ function ctx(userId: string, orgId: string): ConversationAuthContext {
   };
 }
 
-describe('Phase 3 — Realtime, presence, reads, and device sync', () => {
+describe('Realtime, presence, reads, and device sync', () => {
   it('delivers events to two authorized clients in the same org and isolates other orgs', () => {
     const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
     const realtime = new GatewayConversationRealtimeService(conv);

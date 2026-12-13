@@ -6,7 +6,7 @@ const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
 
 /**
  * Ratchet test: src/services/ root-level file count must only shrink.
- * Phase 1-3 dissolved all subdirectories; Phase 4 (root-level migration)
+ * Prior migrations dissolved subdirectories; root-level migration
  * requires gradual per-batch moves with consumer updates, so the ceiling
  * protects against regression while allowing incremental migration.
  *
@@ -15,7 +15,7 @@ const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
  */
 const ROOT_FILE_CEILING = 970;
 
-describe('DDD Phase 4: src/services/ root-level file count ratchet', () => {
+describe('DDD: src/services/ root-level file count ratchet', () => {
   it('never exceeds the root-level file ceiling', () => {
     const tracked = execSync(
       'git ls-files -- "src/services/*.ts"',

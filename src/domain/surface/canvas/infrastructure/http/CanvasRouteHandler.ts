@@ -1,5 +1,5 @@
 /**
- * CanvasRouteHandler — Marco G5: gateway-isolated HTTP route factory for
+ * CanvasRouteHandler — gateway-isolated HTTP route factory for
  * POST /api/canvas/generate. Any server (Next.js, Express, Fastify,
  * AI-Gateway) mounts it as a one-liner.
  *

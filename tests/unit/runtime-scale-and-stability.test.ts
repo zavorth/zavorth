@@ -7,7 +7,7 @@ import {
   resolveRuntimeResourceProfile,
 } from '../../src/domain/execution/application/services/RuntimeSlotAndProfileGuard.js';
 
-describe('Etapa 6: Runtime Scale, Native Diff, Result-Fit & Non-Blocking Slots', () => {
+describe('Runtime Scale, Native Diff, Result-Fit & Non-Blocking Slots', () => {
   it('computes unified diffs off the event loop via native git diff --no-index', async () => {
     const res = await computeNativeTextDiff('alpha\nbeta\ngamma\n', 'alpha\nbeta-updated\ngamma\n');
     expect(res.ok).toBe(true);

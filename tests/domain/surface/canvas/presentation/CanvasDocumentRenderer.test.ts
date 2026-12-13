@@ -1,5 +1,5 @@
 /**
- * CanvasDocumentRenderer tests â€” Marco G6: structural rendering of the five
+ * CanvasDocumentRenderer tests â€” structural rendering of the five
  * canvas node families through react-dom/server (renderToStaticMarkup), the
  * diagnostic-card warning variant, per-node error isolation, and design token
  * adherence.

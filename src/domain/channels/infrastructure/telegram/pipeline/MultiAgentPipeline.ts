@@ -130,7 +130,7 @@ export class MultiAgentPipeline {
       await ctx.reply(this.presentation.formatWorkflowIntro(workflow, objective, workspace, phases, run, workspaceContext));
       await this.runner.continueWorkflow(ctx, run, phases, 0, [], workspaceContext);
     } catch (error: unknown) {
-      // Phase U4: never expose err.message to the chat — compose the unified
+      // Never expose err.message to the chat — compose the unified
       // failure descriptor into localized copy instead.
       const presentation = classifyFailurePresentation({ error });
       const composed = composeFailurePresentation(presentation);

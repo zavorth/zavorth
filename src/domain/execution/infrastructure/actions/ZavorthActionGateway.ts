@@ -1,5 +1,6 @@
 import fsp from 'fs/promises';
 import path from 'path';
+import { logger } from '../../../../logger.js';
 import { config } from '../../../../shared/config/index.js';
 import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import {
@@ -84,7 +85,9 @@ async function readJsonArray(file: string): Promise<unknown[]> {
   try {
     const parsed = JSON.parse(await fsp.readFile(file, 'utf8'));
     return Array.isArray(parsed) ? parsed : [];
-  } catch (error: unknown) {return [];
+  } catch (error: unknown) {
+    logger.debug('[ZavorthActionGateway] Could not read JSON array, defaulting to empty', { file, error });
+    return [];
   }
 }
 

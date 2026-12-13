@@ -1,5 +1,5 @@
 /**
- * CanvasStudioWorkspace tests — Marco G7: structural rendering of the
+ * CanvasStudioWorkspace tests — structural rendering of the
  * Studio workspace via react-dom/server, proving the status bar, the
  * schemaVersion badge, the integrity indicator (green intact / amber
  * salvaged), and the skeleton view during generation.

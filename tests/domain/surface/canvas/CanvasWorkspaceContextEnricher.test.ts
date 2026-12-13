@@ -1,5 +1,5 @@
 /**
- * CanvasWorkspaceContextEnricher tests — Marco G3: incremental-editing
+ * CanvasWorkspaceContextEnricher tests — incremental-editing
  * context enrichment.
  *
  * Covered: create mode (no current canvas), incremental mode with a

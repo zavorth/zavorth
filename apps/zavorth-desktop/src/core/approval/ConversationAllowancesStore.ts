@@ -28,6 +28,15 @@ function persistAllowances(state: Record<string, readonly ConversationAllowance[
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (error) { rendererLogger.debug('Ignore storage quota errors', error); }
+  if (typeof fetch === 'function') {
+    void fetch('/api/governance/allowances', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ allowances: state }),
+    }).catch((error) => {
+      rendererLogger.debug('Failed to sync conversation allowances to backend', error);
+    });
+  }
 }
 
 export const $conversationAllowances = atom<Record<string, readonly ConversationAllowance[]>>(

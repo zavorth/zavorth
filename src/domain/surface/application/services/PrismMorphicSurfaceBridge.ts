@@ -119,10 +119,28 @@ export class PrismMorphicSurfaceBridge implements IPrismMorphicSurfaceBridge {
   private normalizeChannel(channel: TargetSurfaceChannel): TargetSurfaceChannel {
     const lower = (channel || 'desktop').toLowerCase();
     if (lower.includes('tg') || lower.includes(CHANNEL_IDS.telegram)) return CHANNEL_IDS.telegram;
-    if (lower.includes('wa') || lower.includes('whatsapp')) return 'whatsapp';
+    if (lower.includes('wa') || lower.includes(CHANNEL_IDS.whatsapp)) return CHANNEL_IDS.whatsapp;
     if (lower.includes('cli') || lower.includes('term') || lower.includes('console')) return 'terminal';
     if (lower.includes('desk') || lower.includes('studio') || lower.includes('web') || lower.includes('electron')) return 'desktop';
     return 'fallback';
+  }
+
+  private escapeHtml(value: string): string {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  private buildTelegramCallbackData(widgetId: string, action: string): string {
+    const full = JSON.stringify({ w: widgetId, a: action });
+    if (Buffer.byteLength(full, 'utf8') <= 64) {
+      return full;
+    }
+    const compact = JSON.stringify({ w: widgetId.slice(0, 20), a: action.slice(0, 24) });
+    return Buffer.byteLength(compact, 'utf8') <= 64 ? compact : compact.slice(0, 64);
   }
 
   private projectRichIframe(input: MorphicWidgetInput, channel: TargetSurfaceChannel): MorphicSurfaceProjection {
@@ -130,7 +148,7 @@ export class PrismMorphicSurfaceBridge implements IPrismMorphicSurfaceBridge {
       targetChannel: channel,
       representationKind: 'rich_iframe',
       contentText: `[Interactive Surface: ${input.title}]`,
-      htmlMarkup: input.rawHtml ?? `<div class="prism-widget" data-widget-id="${input.widgetId}"><h3>${input.title}</h3></div>`,
+      htmlMarkup: input.rawHtml ?? `<div class="prism-widget" data-widget-id="${this.escapeHtml(input.widgetId)}"><h3>${this.escapeHtml(input.title)}</h3></div>`,
     };
   }
 
@@ -144,14 +162,14 @@ export class PrismMorphicSurfaceBridge implements IPrismMorphicSurfaceBridge {
       const a1 = actions[i];
       row.push({
         text: a1.label,
-        callback_data: JSON.stringify({ w: input.widgetId, a: a1.action }),
+        callback_data: this.buildTelegramCallbackData(input.widgetId, a1.action),
       });
 
       if (i + 1 < actions.length) {
         const a2 = actions[i + 1];
         row.push({
           text: a2.label,
-          callback_data: JSON.stringify({ w: input.widgetId, a: a2.action }),
+          callback_data: this.buildTelegramCallbackData(input.widgetId, a2.action),
         });
       }
       keyboardRows.push(row);

@@ -14,7 +14,7 @@ function makeTempZavorthDir(yamlContent: string): string {
   return dir;
 }
 
-describe('Phase 3 — strict persisted provider settings (no plaintext keys in zavorth.yml)', () => {
+describe('strict persisted provider settings (no plaintext keys in zavorth.yml)', () => {
   it('rejects providers.settings entries carrying a plaintext apiKey at the Zod level', () => {
     expect(() =>
       PersistedProviderSettingsSchema.parse({

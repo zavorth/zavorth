@@ -5,7 +5,7 @@ import {
   exportSlidePageToPptxXml,
 } from '../../src/domain/studio/application/SlideDeckCompilerService.js';
 
-describe('Etapa 3 — Native Editable Slide Deck Compiler & PPTX/PDF Exporters', () => {
+describe('Native Editable Slide Deck Compiler & PPTX/PDF Exporters', () => {
   it('compiles semantic HTML sections into 1920x1080 native editable slide elements', () => {
     const html = `
       <section>

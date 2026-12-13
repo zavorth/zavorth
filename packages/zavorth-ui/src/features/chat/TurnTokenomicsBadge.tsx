@@ -7,6 +7,21 @@ export interface TurnTokenomicsBadgeProps {
   readonly className?: string;
 }
 
+function formatCompactModelName(raw: string): string {
+  const trimmed = raw.trim();
+  const slashIdx = trimmed.lastIndexOf('/');
+  return slashIdx >= 0 && slashIdx < trimmed.length - 1
+    ? trimmed.slice(slashIdx + 1)
+    : trimmed;
+}
+
+function formatCompactTokens(total: number): string {
+  if (total >= 1000) {
+    return `${(total / 1000).toFixed(1).replace(/\.0$/, '')}k`;
+  }
+  return total.toLocaleString('en');
+}
+
 export const TurnTokenomicsBadge: React.FC<TurnTokenomicsBadgeProps> = ({
   tokenomics,
   className = '',
@@ -25,54 +40,56 @@ export const TurnTokenomicsBadge: React.FC<TurnTokenomicsBadgeProps> = ({
       ? `${tokenomics.costCents.toFixed(2)}¢`
       : `$${(tokenomics.costCents / 100).toFixed(4)}`;
 
+  const compactModel = formatCompactModelName(tokenomics.modelName);
+
   return (
-    <div className={`text-[10.5px] font-mono select-none text-zv-muted ${className}`}>
+    <div className={`relative text-[11px] select-none text-zv-muted/75 ${className}`}>
       <button
         type="button"
         onClick={() => setIsExpanded(!isExpanded)}
-        className="flex items-center gap-2 px-2 py-0.5 rounded hover:bg-zv-hover hover:text-zv-secondary transition-colors cursor-pointer border border-transparent hover:border-zv-line-subtle"
-        title={t('chat.tokenomics.hint')}
+        className="inline-flex items-center gap-1.5 rounded-full bg-zv-sunken/55 hover:bg-zv-hover/80 px-2.5 py-0.5 text-zv-muted hover:text-zv-secondary transition-colors cursor-pointer tabular-nums"
+        title={`${tokenomics.modelName} · ${t('chat.tokenomics.hint')}`}
       >
-        <span className="text-zv-secondary font-medium">{tokenomics.modelName}</span>
-        <span>•</span>
-        <span>{totalTokens.toLocaleString('en')} {t('common.tokens')}</span>
-        <span>•</span>
-        <span className="text-zv-accent">{costFormatted}</span>
-        {tokenomics.durationMs && (
+        <span className="font-medium text-zv-secondary/90">{compactModel}</span>
+        <span className="opacity-45">·</span>
+        <span>{formatCompactTokens(totalTokens)} {t('common.tokens')}</span>
+        <span className="opacity-45">·</span>
+        <span>{costFormatted}</span>
+        {tokenomics.durationMs ? (
           <>
-            <span>•</span>
+            <span className="opacity-45">·</span>
             <span>{(tokenomics.durationMs / 1000).toFixed(1)}{t('common.seconds')}</span>
           </>
-        )}
+        ) : null}
       </button>
 
       {/* Expanded Breakdown Popover */}
       {isExpanded && (
-        <div className="mt-1.5 p-2 rounded-lg bg-zv-sunken border border-zv-line-subtle text-[11px] flex flex-col gap-1 w-64 shadow-zv-md animate-in fade-in zoom-in-95 duration-100">
-          <div className="flex items-center justify-between pb-1 border-b border-zv-line-subtle text-zv-secondary font-medium">
-            <span>{t('chat.tokenomics.title')}</span>
-            <span className="text-zv-accent">{costFormatted}</span>
+        <div className="mt-1.5 p-2.5 rounded-xl bg-zv-raised border border-zv-line text-[11px] flex flex-col gap-1 w-64 shadow-zv-md animate-in fade-in zoom-in-95 duration-100">
+          <div className="flex items-center justify-between pb-1.5 border-b border-zv-line-subtle text-zv-secondary font-medium">
+            <span className="truncate pr-2" title={tokenomics.modelName}>{tokenomics.modelName}</span>
+            <span className="text-zv-primary tabular-nums shrink-0">{costFormatted}</span>
           </div>
 
           <div className="flex items-center justify-between">
             <span className="text-zv-muted">{t('chat.tokenomics.prompt')}</span>
-            <span className="text-zv-primary font-mono">{tokenomics.promptTokens.toLocaleString('en')}</span>
+            <span className="text-zv-primary tabular-nums">{tokenomics.promptTokens.toLocaleString('en')}</span>
           </div>
 
           <div className="flex items-center justify-between">
             <span className="text-zv-muted">{t('chat.tokenomics.reasoning')}</span>
-            <span className="text-zv-accent font-mono">{tokenomics.reasoningTokens.toLocaleString('en')}</span>
+            <span className="text-zv-secondary tabular-nums">{tokenomics.reasoningTokens.toLocaleString('en')}</span>
           </div>
 
           <div className="flex items-center justify-between">
             <span className="text-zv-muted">{t('chat.tokenomics.completion')}</span>
-            <span className="text-zv-primary font-mono">{tokenomics.completionTokens.toLocaleString('en')}</span>
+            <span className="text-zv-primary tabular-nums">{tokenomics.completionTokens.toLocaleString('en')}</span>
           </div>
 
           {typeof tokenomics.cacheReadTokens === 'number' && tokenomics.cacheReadTokens > 0 && (
             <div className="flex items-center justify-between text-zv-success">
               <span>{t('chat.tokenomics.cacheHits')}</span>
-              <span className="font-mono">{tokenomics.cacheReadTokens.toLocaleString('en')}</span>
+              <span className="tabular-nums">{tokenomics.cacheReadTokens.toLocaleString('en')}</span>
             </div>
           )}
         </div>

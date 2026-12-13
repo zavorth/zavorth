@@ -39,7 +39,7 @@ try {
   process.exit(1);
 }
 
-// Fase W2: per-session workspace bindings (multi-workspace support).
+// Per-session workspace bindings (multi-workspace support).
 const defaultPathGuard = pathGuard;
 let mcpSessionBindingProvider: McpSessionBindingProvider | undefined;
 export function setWorkspaceMcpSessionBindingProvider(provider: McpSessionBindingProvider | undefined): void {
@@ -282,7 +282,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const toolName = request.params.name;
   const params = request.params.arguments || {};
 
-  // Fase W2: per-session workspace resolution (multi-workspace support).
+  // Per-session workspace resolution (multi-workspace support).
   const mcpSessionId = typeof (params as { sessionId?: unknown }).sessionId === 'string'
     ? (params as { sessionId: string }).sessionId
     : undefined;

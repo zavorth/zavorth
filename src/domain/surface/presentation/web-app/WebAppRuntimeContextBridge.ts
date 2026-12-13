@@ -387,7 +387,7 @@ export class WebAppRuntimeContextBridge {
   }
 
   /**
-   * Phase U3: failure responses carry the unified failure-presentation
+   * Failure responses carry the unified failure-presentation
    * descriptor so the web-console renders localized copy instead of a raw
    * error string. Success payloads pass through untouched.
    */

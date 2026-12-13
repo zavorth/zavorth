@@ -8,7 +8,7 @@ import {
 import { DialectPackRegistry } from '../../../../../../src/domain/providers/infrastructure/llm/emulation/DialectPackRegistry.js';
 
 /**
- * F8 Etapa 3: behavior lock for the manifest-driven interpreter semantics
+ * Behavior lock for the manifest-driven interpreter semantics
  * layered on top of the built-in dialects (whose byte-level behavior is
  * locked by the golden suite): user manifests overriding builtins by id,
  * sections-only structural packs, tier ordering (non-gated structural before

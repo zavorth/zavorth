@@ -7,10 +7,16 @@ import {
   createDeliveryLedgerEntry,
 } from '../../domain/contracts/ChannelMessageContract.js';
 import { readProviderRuntimeConfig } from '../../../../domain/providers/domain/ports/ProviderRuntimeConfigPort.js';
-
-const config = readProviderRuntimeConfig();
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
+
+function resolveDefaultRuntimeDir(): string {
+  try {
+    return readProviderRuntimeConfig().runtimeDir || path.join(process.cwd(), 'data', 'runtime');
+  } catch {
+    return path.join(process.cwd(), 'data', 'runtime');
+  }
+}
 
 export interface ChannelDeliverySummary {
   readonly channel: string;
@@ -48,7 +54,7 @@ export class ChannelDeliveryLedgerService {
     } else if (!this.autoPersist) {
       this.ledgerFilePath = null;
     } else {
-      const runtimeDir = config.runtimeDir || path.join(process.cwd(), 'data', 'runtime');
+      const runtimeDir = resolveDefaultRuntimeDir();
       this.ledgerFilePath = path.join(runtimeDir, 'channel-delivery-ledger.json');
     }
 

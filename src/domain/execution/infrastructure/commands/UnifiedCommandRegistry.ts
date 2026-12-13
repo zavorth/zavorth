@@ -55,7 +55,7 @@ function resolveErrorMessage(code: string, locale: string): string {
     NOT_FOUND: 'Command not found.',
     INTERNAL_ERROR: 'The command encountered an internal error.',
   };
-  void locale; // Phase B: resolve per-locale from the i18n catalog
+  void locale; // Resolve per-locale from the i18n catalog
   return fallbacks[code] ?? `Error: ${code}`;
 }
 

@@ -33,7 +33,7 @@ export interface TakeWheelOptions {
    */
   readonly sessionId?: string;
   /**
-   * Fase W4: when true, the takeover executes the compensating action for
+   * When true, the takeover executes the compensating action for
    * the session's last recorded disk mutation (requires a configured
    * ActionCompensator; fails closed without one).
    */

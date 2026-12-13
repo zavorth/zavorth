@@ -6,7 +6,7 @@ import {
   type ZavorthGhostCursorState,
 } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthGhostCursor.js';
 
-describe('SPEC-001 Phase 5: Surgical Diffs & Ghost Cursor Presence', () => {
+describe('Canvas Surgical Diffs & Ghost Cursor Presence', () => {
   describe('parseUnifiedDiff (Pierre Virtualized Engine Bridge)', () => {
     it('parses unified diff patch into structured hunks with line numbers', () => {
       const rawPatch = `--- a/file.ts

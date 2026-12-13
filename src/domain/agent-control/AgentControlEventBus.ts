@@ -97,7 +97,7 @@ export class AgentControlEventBus {
    * session ring, and notifies live subscribers. Returns the sealed envelope.
    */
   /**
-   * Fase W4: attaches the durable L2 journal. Every dispatched envelope is
+   * Attaches the durable L2 journal. Every dispatched envelope is
    * appended synchronously; after a restart, per-session sequenceIds hydrate
    * from the journal so cursors never rewind.
    */
@@ -108,7 +108,7 @@ export class AgentControlEventBus {
   dispatch(sessionId: string, input: AgentControlEventInput): AgentControlEventEnvelope {
     let previous = this.sequences.get(sessionId);
     if (previous === undefined && this.journal) {
-      // Fase W4: hydrate the sequence from the durable L2 after a restart.
+      // Hydrate the sequence from the durable L2 after a restart.
       previous = this.journal.latestSequence(sessionId);
     }
     const nextSequence = (previous ?? 0) + 1;

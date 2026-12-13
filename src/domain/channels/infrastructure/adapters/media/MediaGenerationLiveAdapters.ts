@@ -1,3 +1,4 @@
+import { logger } from '../../../../../logger.js';
 import type {
   AdapterGenerationOutput,
   IMediaGenerationAdapter,
@@ -401,7 +402,9 @@ function normalizeMediaOutputs(payload: MediaGenerationPayload | null, input: {
 async function readJson(response: Response): Promise<MediaGenerationPayload | null> {
   try {
     return await response.json();
-  } catch (error: unknown) {return null;
+  } catch (error: unknown) {
+    logger.debug('[MediaGenerationLiveAdapters] Failed parsing JSON response', error);
+    return null;
   }
 }
 

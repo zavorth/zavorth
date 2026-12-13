@@ -14,7 +14,7 @@ import { logCliError as logCliErrorFromCommandRuntime } from '../../src/presenta
 import { getI18nService } from '../../src/i18n/index.js';
 
 /**
- * Phase U2: both `logCliError` entry points route through the unified
+ * Both `logCliError` entry points route through the unified
  * failure-presentation core. The caller message is a classification signal,
  * never user-facing copy: the operator sees the composed lines (what
  * happened / likely cause / next step / try), the humanized reset line when

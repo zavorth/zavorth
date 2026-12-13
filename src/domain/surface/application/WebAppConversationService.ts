@@ -227,12 +227,16 @@ private readonly audioTranscription = new AudioTranscriptionService({
       };
     }
 
+    const isExplicitConversationalSetup =
+      body.onboardingMode === 'conversational' ||
+      body.conversationalSetup === true ||
+      Boolean(String(body.onboardingConfirmationToken || '').trim());
     const personalizationService = new FirstRunPersonalizationService({ projectRoot: this.deps.runtime.projectRoot });
     const personalizationStatus =
       (process.env.JEST_WORKER_ID || process.env.NODE_ENV === 'test') && !this.deps.runtime.projectRoot
         ? { pending: false }
         : personalizationService.getStatus();
-    if (personalizationStatus.pending) {
+    if (isExplicitConversationalSetup && personalizationStatus.pending) {
       const firstBootService = new ZavorthFirstBootDetectionService({ cwd: this.deps.runtime.projectRoot });
       const workspace = firstBootService.detectWorkspace();
 

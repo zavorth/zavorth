@@ -435,14 +435,34 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
     </div>
   );
 
+  const isStreamingWidget = widget.state?.__streaming === true;
+
   if (variant === 'inline') {
+    const hasCustomSandboxMarkup = Boolean(widget.widgetCode && widget.widgetCode.trim().length > 0);
+    const hasReport = Boolean(widget.report && Object.keys(widget.report).length > 0);
+    const widthCapClass =
+      widget.size === 'expanded' || widget.size === 'full' || widget.size === 'xl'
+        ? 'max-w-full'
+        : 'max-w-[640px]';
     return (
       <div
-        className={`group/prism-widget relative my-2.5 flex w-full max-w-full flex-col rounded-2xl border border-zv-line/45 bg-zv-surface/40 transition-colors hover:border-zv-line/75 ${className}`}
+        className={`group/prism-widget relative my-2 flex w-full ${widthCapClass} flex-col transition-colors ${
+          hasCustomSandboxMarkup && !isCollapsed
+            ? 'rounded-2xl bg-transparent'
+            : 'rounded-2xl border border-zv-line/45 bg-zv-surface/40 hover:border-zv-line/75'
+        } ${className}`}
         data-slot="prism-widget-card"
         data-variant="inline"
         data-testid="prism-widget-card"
       >
+        {isStreamingWidget && (
+          <div
+            data-testid="prism-widget-streaming-hairline"
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 inset-x-4 z-20 h-[1.5px] rounded-full zv-prism-hairline"
+          />
+        )}
+
         {/* Discrete single 3-dots trigger visible primarily on hover */}
         <div
           data-testid="prism-inline-toolbar"
@@ -467,8 +487,29 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
               {widget.title}
             </span>
           </div>
+        ) : isStreamingWidget && !hasCustomSandboxMarkup && !hasReport ? (
+          <div
+            data-testid="prism-widget-streaming-skeleton"
+            className="zv-prism-reveal flex flex-col gap-3 px-4 py-4"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="inline-flex items-center gap-1" aria-hidden="true">
+                  <span className="size-1.5 rounded-full bg-zv-muted zv-prism-dot" style={{ animationDelay: '0ms' }} />
+                  <span className="size-1.5 rounded-full bg-zv-muted zv-prism-dot" style={{ animationDelay: '150ms' }} />
+                  <span className="size-1.5 rounded-full bg-zv-muted zv-prism-dot" style={{ animationDelay: '300ms' }} />
+                </span>
+                <span className="truncate text-[12px] font-medium text-zv-muted">
+                  {widget.title || t('common.loading')}
+                </span>
+              </div>
+            </div>
+            <div className="h-3 w-2/5 rounded-md zv-prism-shimmer" style={{ animationDelay: '0ms' }} />
+            <div className="h-16 w-full rounded-xl zv-prism-shimmer" style={{ animationDelay: '100ms' }} />
+            <div className="h-2.5 w-3/4 rounded-md zv-prism-shimmer" style={{ animationDelay: '200ms' }} />
+          </div>
         ) : (
-          <div className="relative w-full p-0 overflow-hidden rounded-3xl">
+          <div className="zv-prism-reveal relative w-full p-0 overflow-hidden rounded-3xl transition-all duration-300 ease-out">
             <PrismWidgetSurface
               hostRef={hostRef}
               key={remountKey}

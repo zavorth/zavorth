@@ -632,7 +632,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
                   </>
                 )}
-                {displayTab === 'advanced' && <SystemDoctorSection />}
               </div>
             }
             onCheckUpdates={checkForUpdates}

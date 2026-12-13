@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CANVAS_LOCALE_CATALOG } from '../../../../src/presentation/surface/canvas/canvasLocaleCatalog.js';
 
-describe('SPEC-001 Phase 2: PDF.js Visual Canvas Viewer, Mermaid Renderer & Rich Glass Tables', () => {
+describe('PDF.js Visual Canvas Viewer, Mermaid Renderer & Rich Glass Tables', () => {
   describe('i18n Catalog & Dictionary Integrity', () => {
     it('contains workbench extensions in canvasLocaleCatalog en and pt', () => {
       expect(CANVAS_LOCALE_CATALOG.en.workbenchPdfViewerPageOf).toBe('Page {current} of {total}');

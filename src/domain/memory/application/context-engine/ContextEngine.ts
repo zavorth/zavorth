@@ -272,7 +272,7 @@ export class ContextEngine {
       messages.push({
         role: 'system',
         content: this.buildTrustBoundedSystemContext(
-          'CONTEXTO DA CONVERSA ANTERIOR:',
+          'PREVIOUS CONVERSATION CONTEXT:',
           window.compactedSummary,
           'compacted_conversation_summary',
         ),
@@ -649,7 +649,7 @@ export class ContextEngine {
       messages.push({
         role: 'system',
         content: this.buildTrustBoundedSystemContext(
-          'CONTEXTO DA CONVERSA ANTERIOR:',
+          'PREVIOUS CONVERSATION CONTEXT:',
           window.compactedSummary,
           'compacted_conversation_summary',
         ),

@@ -8,7 +8,7 @@ import {
 } from '../../../../src/domain/providers/catalog/modelCatalogCacheEnvelope.js';
 
 /**
- * Phase E: the catalog cache carries the format version it was written
+ * The catalog cache carries the format version it was written
  * with, so a cache left over from an older format is refreshed on its own
  * instead of needing a manual sync.
  */

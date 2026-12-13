@@ -6,7 +6,7 @@ import { LocalWorkspaceFileSystemAdapter } from '../../../../src/domain/surface/
 import { MonacoCodeEditorAdapter } from '../../../../src/domain/surface/editor/infrastructure/MonacoCodeEditorAdapter.js';
 import { ZAVORTH_DARK_GOLD_THEME } from '../../../../src/domain/surface/editor/infrastructure/ZavorthThemeDefinition.js';
 
-describe('SPEC-001 Phase 4: Sovereign Code Editor & Workspace Engine', () => {
+describe('Sovereign Code Editor & Workspace Engine', () => {
   let tempDir: string;
   let fsAdapter: LocalWorkspaceFileSystemAdapter;
   let editorAdapter: MonacoCodeEditorAdapter;

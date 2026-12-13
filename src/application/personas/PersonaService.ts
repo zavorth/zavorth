@@ -131,7 +131,13 @@ export class PersonaService {
   }
 
   public async roster(): Promise<readonly RosterEntry[]> {
-    const personas = await this.personaRepo.list();
+    const [personas, circles] = await Promise.all([
+      this.personaRepo.list(),
+      this.circleRepo.list(),
+    ]);
+    const needingAttentionIds = new Set<string>(
+      circles.filter((circle) => circleNeedsHuman(circle)).flatMap((circle) => circle.seatPersonaIds),
+    );
     return [...personas]
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       .map((persona): RosterEntry => ({
@@ -144,7 +150,7 @@ export class PersonaService {
         pinned: persona.presentation.pinned,
         collectionId: persona.presentation.collectionId,
         collectionName: persona.presentation.collectionName,
-        needsAttention: false,
+        needsAttention: needingAttentionIds.has(persona.id),
       }));
   }
 
@@ -327,7 +333,11 @@ export class PersonaService {
   public async attentionSnapshot(): Promise<{ personas: readonly { personaId: string }[]; circles: readonly { circleId: string }[] }> {
     const circles = await this.circleRepo.list();
     const needing = circles.filter((circle) => circleNeedsHuman(circle));
-    return { personas: [], circles: needing.map((circle) => ({ circleId: circle.id })) };
+    const personaIds = Array.from(new Set(needing.flatMap((circle) => circle.seatPersonaIds)));
+    return {
+      personas: personaIds.map((personaId) => ({ personaId })),
+      circles: needing.map((circle) => ({ circleId: circle.id })),
+    };
   }
 
   private async getCircle(circleId: string): Promise<Circle> {

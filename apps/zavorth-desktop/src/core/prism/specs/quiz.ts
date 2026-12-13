@@ -1,5 +1,5 @@
 import { parseChoiceOptions, type ChoiceOption } from './choice';
-import { asTrimmedString, isRecord } from './primitives';
+import { asTrimmedString, isRecord, unwrapArray } from './primitives';
 
 /** One question of a quiz. `correctId` is absent when the model supplied no answer key. */
 export interface QuizQuestion {
@@ -30,7 +30,8 @@ export function parseQuizQuestions(
   report: Record<string, unknown>,
   fallbackTitle: string,
 ): QuizQuestion[] {
-  const rawList = Array.isArray(report.questions) ? report.questions : [report];
+  const unwrappedQuestions = unwrapArray(report.questions);
+  const rawList = unwrappedQuestions.length > 0 ? unwrappedQuestions : [report];
   const questions: QuizQuestion[] = [];
 
   for (let index = 0; index < rawList.length; index += 1) {

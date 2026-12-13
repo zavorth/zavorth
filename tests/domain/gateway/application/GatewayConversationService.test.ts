@@ -27,7 +27,7 @@ function ctx(
   };
 }
 
-describe('Phase 2 — Multi-tenant channels, DMs, server authorization, and idempotency', () => {
+describe('Multi-tenant channels, DMs, server authorization, and idempotency', () => {
   it('isolates organizations so users in different orgs never read each other data', () => {
     const service = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
     const orgAUser = ctx('alice', 'org-a', 'owner');

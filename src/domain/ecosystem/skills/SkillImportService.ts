@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import yaml from 'js-yaml';
 import { config } from '../../../shared/config/index.js';
+import { logger } from '../../../logger.js';
 import {
   SkillSourceRegistryService,
   type SkillSourceRegistryEntry,
@@ -17,8 +18,9 @@ import {
 } from './SkillImportPreviewService.js';
 
 import { ImportAuditTrailService } from './ImportAuditTrailService.js';
-import { logger } from '../../../logger.js';
-import type { SkillImportAuditReference } from './SkillCatalogContract.js';type SkillImportServiceRuntime = {
+import type { SkillImportAuditReference } from './SkillCatalogContract.js';
+
+type SkillImportServiceRuntime = {
   now?: () => Date;
   sourceRegistryService?: Pick<SkillSourceRegistryService, 'getSource'>;
   skillTrustPolicyService?: Pick<SkillTrustPolicyService, 'evaluateSource' | 'evaluateSkill'>;
@@ -362,7 +364,9 @@ export class SkillImportService {
     }
     try {
       return this.lstatSyncImpl(normalizedFile).isFile();
-    } catch (error: unknown) {return false;
+    } catch (error: unknown) {
+      logger.debug('[SkillImportService] Could not stat source file', { normalizedFile, error });
+      return false;
     }
   }
 
@@ -378,7 +382,9 @@ export class SkillImportService {
         return '';
       }
       return this.readFileSyncImpl(filePath, 'utf8').trim();
-    } catch (error: unknown) {return '';
+    } catch (error: unknown) {
+      logger.debug('[SkillImportService] Failed reading optional text file', { filePath, error });
+      return '';
     }
   }
 

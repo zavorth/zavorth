@@ -117,7 +117,7 @@ export const StudioLogsTab: React.FC<StudioLogsTabProps> = ({
               type="text"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Filter log output..."
+              placeholder={t('studio.logs.filterPlaceholder')}
               className="bg-zv-sunken border border-zv-line rounded-lg pl-8 pr-3 py-1 text-[11.5px] text-zv-primary placeholder-zv-muted outline-hidden focus:border-zv-accent w-48"
             />
           </div>
@@ -127,10 +127,10 @@ export const StudioLogsTab: React.FC<StudioLogsTabProps> = ({
             onClick={handleCopyLogs}
             disabled={filteredLogs.length === 0}
             className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zv-sunken hover:bg-zv-raised text-zv-muted hover:text-zv-primary border border-zv-line text-[11px] font-medium transition-all cursor-pointer"
-            title="Copy logs to clipboard"
+            title={t('studio.logs.copyTitle')}
           >
             {copied ? <IconCheck size={13} className="text-zv-success" /> : <IconCopy size={13} />}
-            <span>{copied ? 'Copied' : 'Copy'}</span>
+            <span>{copied ? t('action.copied') : t('action.copy')}</span>
           </button>
 
           <button

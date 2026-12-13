@@ -126,15 +126,15 @@ export class PrismUIChannelDegradationService {
     }
 
     // 5. WhatsApp: Concise summary text with image preview directive
-    if (normalizedChannel === 'whatsapp') {
+    if (normalizedChannel === CHANNEL_IDS.whatsapp) {
       const conciseText =
         textRepresentation.length > 300
-          ? `${textRepresentation.slice(0, 300)}...\n[View in Web for full interactive experience]`
+          ? `${textRepresentation.slice(0, 300)}...`
           : textRepresentation;
 
       return {
         kind: 'concise_text',
-        channel: 'whatsapp',
+        channel: CHANNEL_IDS.whatsapp,
         title,
         text: conciseText,
         imageDirective: {

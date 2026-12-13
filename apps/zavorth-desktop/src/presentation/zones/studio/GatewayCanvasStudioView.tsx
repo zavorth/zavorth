@@ -460,8 +460,8 @@ export const GatewayCanvasStudioView: React.FC = () => {
     setInspectMode(false);
     try {
       await generateStudioDocument({ sessionId, prompt });
-    } catch (error: unknown) {
-      notify(error instanceof Error ? error.message : String(error), 'danger');
+    } catch {
+      notify('Could not apply the requested edit.', 'danger');
     }
   }, [notify, selectedElement, sessionId, targetedEditDraft]);
 
@@ -718,11 +718,11 @@ export const GatewayCanvasStudioView: React.FC = () => {
                     if (res?.ok) {
                       notify('Launched as standalone Zavorth App window.', 'success');
                     } else {
-                      notify(res?.error || 'Standalone App window requires Electron runtime.', 'info');
+                      notify('Standalone App window requires Electron runtime.', 'info');
                     }
                   })
-                  .catch((err: unknown) => {
-                    notify(err instanceof Error ? err.message : String(err), 'danger');
+                  .catch(() => {
+                    notify('Standalone App window requires Electron runtime.', 'danger');
                   });
               }}
               className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-zv-muted transition-colors hover:bg-zv-sunken/80 hover:text-zv-primary disabled:opacity-35 cursor-pointer"

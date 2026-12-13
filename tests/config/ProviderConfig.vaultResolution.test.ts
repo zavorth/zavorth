@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-// Phase 3: providerConfig resolves persisted secretRefs through the domain
+// providerConfig resolves persisted secretRefs through the domain
 // secret store via a lazy dynamic require. Mocking the store module keeps
 // this boundary test hermetic (no SQLite, no master key file).
 const getSecretSyncMock = jest.fn<(secretRef: string) => string | null>();

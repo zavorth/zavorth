@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useStore } from '@nanostores/react';
 import {
+  SlideDeckViewer,
   SwarmOverlayEngine,
   classifyElementRole,
   useTranslator,
@@ -107,6 +108,10 @@ import { StudioMediaViewer } from './viewers/StudioMediaViewer';
 import { StudioJsonViewer } from './viewers/StudioJsonViewer';
 import { StudioBinaryViewer } from './viewers/StudioBinaryViewer';
 import { StudioDiffViewer } from './viewers/StudioDiffViewer';
+import {
+  parseSlideDeckDocument,
+  updateSlideDeckElementJson,
+} from '@/core/studio/slideDeckParser';
 
 import { StudioCritiqueTab } from './tabs/StudioCritiqueTab';
 import { StudioDesignPinsOverlay } from './tabs/StudioDesignPinsOverlay';
@@ -1188,13 +1193,32 @@ export const ZavorthStudioPane: React.FC = () => {
             />
           )}
 
-          {/* F. JSON VIEWER MODE */}
-          {viewMode === 'json' && (
-            <StudioJsonViewer
-              content={activeTab.content}
-              onChange={(newContent) => updateStudioContent(activeTab.id, newContent)}
-            />
-          )}
+          {/* F. JSON / SLIDE DECK VIEWER MODE */}
+          {viewMode === 'json' && (() => {
+            const parsedDeck = parseSlideDeckDocument(activeTab.content);
+            if (parsedDeck) {
+              return (
+                <div className="p-4 h-full overflow-auto" data-testid="studio-slide-deck-container">
+                  <SlideDeckViewer
+                    title={parsedDeck.title}
+                    slides={parsedDeck.slides}
+                    onUpdateSlideElement={(slideId, elementId, nextText) => {
+                      updateStudioContent(
+                        activeTab.id,
+                        updateSlideDeckElementJson(parsedDeck, slideId, elementId, nextText),
+                      );
+                    }}
+                  />
+                </div>
+              );
+            }
+            return (
+              <StudioJsonViewer
+                content={activeTab.content}
+                onChange={(newContent) => updateStudioContent(activeTab.id, newContent)}
+              />
+            );
+          })()}
 
           {/* G. BINARY HEX VIEWER MODE */}
           {viewMode === 'binary' && (

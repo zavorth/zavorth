@@ -14,6 +14,13 @@ export interface ToolCallExecution {
   readonly durationMs?: number;
 }
 
+export interface RecalledMemoryRef {
+  readonly id: string;
+  readonly summary: string;
+  readonly source?: string | undefined;
+  readonly score?: number | undefined;
+}
+
 export interface WorkspaceMessage {
   readonly id: string;
   readonly role: MessageRole;
@@ -29,6 +36,7 @@ export interface WorkspaceMessage {
   readonly liveSteps?: SessionLiveSteps;
   readonly attachments?: readonly ChatAttachment[];
   readonly widgetIds?: readonly string[];
+  readonly recalledMemories?: readonly RecalledMemoryRef[];
   readonly codeCitations?: readonly {
     readonly filePath: string;
     readonly lineStart?: number;

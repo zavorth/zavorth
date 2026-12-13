@@ -291,7 +291,13 @@ export const CommandCenterView: React.FC<{
                     </div>
                     {updateResult ? (
                       <div className="mt-1 text-[11.5px] text-zv-muted" data-testid="command-center-update-result">
-                        {updateResult.status}
+                        {updateResult.status === 'available'
+                          ? t('cockpit.updates.status.available')
+                          : updateResult.status === 'up-to-date'
+                            ? t('cockpit.updates.status.up_to_date')
+                            : updateResult.status === 'error'
+                              ? t('cockpit.updates.status.error')
+                              : t('conversations.presence.offline')}
                         {updateResult.version ? ` · ${updateResult.version}` : ''}
                         {updateResult.message ? ` · ${updateResult.message}` : ''}
                       </div>
@@ -311,7 +317,11 @@ export const CommandCenterView: React.FC<{
                 </div>
               ) : (
                 <p className="text-[12.5px] text-zv-muted" data-testid="command-center-system-status">
-                  {systemInfoStatus}
+                  {systemInfoStatus === 'loading'
+                    ? t('common.loading')
+                    : systemInfoStatus === 'error' || systemInfoStatus === 'unavailable'
+                      ? t('conversations.presence.offline')
+                      : t('status.done')}
                 </p>
               )}
             </div>

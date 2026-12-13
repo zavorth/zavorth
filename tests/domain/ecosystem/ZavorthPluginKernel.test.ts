@@ -6,7 +6,7 @@ import {
 import { registerCoreRuntimeServicesOnKernel } from '../../../src/domain/ecosystem/plugins/ZavorthKernelBuiltinBridges.ts';
 import { ZavorthForgeTool } from '../../../src/domain/ecosystem/tools/ZavorthForgeTool.ts';
 
-describe('Phase 2 — ZavorthPluginKernel (Reversible Fibers, Reactive Inject & Capabilities)', () => {
+describe('ZavorthPluginKernel (Reversible Fibers, Reactive Inject & Capabilities)', () => {
   afterEach(() => {
     getSharedZavorthPluginKernel().reset();
   });

@@ -85,8 +85,12 @@ import type {
 import type {
   ISearchAdapter,
 } from '../../../contracts/search/SearchAdapterContract.js';
-import type { IImageSearchAdapter } from '../../../contracts/search/ImageSearchAdapterContract.js';
-import { OpenWebImageSearchAdapter } from '../../providers/infrastructure/adapters/OpenWebImageSearchAdapter.js';
+import type { IImageSearchAdapter, IVideoSearchAdapter } from '../../../contracts/search/ImageSearchAdapterContract.js';
+import {
+  MediaSearchRegistry,
+  defaultMediaSearchRegistry,
+} from './MediaSearchRegistry.js';
+import { registerDefaultOpenWebMediaAdapters } from '../../providers/infrastructure/adapters/WebMediaSearchAdapters.js';
 import { StructuralIntentClassifier } from '../search/search/StructuralIntentClassifier.js';
 import { StructuralRelevanceScorer } from '../search/search/StructuralRelevanceScorer.js';
 
@@ -103,6 +107,8 @@ const NEWS_INTENT_TOPICS: ReadonlyArray<SemanticIntent['topic']> = [
 export interface SearchQueryServiceOptions {
   readonly adapters?: ReadonlyArray<ISearchQueryAdapter | ISearchAdapter>;
   readonly imageSearchAdapters?: ReadonlyArray<IImageSearchAdapter>;
+  readonly videoSearchAdapters?: ReadonlyArray<IVideoSearchAdapter>;
+  readonly mediaRegistry?: MediaSearchRegistry;
   readonly intentClassifier?: ISemanticIntentClassifier;
   readonly relevanceScorer?: IRelevanceScorer;
   readonly relevanceMinScore?: number;
@@ -110,7 +116,9 @@ export interface SearchQueryServiceOptions {
 
 export class SearchQueryService {
   private readonly adapters: Map<string, ISearchQueryAdapter | ISearchAdapter>;
-  private readonly imageSearchAdapters: ReadonlyArray<IImageSearchAdapter>;
+  private readonly explicitImageAdapters?: ReadonlyArray<IImageSearchAdapter>;
+  private readonly explicitVideoAdapters?: ReadonlyArray<IVideoSearchAdapter>;
+  private readonly mediaRegistry: MediaSearchRegistry;
   private readonly intentClassifier: ISemanticIntentClassifier;
   private readonly relevanceScorer: IRelevanceScorer;
   private readonly relevanceMinScore: number;
@@ -122,8 +130,19 @@ export class SearchQueryService {
     for (const adapter of adapterList) {
       this.adapters.set(adapter.adapterId, adapter as ISearchQueryAdapter | ISearchAdapter);
     }
-    this.imageSearchAdapters =
-      options.imageSearchAdapters ?? (options.adapters ? [] : [new OpenWebImageSearchAdapter()]);
+    this.mediaRegistry = options.mediaRegistry ?? defaultMediaSearchRegistry;
+    if (
+      !options.mediaRegistry &&
+      !options.adapters &&
+      !options.imageSearchAdapters &&
+      this.mediaRegistry.listImageAdapters().length === 0
+    ) {
+      registerDefaultOpenWebMediaAdapters(this.mediaRegistry);
+    }
+    this.explicitImageAdapters =
+      options.imageSearchAdapters ?? (options.adapters && !options.mediaRegistry ? [] : undefined);
+    this.explicitVideoAdapters =
+      options.videoSearchAdapters ?? (options.adapters && !options.mediaRegistry ? [] : undefined);
     this.intentClassifier = options.intentClassifier ?? new StructuralIntentClassifier();
     this.relevanceScorer = options.relevanceScorer ?? new StructuralRelevanceScorer();
     this.relevanceMinScore = options.relevanceMinScore ?? 0.35;
@@ -206,10 +225,22 @@ export class SearchQueryService {
     // 8. Build quality gate & verified web media collection.
     const isNewsQuery = this.isNewsIntent(intent);
     const qualityGate = this.buildQualityGate(diversified, profile, isNewsQuery, limit);
-    const media = this.collectVerifiedMedia(diversified);
-    if ((shouldExtract || mode === 'grounded') && !isRssResult && media.length < 4 && this.imageSearchAdapters.length > 0) {
-      await this.enrichVerifiedMediaWithImageAdapters(effectiveQuery, media);
-    }
+    const media = this.mergeAdapterMedia(
+      adapterOutput.media,
+      this.collectVerifiedMedia(diversified),
+    );
+    const initialVideos = Array.isArray(adapterOutput.videos) ? [...adapterOutput.videos] : [];
+    const imageAdapters = this.getImageAdapters();
+    const videoAdapters = this.getVideoAdapters();
+    const [extraVideos] = await Promise.all([
+      !isRssResult && initialVideos.length === 0 && videoAdapters.length > 0
+        ? this.collectVerifiedVideosWithAdapters(effectiveQuery, videoAdapters)
+        : Promise.resolve([]),
+      !isRssResult && media.length < 4 && imageAdapters.length > 0
+        ? this.enrichVerifiedMediaWithImageAdapters(effectiveQuery, media, imageAdapters)
+        : Promise.resolve(),
+    ]);
+    const videos = initialVideos.length > 0 ? initialVideos : extraVideos;
 
     // 9. Final result.
     return {
@@ -218,6 +249,7 @@ export class SearchQueryService {
       evidenceDomain,
       items: diversified,
       ...(media.length > 0 ? { media } : {}),
+      ...(videos.length > 0 ? { videos } : {}),
       groundedSynthesis: adapterOutput.groundedSynthesis || null,
       policyDecision,
       qualityGate,
@@ -692,7 +724,7 @@ export class SearchQueryService {
     const pushCandidate = (candidate: string | undefined, baseScore: number) => {
       const safe = this.resolveSafeMediaAssetUrl(candidate, pageUrl);
       if (!safe || seen.has(safe)) return;
-      if (/1x1|spacer|pixel|\.svg(?:\?|$)/i.test(safe)) return;
+      if (/1x1|spacer|tracking[_-]?pixel|\.svg(?:\?|$)/i.test(safe)) return;
       if (/(?:logo|icon|avatar|sprite|badge|favicon|emoji|blank|spinner|loader|author|profile)/i.test(safe)) {
         return;
       }
@@ -806,6 +838,47 @@ export class SearchQueryService {
     return media;
   }
 
+  private getImageAdapters(): ReadonlyArray<IImageSearchAdapter> {
+    return this.explicitImageAdapters ?? this.mediaRegistry.listImageAdapters();
+  }
+
+  private getVideoAdapters(): ReadonlyArray<IVideoSearchAdapter> {
+    return this.explicitVideoAdapters ?? this.mediaRegistry.listVideoAdapters();
+  }
+
+  private mergeAdapterMedia(
+    providerMedia: AdapterSearchOutput['media'],
+    extractedMedia: Array<{
+      imageUrl: string;
+      sourceUrl: string;
+      sourceHost: string;
+      title?: string;
+      faviconUrl?: string | null;
+    }>,
+  ): Array<{
+    imageUrl: string;
+    sourceUrl: string;
+    sourceHost: string;
+    title?: string;
+    faviconUrl?: string | null;
+  }> {
+    const merged: Array<{
+      imageUrl: string;
+      sourceUrl: string;
+      sourceHost: string;
+      title?: string;
+      faviconUrl?: string | null;
+    }> = [];
+    const seen = new Set<string>();
+    for (const item of [...(providerMedia ?? []), ...extractedMedia]) {
+      if (!item.imageUrl || seen.has(item.imageUrl)) continue;
+      seen.add(item.imageUrl);
+      merged.push({ ...item });
+      if (merged.length >= 12) break;
+    }
+    return merged;
+  }
+
   private async enrichVerifiedMediaWithImageAdapters(
     query: string,
     media: Array<{
@@ -815,10 +888,11 @@ export class SearchQueryService {
       title?: string;
       faviconUrl?: string | null;
     }>,
+    adapters: ReadonlyArray<IImageSearchAdapter>,
   ): Promise<void> {
     const seen = new Set(media.map((entry) => entry.imageUrl));
     const maxTotal = 12;
-    for (const adapter of this.imageSearchAdapters) {
+    for (const adapter of adapters) {
       const remaining = maxTotal - media.length;
       if (remaining <= 0) break;
       try {
@@ -844,6 +918,46 @@ export class SearchQueryService {
         logger.debug(`[Search Query] image adapter ${adapter.adapterId} skipped`, err);
       }
     }
+  }
+
+  private async collectVerifiedVideosWithAdapters(
+    query: string,
+    adapters: ReadonlyArray<IVideoSearchAdapter>,
+  ): Promise<Array<{
+    videoUrl: string;
+    title: string;
+    sourceHost: string;
+    thumbnailUrl?: string | null;
+    duration?: string | null;
+  }>> {
+    const videos: Array<{
+      videoUrl: string;
+      title: string;
+      sourceHost: string;
+      thumbnailUrl?: string | null;
+      duration?: string | null;
+    }> = [];
+    const seen = new Set<string>();
+    for (const adapter of adapters) {
+      try {
+        const found = await adapter.searchVideos({ query, limit: 4, timeoutMs: 4000 });
+        for (const vid of found) {
+          if (!vid.videoUrl || seen.has(vid.videoUrl)) continue;
+          seen.add(vid.videoUrl);
+          videos.push({
+            videoUrl: vid.videoUrl,
+            title: vid.title,
+            sourceHost: vid.sourceHost,
+            thumbnailUrl: vid.thumbnailUrl ?? null,
+            duration: vid.duration ?? null,
+          });
+          if (videos.length >= 4) return videos;
+        }
+      } catch (err) {
+        logger.debug(`[Search Query] video adapter ${adapter.adapterId} skipped`, err);
+      }
+    }
+    return videos;
   }
 
   private htmlToText(raw: string): string {

@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import os from 'os';
+import { logger } from '../../../../logger.js';
 import { readProviderRuntimeConfig } from '../../../../domain/providers/domain/ports/ProviderRuntimeConfigPort.js';
 
 const config = readProviderRuntimeConfig();
@@ -963,7 +964,9 @@ export class ZavorthFederatedMeshControlPlaneService {
   private async safeDistributedRuntimeSnapshot(): Promise<ZavorthDistributedRuntimeSnapshot | null> {
     try {
       return await this.distributedRuntimeService.buildSnapshot();
-    } catch (error: unknown) {return null;
+    } catch (error: unknown) {
+      logger.debug('[ZavorthFederatedMeshControlPlaneService] Failed building distributed runtime snapshot', error);
+      return null;
     }
   }
 

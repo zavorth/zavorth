@@ -201,4 +201,55 @@ export class GatewayRoomFederationService {
     this.idempotencyLedger.set(scopedKey, closed);
     return closed;
   }
+
+  public exportSnapshot(): {
+    readonly peers: readonly FederatedPeerGrant[];
+    readonly epochs: Readonly<Record<string, number>>;
+    readonly ledger: Readonly<Record<string, RoomTurnIdempotencyEntry>>;
+  } {
+    const peers: FederatedPeerGrant[] = [];
+    for (const roomPeers of this.peersByRoom.values()) {
+      for (const grant of roomPeers.values()) {
+        peers.push(grant);
+      }
+    }
+    return {
+      peers,
+      epochs: Object.fromEntries(this.authorityEpochByRoom.entries()),
+      ledger: Object.fromEntries(this.idempotencyLedger.entries()),
+    };
+  }
+
+  public importSnapshot(snapshot: {
+    readonly peers?: readonly FederatedPeerGrant[];
+    readonly epochs?: Readonly<Record<string, number>>;
+    readonly ledger?: Readonly<Record<string, RoomTurnIdempotencyEntry>>;
+  }): void {
+    if (snapshot.epochs) {
+      for (const [roomId, epoch] of Object.entries(snapshot.epochs)) {
+        if (typeof epoch === 'number' && Number.isFinite(epoch) && epoch >= 1) {
+          this.authorityEpochByRoom.set(roomId, Math.floor(epoch));
+        }
+      }
+    }
+    if (snapshot.peers) {
+      for (const grant of snapshot.peers) {
+        if (grant && typeof grant.roomId === 'string' && typeof grant.memberId === 'string') {
+          let roomPeers = this.peersByRoom.get(grant.roomId);
+          if (!roomPeers) {
+            roomPeers = new Map<string, FederatedPeerGrant>();
+            this.peersByRoom.set(grant.roomId, roomPeers);
+          }
+          roomPeers.set(grant.memberId, grant);
+        }
+      }
+    }
+    if (snapshot.ledger) {
+      for (const [key, entry] of Object.entries(snapshot.ledger)) {
+        if (entry && typeof entry.key === 'string') {
+          this.idempotencyLedger.set(key, entry);
+        }
+      }
+    }
+  }
 }

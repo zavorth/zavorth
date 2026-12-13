@@ -122,6 +122,73 @@ export const showWidgetSchema = z
     },
   );
 
+const SUPPORTED_CHART_TYPES = new Set(['line', 'bar', 'doughnut', 'pie', 'radar', 'area']);
+
+function unwrapXmlItemArrays(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(unwrapXmlItemArrays);
+  }
+  if (!value || typeof value !== 'object') {
+    return value;
+  }
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record);
+  if (keys.length === 1 && keys[0] === 'item') {
+    const inner = record.item;
+    return Array.isArray(inner) ? inner.map(unwrapXmlItemArrays) : [unwrapXmlItemArrays(inner)];
+  }
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(record)) {
+    out[k] = unwrapXmlItemArrays(v);
+  }
+  return out;
+}
+
+function coerceNumericArray(values: unknown): number[] {
+  if (!Array.isArray(values)) return [];
+  return values.map((v) => {
+    const n = typeof v === 'number' ? v : Number(String(v ?? '').replace(/,/g, ''));
+    return Number.isFinite(n) ? n : 0;
+  });
+}
+
+function normalizeStructuredReportProps(raw: unknown, template: string): unknown {
+  const unwrapped = unwrapXmlItemArrays(raw);
+  if (!unwrapped || typeof unwrapped !== 'object' || Array.isArray(unwrapped)) {
+    return unwrapped;
+  }
+  const record = { ...(unwrapped as Record<string, unknown>) };
+  if (template === 'chart-view') {
+    const rawChartType = typeof record.chartType === 'string'
+      ? record.chartType.toLowerCase()
+      : typeof record.type === 'string'
+        ? record.type.toLowerCase()
+        : 'bar';
+    if (!SUPPORTED_CHART_TYPES.has(rawChartType)) {
+      record.chartType = rawChartType.includes('bar') ? 'bar' : rawChartType.includes('line') ? 'line' : 'bar';
+    } else {
+      record.chartType = rawChartType;
+    }
+    if (!Array.isArray(record.datasets)) {
+      if (Array.isArray(record.series)) {
+        record.datasets = record.series.map((s) => {
+          const item = (s && typeof s === 'object' ? s : {}) as Record<string, unknown>;
+          return {
+            label: typeof item.name === 'string' ? item.name : typeof item.label === 'string' ? item.label : 'Series',
+            data: coerceNumericArray(item.data),
+          };
+        });
+      } else if (Array.isArray(record.values)) {
+        record.datasets = [{
+          label: typeof record.title === 'string' ? record.title : 'Value',
+          data: coerceNumericArray(record.values),
+        }];
+      }
+    }
+  }
+  return record;
+}
+
 export type ShowWidgetInput = z.infer<typeof showWidgetSchema>;
 
 export interface ShowWidgetToolCapabilities {
@@ -169,7 +236,7 @@ export class ShowWidgetTool extends BaseTool {
       widget_code: {
         type: 'string',
         description:
-          'Self-contained HTML/CSS/SVG/JS for interactive visuals, simulations, or custom explorers. Host automatically injects theme tokens (--text-heading, --text-body, --text-muted, --prism-surface, --prism-border, --accent) and clean utility classes (.zv-card, .zv-stage, .zv-grid, .zv-row, .zv-pill, .zv-btn, .zv-btn-primary, .zv-slider, .zv-callout) plus auto-height resizing.',
+          'Self-contained HTML/CSS/SVG/JS for compact, refined, publication-grade interactive visuals, data charts, simulations, or custom explorers (~540-620px inline width, restrained 13.5-15px titles, zero duplicate data labels). Inherit host theme tokens (--text-heading, --text-body, --text-muted, --prism-surface, --prism-border, --accent, --accent-contrast) without overriding :root colors, pair background: var(--accent) with color: var(--accent-contrast), and provide explicit fallback colors on custom CSS variables (e.g. var(--fill, var(--accent))). Host provides utility classes (.zv-card, .zv-stage, .zv-grid, .zv-row, .zv-pill, .zv-btn, .zv-btn-primary, .zv-slider, .zv-callout) and auto-height resizing.',
       },
       template: {
         type: 'string',
@@ -460,6 +527,10 @@ export class ShowWidgetTool extends BaseTool {
       motion,
     } = parseResult.data;
 
+    if (report) {
+      report = normalizeStructuredReportProps(report, template) as Record<string, unknown>;
+    }
+
     // Motion is announced as intent plus policy. Whether the surface actually
     // animates is decided centrally, at the channel boundary that knows the
     // surface: renderers and the degradation bridge honor or ignore it.
@@ -505,7 +576,7 @@ export class ShowWidgetTool extends BaseTool {
           props = {};
         }
       }
-      props = props ?? {};
+      props = normalizeStructuredReportProps(props ?? {}, template);
 
       try {
         const expanded = this.templateCatalog.expand(template, {

@@ -50,9 +50,9 @@ describe('Unified Sovereign Harness E2E Live Integration Test', () => {
   });
 
   // =========================================================================
-  // Phase 1: Subsystem Lifecycle & Self-Modification Registry
+  // Subsystem Lifecycle & Self-Modification Registry
   // =========================================================================
-  describe('Phase 1: Subsystem Registry Lifecycle', () => {
+  describe('Subsystem Registry Lifecycle', () => {
     it('initializes and verifies all four frentes as registered sovereign subsystems', () => {
       const registry = createDefaultSubsystemRegistry();
       const allSubsystems = registry.list();
@@ -115,9 +115,9 @@ describe('Unified Sovereign Harness E2E Live Integration Test', () => {
   });
 
   // =========================================================================
-  // Phase 2: Frente A - Universal Channel Transport & Adaptive AST Chunking
+  // Universal Channel Transport & Adaptive AST Chunking
   // =========================================================================
-  describe('Phase 2: Frente A - Universal Channel Transport & Chunking', () => {
+  describe('Universal Channel Transport & Chunking', () => {
     it('safely splits long markdown documents without breaking codeblocks or tables', () => {
       const chunker = SafeMarkdownChunkerService.getInstance();
       const longMarkdown = [
@@ -179,9 +179,9 @@ describe('Unified Sovereign Harness E2E Live Integration Test', () => {
   });
 
   // =========================================================================
-  // Phase 3: Frente B - Universal Document Generation Plane
+  // Universal Document Generation Plane
   // =========================================================================
-  describe('Phase 3: Frente B - Universal Document Plane', () => {
+  describe('Universal Document Plane', () => {
     it('generates valid OpenXML DOCX, XLSX, PPTX, PDF, and CSV files via DocumentGenerateTool', async () => {
       const documentTool = new DocumentGenerateTool();
       const canonicalMarkdown = [
@@ -285,9 +285,9 @@ describe('Unified Sovereign Harness E2E Live Integration Test', () => {
   });
 
   // =========================================================================
-  // Phase 4: Frente C - Git-Versioned Markdown Wiki Doctrine Plane
+  // Git-Versioned Markdown Wiki Doctrine Plane
   // =========================================================================
-  describe('Phase 4: Frente C - Git-Versioned Markdown Wiki Doctrine', () => {
+  describe('Git-Versioned Markdown Wiki Doctrine', () => {
     it('stores, queries, tags, and tracks history of doctrine pages through WikiTool', async () => {
       const wikiTool = new WikiTool();
 
@@ -340,9 +340,9 @@ describe('Unified Sovereign Harness E2E Live Integration Test', () => {
   });
 
   // =========================================================================
-  // Phase 5: Frente D - Local Native Vision & Desktop Island Control
+  // Local Native Vision & Desktop Island Control
   // =========================================================================
-  describe('Phase 5: Frente D - Local Native Vision & Desktop Island Mode', () => {
+  describe('Local Native Vision & Desktop Island Mode', () => {
     it('inspects images locally without cloud model requirements', async () => {
       const visionTool = new LocalVisionInspectTool();
 
@@ -413,9 +413,9 @@ describe('Unified Sovereign Harness E2E Live Integration Test', () => {
   });
 
   // =========================================================================
-  // Phase 6: Unified Multi-Frente Cross-Harness Golden Scenario
+  // Unified Cross-Harness Golden Scenario
   // =========================================================================
-  describe('Phase 6: Unified Cross-Frente Live Workflow', () => {
+  describe('Unified Cross-Frente Live Workflow', () => {
     it('executes an integrated sovereign agent workflow traversing all 4 frentes', async () => {
       // 1. Tools harness
       const wikiTool = new WikiTool();

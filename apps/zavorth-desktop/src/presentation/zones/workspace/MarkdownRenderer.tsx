@@ -25,6 +25,19 @@ import {
   spawnBotSession,
 } from '@/core/session/SessionBus';
 import { openSurface } from '@/core/shell/SurfaceBus';
+import { openFileInStudio } from '@/core/studio/StudioStore';
+import { openRightPaneTab } from '@/core/workspace/workspaceLayoutStorage';
+import {
+  $browserNavigationNonce,
+  $browserTargetUrl,
+  openFileExternally,
+  openFileInSidePanel,
+  openMediaLightbox,
+  openSourcesInRightRail,
+  openUrlExternally,
+  openUrlInEmbeddedBrowser,
+  resolveFaviconDataUrl,
+} from '@/core/workspace/surfaceNavigationStore';
 import { $desktopWidgets } from '@/core/prism/widgetsStore';
 import { CodeSyntaxView } from './CodeSyntaxView';
 import { PrismWidgetCard } from './prism/PrismWidgetCard';
@@ -208,6 +221,25 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     }
   }, []);
 
+  const handleOpenCodeInStudio = useCallback(
+    ({ language, code }: { readonly language: string; readonly code: string }) => {
+      const ext = language.trim().toLowerCase() === 'htm' ? 'htm' : 'html';
+      openFileInStudio(`chat-preview.${ext}`, code, 'html');
+      openRightPaneTab('studio');
+    },
+    [],
+  );
+
+  const handleOpenCodeInBrowser = useCallback(
+    ({ code }: { readonly language: string; readonly code: string }) => {
+      const dataUrl = `data:text/html;charset=utf-8,${encodeURIComponent(code)}`;
+      $browserTargetUrl.set(dataUrl);
+      $browserNavigationNonce.set($browserNavigationNonce.get() + 1);
+      openRightPaneTab('browser');
+    },
+    [],
+  );
+
   const safeContent = redactSecretsText(revealedContent);
 
   return (
@@ -217,17 +249,22 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
       widgetIds={widgetIds}
       isStreaming={isStreaming}
       className={className}
-      onOpenLightbox={onOpenLightbox}
-      onOpenInFiles={onOpenInFiles}
-      onOpenFileExternal={onOpenFileExternal}
-      onOpenUrl={onOpenUrl}
-      onOpenSources={onOpenSources}
-      onOpenExternalUrl={onOpenExternalUrl}
-      resolveFaviconUrl={resolveFaviconUrl}
+      onOpenLightbox={onOpenLightbox ?? openMediaLightbox}
+      onOpenInFiles={onOpenInFiles ?? openFileInSidePanel}
+      onOpenFileExternal={onOpenFileExternal ?? openFileExternally}
+      onOpenUrl={onOpenUrl ?? openUrlInEmbeddedBrowser}
+      onOpenSources={onOpenSources ?? openSourcesInRightRail}
+      onOpenExternalUrl={onOpenExternalUrl ?? openUrlExternally}
+      resolveFaviconUrl={resolveFaviconUrl ?? resolveFaviconDataUrl}
       resolveLinkPreview={fetchCachedLinkPreview}
       renderCodeContent={handleRenderCodeContent}
       renderWidget={handleRenderWidget}
       onChatFirstAction={handleChatFirstAction}
+      onSelectAskOption={onWidgetIntent}
+      onSelectFollowUp={onWidgetIntent}
+      onVisualizeTable={onWidgetIntent}
+      onOpenCodeInStudio={handleOpenCodeInStudio}
+      onOpenCodeInBrowser={handleOpenCodeInBrowser}
     />
   );
 };

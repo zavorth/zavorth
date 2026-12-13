@@ -218,7 +218,7 @@ export class RendererIpcTransport implements Transport {
       // timer behind.
       const timeoutMs =
         method === 'chat.send' || method === 'agent.run'
-          ? 240_000
+          ? 420_000
           : method === 'session.create'
             ? 120_000
             : 60_000;

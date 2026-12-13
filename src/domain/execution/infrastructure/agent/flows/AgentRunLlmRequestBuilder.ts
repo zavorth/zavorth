@@ -147,6 +147,43 @@ export function appendDynamicSystemReminders(input: PrefixStabilityInput): Prefi
   };
 }
 
+export type ContextPromptBlock = {
+  readonly label: string;
+  /** Higher wins when the total budget forces a drop. */
+  readonly priority: number;
+  readonly maxChars: number;
+  readonly text: string;
+};
+
+/** Total characters allowed for the assembled context section of the system prompt. */
+export const CONTEXT_PROMPT_BUDGET_CHARS = 9000;
+
+export function applyContextPromptBudget(
+  blocks: readonly ContextPromptBlock[],
+  budgetChars: number = CONTEXT_PROMPT_BUDGET_CHARS,
+): string {
+  const kept = blocks
+    .map((block) => {
+      const text = String(block.text || '').trim();
+      if (!text) return null;
+      return {
+        ...block,
+        text: text.length > block.maxChars ? `${text.slice(0, Math.max(0, block.maxChars - 1))}…` : text,
+      };
+    })
+    .filter((block): block is ContextPromptBlock => block !== null);
+  let total = kept.reduce((sum, block) => sum + block.text.length + 1, 0);
+  while (total > budgetChars && kept.length > 0) {
+    let dropIndex = 0;
+    for (let i = 1; i < kept.length; i += 1) {
+      if (kept[i].priority <= kept[dropIndex].priority) dropIndex = i;
+    }
+    total -= kept[dropIndex].text.length + 1;
+    kept.splice(dropIndex, 1);
+  }
+  return kept.map((block) => block.text).join('\n');
+}
+
 export class AgentRunLlmRequestBuilder {
   private readonly maturity = new ZavorthAgentMaturityService();
   private readonly runPrefixCache = new WeakMap<UniversalAgentRun, LlmPrefixSnapshot>();
@@ -258,21 +295,21 @@ export class AgentRunLlmRequestBuilder {
     const outputStylePrompt = getGlobalAgentOutputStyleService().buildSystemPromptInjection(
       run.sessionId,
     );
-    const contextPrompt = [
-      corePersonalityPrompt,
-      outputStylePrompt,
-      this.maturity.buildSnapshot({ run, request }).prompt,
-      this.buildAgentKernelPrompt(run.metadata),
-      this.buildCognitiveContextPrompt(run.metadata),
-      this.buildLearnedPreferencesPrompt(run.metadata, run.userId || request.userId),
-      this.buildHumanSuperpowersPrompt(run.metadata),
-      this.buildHumanReachPrompt(run.metadata),
-      this.buildContextPrompt(run.metadata),
-      this.buildIntelligenceFabricContextPrompt(run.metadata),
-      this.buildIntelligenceFabricDraftGuidancePrompt(run.metadata),
-      this.buildAutoSkillInvocationPrompt(run.metadata),
-      this.buildDesktopProfilePrompt(run.metadata),
-    ].filter(Boolean).join('\n');
+    const contextPrompt = applyContextPromptBudget([
+      { label: 'corePersonality', priority: 2, maxChars: 2000, text: corePersonalityPrompt },
+      { label: 'outputStyle', priority: 2, maxChars: 1500, text: outputStylePrompt },
+      { label: 'maturity', priority: 3, maxChars: 800, text: this.maturity.buildSnapshot({ run, request }).prompt },
+      { label: 'agentKernel', priority: 4, maxChars: 2000, text: this.buildAgentKernelPrompt(run.metadata) },
+      { label: 'cognitiveContext', priority: 5, maxChars: 600, text: this.buildCognitiveContextPrompt(run.metadata) },
+      { label: 'learnedPreferences', priority: 6, maxChars: 1500, text: this.buildLearnedPreferencesPrompt(run.metadata, run.userId || request.userId) },
+      { label: 'humanSuperpowers', priority: 1, maxChars: 1000, text: this.buildHumanSuperpowersPrompt(run.metadata) },
+      { label: 'humanReach', priority: 1, maxChars: 1000, text: this.buildHumanReachPrompt(run.metadata) },
+      { label: 'canonicalContext', priority: 7, maxChars: 1500, text: this.buildContextPrompt(run.metadata) },
+      { label: 'intelligenceFabric', priority: 3, maxChars: 1200, text: this.buildIntelligenceFabricContextPrompt(run.metadata) },
+      { label: 'intelligenceFabricDraftGuidance', priority: 2, maxChars: 1200, text: this.buildIntelligenceFabricDraftGuidancePrompt(run.metadata) },
+      { label: 'autoSkillInvocation', priority: 8, maxChars: 7000, text: this.buildAutoSkillInvocationPrompt(run.metadata) },
+      { label: 'desktopProfile', priority: 1, maxChars: 1000, text: this.buildDesktopProfilePrompt(run.metadata) },
+    ]);
     const systemPromptBase = [
       'You are Zavorth, a local-first governed runtime for AI agents.',
       'Reply in the same language the user used. If the user explicitly asks for another language, follow that request.',

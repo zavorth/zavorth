@@ -72,7 +72,7 @@ function makeBaseRequest(overrides: Partial<DecisionRequest> = {}): DecisionRequ
   };
 }
 
-describe('Phase 0 — Unified DecisionContract & Parity', () => {
+describe('Unified DecisionContract & Parity', () => {
   it('validates approval (constrained), clarification (open write-in), choice (authored), and multi-question config', () => {
     const approval = makeBaseRequest();
     expect(DecisionRequestZod.parse(approval).id).toBe('dec-1');

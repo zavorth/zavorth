@@ -6,7 +6,7 @@ import { SparkRegistryService } from '../../../src/domain/ecosystem/sparks/appli
 import { SparksSubsystem } from '../../../src/domain/governance/infrastructure/self-modification/subsystems/SparksSubsystem.js';
 import { AgentSwarmMeshService } from '../../../src/domain/ecosystem/infrastructure/external-agents/AgentSwarmMeshService.js';
 
-describe('Marco 2: SparkRegistryService Core Domain', () => {
+describe('SparkRegistryService Core Domain', () => {
   let tempDir: string;
   let service: SparkRegistryService;
 
@@ -86,7 +86,7 @@ describe('Marco 2: SparkRegistryService Core Domain', () => {
   });
 });
 
-describe('Marco 2: SparksSubsystem Governance Integration', () => {
+describe('SparksSubsystem Governance Integration', () => {
   let tempDir: string;
   let subsystem: SparksSubsystem;
 

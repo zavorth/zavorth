@@ -3,7 +3,7 @@
  * Keeps MAX caps, declarative always-expose semantics, and profile name
  * resolution unit-testable.
  *
- * Fase 3: exposure membership is DECLARATIVE. A tool is always-exposed when
+ * Exposure membership is DECLARATIVE. A tool is always-exposed when
  * its `ToolDeclarativeMetadata` declares `exposure: 'always'` — there are no
  * literal tool-name lists in selection/exposure/routing rules. Bulk
  * marketplace surfaces are deferred from the lean hot path when they declare

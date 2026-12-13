@@ -6,7 +6,7 @@ import { CasFileStore } from '../../../../src/domain/memory/codex/infrastructure
 import { SqliteCodexDb } from '../../../../src/domain/memory/codex/infrastructure/SqliteCodexDb.js';
 import { CodexFacade } from '../../../../src/domain/memory/codex/CodexFacade.js';
 
-describe('MNEMOS Codex Phase 1 — Foundational Data & Storage Substrate', () => {
+describe('MNEMOS Codex — Foundational Data & Storage Substrate', () => {
   let tempDir: string;
 
   beforeEach(() => {

@@ -117,7 +117,7 @@ export const Titlebar: React.FC = () => {
                     ? 'bg-zv-raised text-zv-primary shadow-zv-sm'
                     : 'text-zv-muted hover:text-zv-primary'
                 }`}
-                title="IDE Mode (Explorer + CodeMirror 6+ + Terminal + Agent Chat)"
+                title={t('titlebar.ideMode')}
               >
                 <IconCode size={12} />
                 <span>IDE</span>

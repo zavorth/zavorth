@@ -10,7 +10,7 @@ import {
   SLIDE_CANVAS_HEIGHT,
 } from '../../src/domain/studio/application/SlideDeckCompilerService.js';
 
-describe('Etapa 5: Real Dashboard Telemetry & Slide Self-Check', () => {
+describe('Real Dashboard Telemetry & Slide Self-Check', () => {
   it('computes real local plugin & model usage metrics and never invents fake numbers when empty', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zv-etapa5-'));
     try {

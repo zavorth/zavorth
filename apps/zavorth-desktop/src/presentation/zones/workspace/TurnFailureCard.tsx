@@ -3,6 +3,7 @@ import { FailureCard, triggerHaptic, useTranslator, type FailureCardActionType }
 import { openSettings } from '@/core/settings/SettingsBus';
 import { createNewSession } from '@/core/session/SessionBus';
 import { inferErrorSurface } from '@/core/failure/errorSurfaceInference';
+import { desktopBridge } from '@/core/bridge/DesktopBridge';
 
 export interface TurnFailureCardProps {
   readonly errorText?: string | null;
@@ -56,7 +57,11 @@ export const TurnFailureCard: React.FC<TurnFailureCardProps> = ({
         onEditLastPrompt?.();
         return;
       case 'openZavorthFolder':
-        openSettings('general');
+        if (desktopBridge.isElectron) {
+          void desktopBridge.openFileExternal('');
+        } else {
+          openSettings('general');
+        }
         return;
     }
   };

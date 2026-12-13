@@ -249,11 +249,19 @@ export class AgentRunToolResolver {
     const pinnedTools = rankedTools.filter((tool) => isProfileAlwaysExpose(exposureProfile, tool));
     const pinnedNames = new Set(pinnedTools.map((tool) => tool.name));
     const rankedTail = rankedTools.filter((tool) => !pinnedNames.has(tool.name));
+    // Explicit intent wins over the exposure cap: a tool the user (or the
+    // capability discovery for this request) named must not be sliced away
+    // just because always-exposed declarations already filled the budget.
+    const isIntentTool = (tool: ToolDefinition): boolean =>
+      matchesIntentTools(resolveToolAliases(tool.name), intentNames);
+    const intentTailTools = rankedTail.filter(isIntentTool);
+    const otherTailTools = rankedTail.filter((tool) => !isIntentTool(tool));
     const maxRealTools = Math.max(1, maxExposedTools - syntheticTools.length);
-    const remainingSlots = Math.max(0, maxRealTools - pinnedTools.length);
+    const remainingSlots = Math.max(0, maxRealTools - pinnedTools.length - intentTailTools.length);
     const exposedTools = [
       ...pinnedTools,
-      ...rankedTail.slice(0, remainingSlots),
+      ...intentTailTools,
+      ...otherTailTools.slice(0, remainingSlots),
       ...syntheticTools,
     ];
     const uniqueTools = uniqueToolDefinitions(exposedTools);

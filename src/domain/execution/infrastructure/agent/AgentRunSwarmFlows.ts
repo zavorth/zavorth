@@ -542,10 +542,10 @@ export class AgentRunSwarmFlows implements IAgentRunSwarmFlows {
       '',
       `Scale run: ${snapshot.runId}`,
       `Status: ${snapshot.status}`,
-      `Agentes: ${snapshot.metrics.completedAgents}/${snapshot.planner.plannedAgents}`,
+      `Agents: ${snapshot.metrics.completedAgents}/${snapshot.planner.plannedAgents}`,
       `Steps: ${snapshot.ledger.usedSteps}/${snapshot.ledger.maxSteps}`,
-      `Concorrencia real: ${snapshot.workerPool.actualMaxConcurrency}/${snapshot.workerPool.maxConcurrency}`,
-      `Reducer: ${snapshot.reducer.status} (${snapshot.reducer.conflictCount} conflito(s))`,
+      `Concurrency: ${snapshot.workerPool.actualMaxConcurrency}/${snapshot.workerPool.maxConcurrency}`,
+      `Reducer: ${snapshot.reducer.status} (${snapshot.reducer.conflictCount} conflict(s))`,
       snapshot.reducer.synthesis ? ['', snapshot.reducer.synthesis].join('\n') : '',
     ]
       .filter(Boolean)

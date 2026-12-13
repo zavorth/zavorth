@@ -8,7 +8,7 @@ import {
 } from '../../../src/domain/ecosystem/plugins/ZavorthPluginManifestContract.ts';
 import { ZavorthForgeTool } from '../../../src/domain/ecosystem/tools/ZavorthForgeTool.ts';
 
-describe('Phase 1 — Unified Plugin Manifest & Zavorth Forge Alignment', () => {
+describe('Unified Plugin Manifest & Zavorth Forge Alignment', () => {
   const tempDirs: string[] = [];
 
   afterEach(() => {

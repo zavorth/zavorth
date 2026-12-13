@@ -1,13 +1,16 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../../shared/config/index.js';
+import { logger } from '../../../logger.js';
 import type {
   SkillImportAuditReference,
 } from './SkillCatalogContract.js';
 import type {
   SkillImportDetailedPreview,
   SkillImportDetailedPreviewEntry,
-} from './SkillImportPreviewService.js';export type SkillImportAuditEvent = {
+} from './SkillImportPreviewService.js';
+
+export type SkillImportAuditEvent = {
   id: string;
   kind: 'preview' | 'import';
   recordedAt: string;
@@ -173,7 +176,9 @@ export class ImportAuditTrailService {
           : null,
         events: Array.isArray(parsed.events) ? parsed.events as SkillImportAuditEvent[] : [],
       };
-    } catch (error: unknown) {return {
+    } catch (error: unknown) {
+      logger.debug('[ImportAuditTrailService] Failed reading audit trail, returning empty ledger', { error });
+      return {
         version: 1,
         updatedAt: null,
         events: [],

@@ -1,5 +1,5 @@
 /**
- * Polymorphic capability-driven channel mocks (Fase 4 - zero-fragility tests).
+ * Polymorphic capability-driven channel mocks (zero-fragility tests).
  *
  * Test suites assert WHAT A CHANNEL CAN DO, never which external platform it
  * is. These helpers fabricate channels purely from capability data: a mock

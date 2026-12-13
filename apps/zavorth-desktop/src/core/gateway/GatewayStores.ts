@@ -28,6 +28,7 @@ import {
   upsertDesktopWidget,
   type WidgetJsonPatchOp,
 } from '../prism/widgetsStore';
+import { assembleStreamingSandboxedDocument } from '../prism/streamingStabilizer';
 import type { DesktopWidgetSpec } from '../prism/contracts';
 import { normalizeSessionLiveSteps } from '../session/liveStepsNormalizer';
 import {
@@ -1338,6 +1339,32 @@ function subscribeMessageAndReasoningEvents(
               ? fallbackToolCalls
               : undefined
           : undefined;
+      const rawRecalled = Array.isArray(raw.recalledMemories)
+        ? raw.recalledMemories
+        : Array.isArray(raw.memories)
+          ? raw.memories
+          : [];
+      const recalledMemories = rawRecalled
+        .map((entry, idx) => {
+          if (!isNonEmptyRecord(entry)) return null;
+          const summary =
+            typeof entry.summary === 'string'
+              ? entry.summary.trim()
+              : typeof entry.content === 'string'
+                ? entry.content.trim()
+                : '';
+          if (!summary) return null;
+          return {
+            id:
+              typeof entry.id === 'string' && entry.id.trim().length > 0
+                ? entry.id.trim()
+                : `${event.rowId}-mem-${idx}`,
+            summary,
+            source: typeof entry.source === 'string' ? entry.source : undefined,
+            score: typeof entry.score === 'number' ? entry.score : undefined,
+          };
+        })
+        .filter((item): item is NonNullable<typeof item> => item !== null);
       const finalMsg: WorkspaceMessageWithError = {
         id: event.rowId,
         role,
@@ -1345,6 +1372,7 @@ function subscribeMessageAndReasoningEvents(
         timestamp: Date.now(),
         ...(slice.thinking ? { thoughts: slice.thinking } : {}),
         ...(completedToolCalls ? { toolCalls: completedToolCalls } : {}),
+        ...(recalledMemories.length > 0 ? { recalledMemories } : {}),
         ...(role === 'assistant' && slice.liveSteps ? { liveSteps: slice.liveSteps } : {}),
         ...(mergedAttachments.length > 0 ? { attachments: mergedAttachments } : {}),
         ...(mergedWidgetIds.length > 0 ? { widgetIds: mergedWidgetIds } : {}),
@@ -1528,6 +1556,59 @@ function subscribeToolAndTelemetryEvents(
       patchSessionSlice(event.sessionId, { toolCalls: updated });
       if (event.sessionId === chatSessionIdStore.get()) {
         updateReasoningPhase('executing');
+      }
+    }),
+
+    client.on('agent.widget.stream', (payload) => {
+      const raw = asRecord(payload);
+      const sessionId = typeof raw.sessionId === 'string' ? raw.sessionId : '';
+      const widgetId = typeof raw.widgetId === 'string' ? raw.widgetId.trim() : '';
+      if (!sessionId || !widgetId) return;
+
+      const title = typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim() : 'Prism Surface';
+      const template = typeof raw.template === 'string' ? raw.template : undefined;
+      const html = typeof raw.html === 'string' ? raw.html : undefined;
+      const css = typeof raw.css === 'string' ? raw.css : undefined;
+      const jsFunctions = typeof raw.jsFunctions === 'string' ? raw.jsFunctions : undefined;
+      const rawCode = typeof raw.widgetCode === 'string' ? raw.widgetCode : undefined;
+      const widgetCode =
+        rawCode ??
+        (html || css || jsFunctions
+          ? assembleStreamingSandboxedDocument({ html, css, jsFunctions, title })
+          : undefined);
+      const report = isNonEmptyRecord(raw.report) ? raw.report : undefined;
+      const isComplete = raw.status === 'complete' || raw.done === true;
+
+      upsertDesktopWidget({
+        id: widgetId,
+        title,
+        template,
+        widgetCode,
+        report,
+        sessionId,
+        state: { __streaming: !isComplete },
+      });
+
+      const existingPending = pendingTurnWidgetIds.get(sessionId) ?? [];
+      if (!existingPending.includes(widgetId)) {
+        pendingTurnWidgetIds.set(sessionId, [...existingPending, widgetId]);
+      }
+
+      const slice = ensureSessionSlice(sessionId);
+      let latestAssistantIdx = -1;
+      for (let i = slice.messages.length - 1; i >= 0; i -= 1) {
+        if (slice.messages[i]?.role === 'assistant') {
+          latestAssistantIdx = i;
+          break;
+        }
+      }
+      if (latestAssistantIdx >= 0) {
+        const targetMsg = slice.messages[latestAssistantIdx]!;
+        const mergedIds = Array.from(new Set([...(targetMsg.widgetIds ?? []), widgetId]));
+        upsertSliceMessage(sessionId, {
+          ...targetMsg,
+          widgetIds: mergedIds,
+        });
       }
     }),
 

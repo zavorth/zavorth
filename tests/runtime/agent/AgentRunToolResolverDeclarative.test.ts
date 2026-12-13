@@ -245,6 +245,28 @@ describe('AgentRunToolResolver declarative crossing (F3)', () => {
     ).toBe('system_admin');
   });
 
+  it('intent-requested write tool survives the exposure cap filled by always-exposed tools', () => {
+    const alwaysTools = Array.from({ length: 12 }, (_, index) => declarative(`always_surface_${index}`, {
+      category: 'meta',
+      tags: ['introspect'],
+      exposure: 'always',
+    }));
+    const writeTool = declarative('pseudo_purge', {
+      category: 'workspace',
+      tags: ['write'],
+      requiredTrustLevel: 'workspace_write',
+      exposure: 'on-demand',
+    });
+    const { resolver } = buildResolver([...alwaysTools, writeTool], ['pseudo_purge']);
+
+    const exposed = resolver.resolveNativeTools(
+      run({ metadata: { trustMode: 'collaborator' } }),
+      request({ requestedTools: ['pseudo_purge'] }),
+    );
+
+    expect(exposed.map((tool) => tool.name)).toContain('pseudo_purge');
+  });
+
   it('surface preference: disabling PrismUI removes zavorth_show_widget even though it is always exposed', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-prism-pref-'));
     setSurfacePreferencesFileOverride(path.join(dir, 'surface-preferences.json'));

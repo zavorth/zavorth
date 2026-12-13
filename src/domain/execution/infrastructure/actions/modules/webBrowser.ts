@@ -1,3 +1,4 @@
+import { logger } from '../../../../../logger.js';
 import { assertPublicHttpTargetAllowed } from '../../../../../domain/security/EgressGuard.js';
 import { safeFetch } from '../../../../../domain/security/SafeFetchService.js';
 import { wrapUntrustedContent } from '../../../../../domain/security/UntrustedContent.js';
@@ -68,7 +69,9 @@ async function checkSidecarHealth(client: MinimalBrowserSidecarClient): Promise<
   try {
     const res = await client.health();
     return res.ok === true;
-  } catch (error: unknown) {return false;
+  } catch (error: unknown) {
+    logger.debug('[webBrowser] Sidecar health check failed', error);
+    return false;
   }
 }
 

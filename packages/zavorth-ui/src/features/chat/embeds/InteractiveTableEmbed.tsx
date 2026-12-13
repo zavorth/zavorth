@@ -1,7 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Icon } from '../../../icons';
 import { useTranslator } from '../../../i18n';
-import { compareTableCells, serializeTableToCsv } from './richEmbedParsers';
+import {
+  buildVisualizeTablePrompt,
+  compareTableCells,
+  serializeTableToCsv,
+  serializeTableToMarkdown,
+  type TableChartIntentInput,
+} from './richEmbedParsers';
 
 export interface InteractiveTableEmbedProps {
   readonly title?: string | undefined;
@@ -10,6 +16,7 @@ export interface InteractiveTableEmbedProps {
   readonly alignments?: readonly ('left' | 'center' | 'right' | null)[] | undefined;
   readonly renderCell?: ((cell: string, rowIndex: number, colIndex: number) => React.ReactNode) | undefined;
   readonly renderHeader?: ((header: string, colIndex: number) => React.ReactNode) | undefined;
+  readonly onVisualizeAsChart?: ((prompt: string, spec: TableChartIntentInput) => void) | undefined;
 }
 
 type SortDirection = 'asc' | 'desc' | null;
@@ -28,12 +35,13 @@ export const InteractiveTableEmbed: React.FC<InteractiveTableEmbedProps> = ({
   alignments,
   renderCell,
   renderHeader,
+  onVisualizeAsChart,
 }) => {
   const t = useTranslator();
   const [query, setQuery] = useState('');
   const [sortCol, setSortCol] = useState<number | null>(null);
   const [sortDir, setSortDir] = useState<SortDirection>(null);
-  const [copiedKind, setCopiedKind] = useState<'csv' | 'json' | null>(null);
+  const [copiedKind, setCopiedKind] = useState<'csv' | 'json' | 'md' | null>(null);
 
   const toggleSort = (colIdx: number) => {
     if (sortCol !== colIdx) {
@@ -69,23 +77,35 @@ export const InteractiveTableEmbed: React.FC<InteractiveTableEmbedProps> = ({
     });
   }, [rows, query, sortCol, sortDir]);
 
-  const copyPayload = (kind: 'csv' | 'json') => {
+  const copyPayload = (kind: 'csv' | 'json' | 'md') => {
     const visibleRows = processedRows.map((entry) => entry.cells);
     const text =
       kind === 'csv'
         ? serializeTableToCsv(headers, visibleRows)
-        : JSON.stringify(
-            visibleRows.map((row) =>
-              Object.fromEntries(headers.map((header, idx) => [header, row[idx] ?? ''])),
-            ),
-            null,
-            2,
-          );
+        : kind === 'md'
+          ? serializeTableToMarkdown(headers, visibleRows)
+          : JSON.stringify(
+              visibleRows.map((row) =>
+                Object.fromEntries(headers.map((header, idx) => [header, row[idx] ?? ''])),
+              ),
+              null,
+              2,
+            );
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       void navigator.clipboard.writeText(text);
     }
     setCopiedKind(kind);
     setTimeout(() => setCopiedKind(null), 1500);
+  };
+
+  const handleVisualize = () => {
+    if (!onVisualizeAsChart) return;
+    const spec: TableChartIntentInput = {
+      title,
+      headers,
+      rows: processedRows.map((entry) => entry.cells),
+    };
+    onVisualizeAsChart(buildVisualizeTablePrompt(spec), spec);
   };
 
   const handleDownloadCsv = () => {
@@ -153,6 +173,26 @@ export const InteractiveTableEmbed: React.FC<InteractiveTableEmbedProps> = ({
             >
               {copiedKind === 'json' ? t('action.copied') : t('chat.embed.tableCopyJson')}
             </button>
+            <button
+              type="button"
+              data-testid="table-embed-copy-md"
+              onClick={() => copyPayload('md')}
+              className="rounded px-1.5 py-0.5 text-[10.5px] text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+            >
+              {copiedKind === 'md' ? t('action.copied') : 'MD'}
+            </button>
+            {onVisualizeAsChart && rows.length > 0 && (
+              <button
+                type="button"
+                data-testid="table-embed-visualize-chart"
+                onClick={handleVisualize}
+                title={t('chat.embed.preview')}
+                aria-label={t('chat.embed.preview')}
+                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] text-zv-muted hover:text-zv-accent hover:bg-zv-hover transition-colors cursor-pointer"
+              >
+                <Icon name="chrome.chart-bar" size={12} />
+              </button>
+            )}
             <button
               type="button"
               data-testid="table-embed-export-csv"

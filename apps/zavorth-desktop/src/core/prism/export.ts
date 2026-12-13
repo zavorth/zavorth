@@ -170,7 +170,17 @@ export function generateStandaloneWidgetBundle(
       };
       window.zavorth = {
         send: function(prompt) {
-          alert(prompt);
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'zavorth:widget-send', prompt: String(prompt || '') }, '*');
+          }
+          var notice = document.getElementById('zavorth-export-notice');
+          if (!notice) {
+            notice = document.createElement('div');
+            notice.id = 'zavorth-export-notice';
+            notice.style.cssText = 'position:fixed;bottom:12px;right:12px;padding:8px 12px;border-radius:8px;background:rgba(15,23,42,0.92);color:#e2e8f0;font:12px/1.4 system-ui,sans-serif;z-index:9999;max-width:320px;';
+            document.body.appendChild(notice);
+          }
+          notice.textContent = String(prompt || '');
         }
       };
     })();

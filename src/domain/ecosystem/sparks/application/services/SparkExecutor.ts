@@ -103,6 +103,23 @@ function isolationModeToPreferences(isolationMode: string): EnginePreferences {
     return prefs;
 }
 
+const DEFAULT_SPARK_IMAGE = 'zavorth/spark:latest';
+
+function resolveSparkImage(explicitImage?: string, spark?: SparkDefinition | null): string {
+    const trimmedExplicit = explicitImage?.trim();
+    if (trimmedExplicit) {
+        return trimmedExplicit;
+    }
+    const metaImage = typeof spark?.metadata?.containerImage === 'string'
+        ? spark.metadata.containerImage.trim()
+        : '';
+    if (metaImage) {
+        return metaImage;
+    }
+    const envImage = process.env['ZAVORTH_SPARK_IMAGE']?.trim();
+    return envImage || DEFAULT_SPARK_IMAGE;
+}
+
 /**
  * Builds a ContainerSpec from spark execution context.
  */
@@ -112,6 +129,7 @@ function buildContainerSpec(
     isolationMode: string,
     taskInstruction: string,
     options: {
+        image?: string;
         allowedTools?: readonly string[];
         allowedDomains?: readonly string[];
         networkConfig?: { mode: SparkNetworkMode; networkName?: string; vncHostPort?: number };
@@ -120,6 +138,7 @@ function buildContainerSpec(
         allowMutatingTools?: boolean;
         approvalId?: string | null;
     } = {},
+    spark: SparkDefinition | null = null,
 ): ContainerSpec {
     const networkMode = options.networkConfig?.mode ?? 'none';
     const ports = options.networkConfig?.vncHostPort
@@ -127,7 +146,7 @@ function buildContainerSpec(
         : [];
 
     const spec: ContainerSpec = {
-        image: 'zavorth/spark:latest',
+        image: resolveSparkImage(options.image, spark),
         command: ['node'],
         args: ['-e', taskInstruction],
         env: {
@@ -220,17 +239,15 @@ export interface SparkExecutorOptions {
 
 export class SparkExecutor {
     private readonly crm: IContainerRuntimeManager;
-    private readonly toolExecutor: ToolExecutor | null;
-    private readonly budgetService: IBudgetService | null;
-    private readonly approvalService: IApprovalWorkflowService | null;
-    private readonly registryService: SparkExecutorOptions['registryService'] | null;
+    private budgetService: IBudgetService | null;
+    private approvalService: IApprovalWorkflowService | null;
+    private registryService: SparkExecutorOptions['registryService'] | null;
 
     constructor(
         crm: IContainerRuntimeManager,
         options: SparkExecutorOptions = {}
     ) {
         this.crm = crm;
-        this.toolExecutor = options.toolExecutor ?? null;
         this.budgetService = options.budgetService ?? null;
         this.approvalService = options.approvalService ?? null;
         this.registryService = options.registryService ?? null;
@@ -240,8 +257,6 @@ export class SparkExecutor {
      * Sets the budget service (for late binding / testing).
      */
     setBudgetService(service: IBudgetService): void {
-        // Note: this is for mutation in tests; in production, prefer constructor injection
-        // @ts-expect-error - intentional mutation for testability
         this.budgetService = service;
     }
 
@@ -249,7 +264,6 @@ export class SparkExecutor {
      * Sets the approval service (for late binding / testing).
      */
     setApprovalService(service: IApprovalWorkflowService): void {
-        // @ts-expect-error - intentional mutation for testability
         this.approvalService = service;
     }
 
@@ -257,7 +271,6 @@ export class SparkExecutor {
      * Sets the registry service (for late binding / testing).
      */
     setRegistryService(service: SparkExecutorOptions['registryService']): void {
-        // @ts-expect-error - intentional mutation for testability
         this.registryService = service;
     }
 
@@ -281,6 +294,7 @@ export class SparkExecutor {
         isolationMode: string,
         taskInstruction: string,
         options: {
+            image?: string;
             allowedTools?: readonly string[];
             allowedDomains?: readonly string[];
             networkConfig?: { mode: SparkNetworkMode; networkName?: string; vncHostPort?: number };
@@ -398,7 +412,17 @@ export class SparkExecutor {
 
         // 4. Execute task via CRM
         const preferences = isolationModeToPreferences(isolationMode);
-        const spec = buildContainerSpec(sparkId, sparkName, isolationMode, taskInstruction, options);
+        const spec = buildContainerSpec(
+            sparkId,
+            sparkName,
+            isolationMode,
+            taskInstruction,
+            {
+                ...options,
+                approvalId: approvalId ?? options.approvalId,
+            },
+            spark,
+        );
 
         let handle;
         try {

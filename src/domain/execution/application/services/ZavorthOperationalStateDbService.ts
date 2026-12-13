@@ -1018,7 +1018,9 @@ export class ZavorthOperationalStateDbService {
         USING fts5(message_id UNINDEXED, session_id UNINDEXED, title, content);
       `);
       this.ftsAvailable = true;
-    } catch (error: unknown) {this.ftsAvailable = false;
+    } catch (error: unknown) {
+      logger.debug('FTS5 virtual table unavailable, using LIKE fallback', error);
+      this.ftsAvailable = false;
     }
   }
 
@@ -1092,7 +1094,14 @@ export class ZavorthOperationalStateDbService {
     }
 
     const rows = this.ftsAvailable && query
-      ? this.searchFts(query, input.sessionId, limit)
+      ? (() => {
+          try {
+            return this.searchFts(query, input.sessionId, limit);
+          } catch (error: unknown) {
+            logger.debug('FTS5 query failed, falling back to LIKE search', error);
+            return this.searchLike(query, input.sessionId, limit);
+          }
+        })()
       : this.searchLike(query, input.sessionId, limit);
     return rows.map((row) => {
       const session = this.getSession(row.session_id);
@@ -1104,19 +1113,27 @@ export class ZavorthOperationalStateDbService {
   }
 
   private searchFts(query: string, sessionId: string | null | undefined, limit: number): Array<{ message_id: string; session_id: string; score: number }> {
-    const ftsQuery = query.split(/\s+/u).filter(Boolean).map((term) => `${term.replace(/["*]/gu, '')}*`).join(' OR ');
+    const tokens = query
+      .split(/[^\p{L}\p{N}_]+/u)
+      .map((term) => term.trim())
+      .filter((term) => term.length > 0);
+    const ftsQuery = tokens.map((term) => `"${term.replace(/"/g, '""')}"*`).join(' OR ');
     if (!ftsQuery) return [];
     const rows = sessionId
       ? this.db.prepare(`
         SELECT message_id, session_id, bm25(zavorth_messages_fts) * -1 AS score
         FROM zavorth_messages_fts
-        WHERE zavorth_messages_fts MATCH - AND session_id = ?         ORDER BY bm25(zavorth_messages_fts)
-        LIMIT ?       `).all(ftsQuery, sessionId, limit)
+        WHERE zavorth_messages_fts MATCH ? AND session_id = ?
+        ORDER BY bm25(zavorth_messages_fts)
+        LIMIT ?
+      `).all(ftsQuery, sessionId, limit)
       : this.db.prepare(`
         SELECT message_id, session_id, bm25(zavorth_messages_fts) * -1 AS score
         FROM zavorth_messages_fts
-        WHERE zavorth_messages_fts MATCH ?         ORDER BY bm25(zavorth_messages_fts)
-        LIMIT ?       `).all(ftsQuery, limit);
+        WHERE zavorth_messages_fts MATCH ?
+        ORDER BY bm25(zavorth_messages_fts)
+        LIMIT ?
+      `).all(ftsQuery, limit);
     return rows as Array<{ message_id: string; session_id: string; score: number }>;
   }
 

@@ -1,5 +1,5 @@
 /**
- * PartialSalvage tests — Marco G4: schema resilience for canvas generation.
+ * PartialSalvage tests — schema resilience for canvas generation.
  *
  * Covered:
  * - One invalid node among valid ones: valid nodes SURVIVE and the invalid

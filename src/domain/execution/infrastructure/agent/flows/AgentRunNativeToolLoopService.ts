@@ -801,6 +801,7 @@ export class AgentRunNativeToolLoopService {
             args: rawToolArgs,
             providerName: result.providerName,
             modelName: result.modelName,
+            workspace: input.run.workspace || undefined,
             continuity: {
               continuityId: continuitySeed.ids.continuityId,
               runId: input.run.id,

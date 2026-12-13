@@ -1,14 +1,22 @@
 import { RiskPolicyPostureService } from '../../../../domain/security/RiskPolicyPostureService.js';
 import { VoiceSensitiveActionAuthorizationService, type VoiceAuthorizationLlmPort } from '../../../../domain/channels/voice/VoiceSensitiveActionAuthorizationService.js';
 import { getRuntimeCompositionRoot } from '../agent/RuntimeCompositionRoot.js';
+import { logger } from '../../../../logger.js';
 import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';
 
 const servicesByRoot = new Map<string, VoiceSensitiveActionAuthorizationService>();
 
 function resolveVoiceLlmPort(): VoiceAuthorizationLlmPort | undefined {
   try {
-    return getRuntimeCompositionRoot().llmRuntime;
-  } catch {
+    const llm = getRuntimeCompositionRoot().getLlmRuntimeService();
+    return {
+      chat: async (messages) => {
+        const res = await llm.chat(messages);
+        return { content: res.content ?? '' };
+      },
+    };
+  } catch (error: unknown) {
+    logger.debug('[VoiceAuthorization] Failed resolving LLM runtime port', error);
     return undefined;
   }
 }

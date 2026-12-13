@@ -1,5 +1,5 @@
 /**
- * CanvasPromptGenerationService tests — Marco G1: prompt-to-canvas
+ * CanvasPromptGenerationService tests — prompt-to-canvas
  * generation with strict canonical validation and defensive fallback.
  *
  * Covered: schema-valid generation across ALL supported node families

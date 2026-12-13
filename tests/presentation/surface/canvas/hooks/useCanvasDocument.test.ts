@@ -1,5 +1,5 @@
 /**
- * useCanvasDocument tests — Marco G7: reactive hook for holding, generating
+ * useCanvasDocument tests — reactive hook for holding, generating
  * and inspecting a canvas document.
  *
  * Test strategy: the jest environment is 'node' (no DOM), so DOM-based hook

@@ -4,7 +4,7 @@ import { standardWorkspaceBlocklist } from '../../../workspace/index.js';
 
 export class WorkspacePathGuard {
   private readonly rootPath: string;
-  /** Fase W2: canonical composable blocklist shared with the local FS tools. */
+  /** Canonical composable blocklist shared with the local FS tools. */
   private readonly blocklist = standardWorkspaceBlocklist();
 
   constructor(workspaceRoot: string) {

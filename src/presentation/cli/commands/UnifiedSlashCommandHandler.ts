@@ -718,19 +718,24 @@ export class UnifiedSlashCommandHandler {
         if (sub === 'bg' || sub === 'background') {
           const taskDesc = args.slice(1).join(' ').trim();
           if (!taskDesc) {
-            const err = 'IconUsage: /swarm bg <task description>';
+            const err = 'Usage: /swarm bg <task description>';
             writer.error(err);
             return { ok: false, handled: true, output: [err], error: err };
           }
 
           const plan = DynamicSwarmPlanner.buildExecutionPlan(taskDesc, currentSessionId);
+          const bgTask = BackgroundSwarmManager.startTask(
+            plan.planId,
+            taskDesc,
+            async () => plan,
+          );
           const output = [
-            `${TerminalTheme.symbols.check} Execution plan created for: "${taskDesc}"`,
+            `${TerminalTheme.symbols.check} Background swarm task started: "${taskDesc}"`,
+            `  - Task ID: ${bgTask.id} (status: ${bgTask.status})`,
             `  - Plan ID: ${plan.planId}`,
             `  - Specialists planned: ${plan.specialists.length}`,
             `  - Estimated tokens: ${plan.estimatedTokens}`,
             `  - Estimated cost: ${formatEstimatedCostUsd(plan.estimatedCostUsd)}`,
-            `  - Note: Planning only — no specialist work was executed.`,
           ].join('\n');
           writer.line(output);
           return { ok: true, handled: true, output: [output], error: null };

@@ -333,7 +333,9 @@ export class CanonicalSkillLoader {
       let entries: fs.Dirent[];
       try {
         entries = fs.readdirSync(dir, { withFileTypes: true });
-      } catch (error: unknown) {return;
+      } catch (error: unknown) {
+        logger.debug('[CanonicalSkillLoader] Skipping unreadable directory during skill scan', { dir, error });
+        return;
       }
       for (const entry of entries) {
         if (!entry.isDirectory()) {

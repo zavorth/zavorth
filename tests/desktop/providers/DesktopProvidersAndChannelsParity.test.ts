@@ -1,7 +1,7 @@
 /**
  * DesktopProvidersAndChannelsParity.test.ts
  *
- * Comprehensive parity and verification test suite for Etapa 3:
+ * Comprehensive parity and verification test suite for
  * - Dynamic AI provider discovery from central registry (REGISTRY & PROVIDER_MODELS)
  * - Dynamic activation/deactivation and priority configuration
  * - Custom AI provider registration (both OpenAI-compatible and custom REST protocols)
@@ -55,7 +55,7 @@ jest.mock('../../../apps/zavorth-desktop/src/core/settings/SecretsVaultClient', 
   listVaultSecretKeys: jest.fn(async () => ({ ok: true, keys: [], encrypted: true })),
 }));
 
-describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
+describe('Desktop AI Providers & Channels Plugin Parity', () => {
   beforeEach(() => {
     // Reset providers and channels to initial canonical state
     if (typeof window !== 'undefined' && window.localStorage) {

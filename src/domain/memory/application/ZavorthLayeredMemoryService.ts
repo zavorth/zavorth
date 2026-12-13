@@ -140,7 +140,7 @@ export class ZavorthLayeredMemoryService {
       narrative: {
         headline: 'Layered memory ready for episodic, semantic, and procedural recall.',
         operatorSummary: `${episodicCount} episodic item(s), ${semanticCount} semantic item(s), and `
-          + `${proceduralCount} procedure(s) no recall current.`,
+          + `${proceduralCount} procedure(s) in current recall.`,
       },
     };
   }

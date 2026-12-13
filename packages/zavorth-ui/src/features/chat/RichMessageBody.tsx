@@ -1,4 +1,5 @@
 import React, { useState, useId, useCallback, useRef, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon, describeFileType, type FileTypeTone } from '../../icons';
 import { useTranslator } from '../../i18n';
 import type { ChatAttachment } from './types';
@@ -32,11 +33,13 @@ import {
   AskDirectiveCard,
   AudioWaveformEmbed,
   ChatFirstActionCard,
+  FollowUpChipsEmbed,
   InteractiveTableEmbed,
   JsonHttpInspectorEmbed,
   parseAskDirectivePayload,
   parseAudioEmbedPayload,
   parseChatFirstActionPayload,
+  parseFollowUpSuggestionsPayload,
   parseHttpInspectorPayload,
   parseTableEmbedPayload,
   type AskDirectiveSpec,
@@ -117,6 +120,10 @@ export interface RichMessageBodyProps {
   ) => React.ReactNode) | undefined;
   readonly onChatFirstAction?: ((spec: ChatFirstActionSpec) => void | Promise<void>) | undefined;
   readonly onSelectAskOption?: ((answer: string, spec: AskDirectiveSpec) => void | Promise<void>) | undefined;
+  readonly onSelectFollowUp?: ((prompt: string) => void | Promise<void>) | undefined;
+  readonly onVisualizeTable?: ((prompt: string) => void | Promise<void>) | undefined;
+  readonly onOpenCodeInStudio?: ((payload: { readonly language: string; readonly code: string }) => void) | undefined;
+  readonly onOpenCodeInBrowser?: ((payload: { readonly language: string; readonly code: string }) => void) | undefined;
 }
 
 export function isSafeLinkUrl(url: string): boolean {
@@ -498,21 +505,123 @@ const JsonTreeNode: React.FC<JsonTreeNodeProps> = ({ name, value, depth = 0 }) =
   );
 };
 
+function resolveHostPreviewThemeTokens(): {
+  readonly bgEditor: string;
+  readonly textPrimary: string;
+  readonly border: string;
+} {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return { bgEditor: '#ffffff', textPrimary: '#18181b', border: '#e4e4e7' };
+  }
+  const root = document.documentElement;
+  const isDark = root.classList.contains('dark') || root.getAttribute('data-theme') === 'dark';
+  const style = window.getComputedStyle(root);
+  const readVar = (names: readonly string[], fallback: string): string => {
+    for (const name of names) {
+      const value = style.getPropertyValue(name).trim();
+      if (value) return value;
+    }
+    return fallback;
+  };
+  return {
+    bgEditor: readVar(['--zv-surface', '--zv-canvas'], isDark ? '#111318' : '#ffffff'),
+    textPrimary: readVar(['--zv-primary', '--zv-text-primary'], isDark ? '#eceef2' : '#18181b'),
+    border: readVar(['--zv-line', '--zv-border'], isDark ? '#272a33' : '#e4e4e7'),
+  };
+}
+
 interface RichCodeBlockProps {
   readonly language: string;
   readonly code: string;
   readonly renderCodeContent?: ((props: RichCodeBlockSlotProps) => React.ReactNode) | undefined;
+  readonly onOpenCodeInStudio?: ((payload: { readonly language: string; readonly code: string }) => void) | undefined;
+  readonly onOpenCodeInBrowser?: ((payload: { readonly language: string; readonly code: string }) => void) | undefined;
 }
 
-const RichCodeBlock: React.FC<RichCodeBlockProps> = ({ language, code, renderCodeContent }) => {
+const RichCodeBlock: React.FC<RichCodeBlockProps> = ({
+  language,
+  code,
+  renderCodeContent,
+  onOpenCodeInStudio,
+  onOpenCodeInBrowser,
+}) => {
   const t = useTranslator();
   const [copied, setCopied] = useState(false);
   const [isWrapped, setIsWrapped] = useState(true);
   const [isExpanded, setIsExpanded] = useState(false);
-  const [viewMode, setViewMode] = useState<'raw' | 'tree'>('raw');
+  const [viewMode, setViewMode] = useState<'raw' | 'tree' | 'preview'>('raw');
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [moreMenuPos, setMoreMenuPos] = useState<{ readonly top: number; readonly left: number } | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement | null>(null);
+  const moreBtnRef = useRef<HTMLButtonElement | null>(null);
+  const morePopoverRef = useRef<HTMLDivElement | null>(null);
 
   const lineCount = useMemo(() => code.split('\n').length, [code]);
   const isLongBlock = lineCount > LONG_CODE_BLOCK_LINES;
+
+  const isPreviewableHtml = useMemo(() => {
+    const normalizedLang = language.trim().toLowerCase();
+    return (normalizedLang === 'html' || normalizedLang === 'htm') && code.trim().length > 0;
+  }, [code, language]);
+
+  const previewHtmlDocument = useMemo(() => {
+    if (!isPreviewableHtml || (viewMode !== 'preview' && !isFullscreen)) return '';
+    return injectThemePrelude(code, resolveHostPreviewThemeTokens());
+  }, [code, isFullscreen, isPreviewableHtml, viewMode]);
+
+  useEffect(() => {
+    if (!moreMenuOpen) return;
+    const updatePosition = () => {
+      const btn = moreBtnRef.current;
+      if (!btn || typeof window === 'undefined') return;
+      const rect = btn.getBoundingClientRect();
+      const menuWidth = 208;
+      const margin = 12;
+      const preferredLeft = rect.right + 8;
+      const fitsRight = preferredLeft + menuWidth + margin <= window.innerWidth;
+      const left = fitsRight
+        ? preferredLeft
+        : Math.max(margin, rect.right - menuWidth);
+      const top = fitsRight
+        ? Math.max(margin, rect.top - 4)
+        : Math.max(margin, rect.top - 120);
+      setMoreMenuPos({ top, left });
+    };
+    updatePosition();
+    const handlePointerDown = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (
+        moreMenuRef.current &&
+        !moreMenuRef.current.contains(target) &&
+        (!morePopoverRef.current || !morePopoverRef.current.contains(target))
+      ) {
+        setMoreMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMoreMenuOpen(false);
+    };
+    window.addEventListener('scroll', updatePosition, true);
+    window.addEventListener('resize', updatePosition);
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('scroll', updatePosition, true);
+      window.removeEventListener('resize', updatePosition);
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [moreMenuOpen]);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsFullscreen(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isFullscreen]);
 
   const parsedJson = useMemo((): { readonly valid: boolean; readonly data: unknown } => {
     const trimmed = code.trim();
@@ -542,49 +651,84 @@ const RichCodeBlock: React.FC<RichCodeBlockProps> = ({ language, code, renderCod
 
   return (
     <div
-      className="my-3 rounded-xl border border-zv-line overflow-hidden bg-zv-code shadow-zv-sm group/code"
+      className="my-3 rounded-2xl border border-zv-line-subtle/90 overflow-hidden bg-zv-surface shadow-zv-sm group/code"
       data-testid="markdown-code-block"
     >
-      <div className="h-8 px-3 bg-zv-raised border-b border-zv-line flex items-center justify-between text-[11px] text-zv-muted select-none sticky top-0 z-10">
-        <span className="font-mono text-zv-secondary font-medium lowercase">
-          {language || 'text'}
-        </span>
-        <div className="flex items-center gap-1.5">
+      <div className="h-9 px-3 bg-zv-raised/70 border-b border-zv-line-subtle/80 flex items-center justify-between gap-2 text-[11px] text-zv-muted select-none sticky top-0 z-10">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-mono text-[10.5px] text-zv-secondary font-medium lowercase tracking-tight">
+            {language || 'text'}
+          </span>
+          {isPreviewableHtml && (
+            <div
+              className="inline-flex items-center rounded-full border border-zv-line-subtle/80 bg-zv-sunken/70 p-0.5"
+              data-testid="code-block-preview-toggle"
+            >
+              <button
+                type="button"
+                data-testid="code-block-mode-code"
+                onClick={() => setViewMode('raw')}
+                className={`px-2 py-0.5 rounded-full text-[10.5px] leading-none transition-all cursor-pointer ${
+                  viewMode !== 'preview'
+                    ? 'bg-zv-surface text-zv-primary font-medium shadow-xs'
+                    : 'text-zv-muted hover:text-zv-primary'
+                }`}
+              >
+                {t('chat.embed.code')}
+              </button>
+              <button
+                type="button"
+                data-testid="code-block-mode-preview"
+                onClick={() => setViewMode('preview')}
+                className={`px-2 py-0.5 rounded-full text-[10.5px] leading-none transition-all cursor-pointer ${
+                  viewMode === 'preview'
+                    ? 'bg-zv-surface text-zv-primary font-medium shadow-xs'
+                    : 'text-zv-muted hover:text-zv-primary'
+                }`}
+              >
+                {t('chat.embed.preview')}
+              </button>
+            </div>
+          )}
+        </div>
+        <div className="flex items-center gap-1">
           {parsedJson.valid && (
             <button
               type="button"
               data-testid="code-block-json-toggle"
               onClick={() => setViewMode((prev) => (prev === 'raw' ? 'tree' : 'raw'))}
-              className="px-1.5 py-0.5 hover:text-zv-primary transition-colors cursor-pointer text-[10.5px] rounded hover:bg-zv-hover"
+              className="px-1.5 py-0.5 hover:text-zv-primary transition-colors cursor-pointer text-[10.5px] rounded-md hover:bg-zv-hover"
             >
               {viewMode === 'raw' ? t('chat.code.tree') : t('chat.code.raw')}
             </button>
           )}
-          {isLongBlock && (
+          {isLongBlock && viewMode !== 'preview' && (
             <button
               type="button"
               data-testid="code-block-expand-toggle"
               onClick={() => setIsExpanded((prev) => !prev)}
-              className="px-1.5 py-0.5 hover:text-zv-primary transition-colors cursor-pointer text-[10.5px] rounded hover:bg-zv-hover"
+              className="px-1.5 py-0.5 hover:text-zv-primary transition-colors cursor-pointer text-[10.5px] rounded-md hover:bg-zv-hover"
             >
               {isExpanded
                 ? t('chat.code.collapse')
                 : t('chat.code.expand', { lines: lineCount })}
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setIsWrapped(!isWrapped)}
-            className="p-1 hover:text-zv-primary transition-colors cursor-pointer text-zv-muted rounded hover:bg-zv-hover"
-            title={wrapLabel}
-            aria-label={wrapLabel}
-          >
-            <Icon name="chrome.list" size={12} />
-          </button>
+          {viewMode !== 'preview' && (
+            <button
+              type="button"
+              onClick={() => setIsWrapped(!isWrapped)}
+              className="p-1 hover:text-zv-primary transition-colors cursor-pointer text-zv-muted rounded-md hover:bg-zv-hover"
+              title={wrapLabel}
+              aria-label={wrapLabel}
+            >
+              <Icon name="chrome.list" size={12} />
+            </button>
+          )}
           <button
             type="button"
             onClick={handleCopy}
-            className="px-1.5 py-0.5 hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1 text-[10.5px] rounded hover:bg-zv-hover"
+            className="px-1.5 py-1 hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1 text-[10.5px] rounded-md hover:bg-zv-hover"
             title={t('chat.code.copy')}
             aria-label={t('chat.code.copy')}
           >
@@ -595,18 +739,97 @@ const RichCodeBlock: React.FC<RichCodeBlockProps> = ({ language, code, renderCod
             )}
             <span>{copied ? t('action.copied') : t('action.copy')}</span>
           </button>
+          {isPreviewableHtml && (
+            <div ref={moreMenuRef} className="relative">
+              <button
+                ref={moreBtnRef}
+                type="button"
+                data-testid="code-block-more-btn"
+                onClick={() => setMoreMenuOpen((prev) => !prev)}
+                aria-expanded={moreMenuOpen}
+                aria-label={t('chat.selection.moreActions')}
+                title={t('chat.selection.moreActions')}
+                className="p-1 rounded-md text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+              >
+                <Icon name="chrome.dots" size={13} />
+              </button>
+              {moreMenuOpen &&
+                moreMenuPos &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                  <div
+                    ref={morePopoverRef}
+                    data-testid="code-block-more-menu"
+                    style={{ top: `${moreMenuPos.top}px`, left: `${moreMenuPos.left}px` }}
+                    className="fixed z-[110] w-52 rounded-xl border border-zv-line bg-zv-surface/95 backdrop-blur-md p-1 shadow-zv-xl flex flex-col gap-0.5 text-[11.5px]"
+                  >
+                    {onOpenCodeInStudio && (
+                      <button
+                        type="button"
+                        data-testid="code-block-open-studio"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          onOpenCodeInStudio({ language: language || 'html', code });
+                        }}
+                        className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                      >
+                        <Icon name="chrome.layout-sidebar-right" size={13} className="text-zv-muted shrink-0" />
+                        <span className="truncate">{t('chat.diff.openInStudio')}</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      data-testid="code-block-open-fullscreen"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        setIsFullscreen(true);
+                      }}
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                    >
+                      <Icon name="chrome.maximize" size={13} className="text-zv-muted shrink-0" />
+                      <span className="truncate">{t('chat.media.openPreview')}</span>
+                    </button>
+                    {onOpenCodeInBrowser && (
+                      <button
+                        type="button"
+                        data-testid="code-block-open-browser"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          onOpenCodeInBrowser({ language: language || 'html', code });
+                        }}
+                        className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                      >
+                        <Icon name="chrome.arrow-up-right" size={13} className="text-zv-muted shrink-0" />
+                        <span className="truncate">{t('commandPalette.action.openBrowser')}</span>
+                      </button>
+                    )}
+                  </div>,
+                  document.body,
+                )}
+            </div>
+          )}
         </div>
       </div>
-      <div className={isLongBlock && !isExpanded ? 'max-h-[320px] overflow-auto' : 'overflow-auto'}>
-        {viewMode === 'tree' && parsedJson.valid ? (
-          <div className="p-3" data-testid="code-block-json-tree">
+      <div className={isLongBlock && !isExpanded && viewMode !== 'preview' ? 'max-h-[320px] overflow-auto' : 'overflow-auto'}>
+        {viewMode === 'preview' && isPreviewableHtml ? (
+          <iframe
+            data-testid="code-block-html-preview"
+            title={t('chat.embed.preview')}
+            sandbox="allow-scripts"
+            srcDoc={previewHtmlDocument}
+            className="w-full h-[280px] border-0 bg-zv-surface block"
+          />
+        ) : viewMode === 'tree' && parsedJson.valid ? (
+          <div className="p-3 bg-zv-code" data-testid="code-block-json-tree">
             <JsonTreeNode value={parsedJson.data} />
           </div>
         ) : renderCodeContent ? (
-          renderCodeContent({ language: language || 'plaintext', code, isWrapped })
+          <div className="bg-zv-code">
+            {renderCodeContent({ language: language || 'plaintext', code, isWrapped })}
+          </div>
         ) : (
           <pre
-            className={`p-3 font-mono text-[12px] leading-[20px] text-zv-code-plain m-0 ${
+            className={`p-3 bg-zv-code font-mono text-[12px] leading-[20px] text-zv-code-plain m-0 ${
               isWrapped ? 'whitespace-pre-wrap break-words' : 'whitespace-pre'
             }`}
           >
@@ -614,6 +837,38 @@ const RichCodeBlock: React.FC<RichCodeBlockProps> = ({ language, code, renderCod
           </pre>
         )}
       </div>
+
+      {isFullscreen && isPreviewableHtml && (
+        <div
+          data-testid="code-block-fullscreen-modal"
+          className="fixed inset-0 z-[120] bg-black/50 backdrop-blur-sm flex items-center justify-center p-6"
+          onClick={() => setIsFullscreen(false)}
+        >
+          <div
+            className="w-full max-w-5xl h-[82vh] rounded-2xl border border-zv-line bg-zv-surface shadow-zv-xl overflow-hidden flex flex-col"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="h-10 px-4 border-b border-zv-line-subtle bg-zv-raised/80 flex items-center justify-between text-xs">
+              <span className="font-medium text-zv-primary">{t('chat.embed.preview')}</span>
+              <button
+                type="button"
+                data-testid="code-block-fullscreen-close"
+                onClick={() => setIsFullscreen(false)}
+                aria-label={t('action.close')}
+                className="p-1 rounded-md text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+              >
+                <Icon name="chrome.x" size={14} />
+              </button>
+            </div>
+            <iframe
+              title={t('chat.embed.preview')}
+              sandbox="allow-scripts"
+              srcDoc={previewHtmlDocument}
+              className="flex-1 w-full border-0 bg-zv-surface block"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -941,12 +1196,14 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
   const [faviconUrl, setFaviconUrl] = useState<string | null>(null);
   const [faviconFailed, setFaviconFailed] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [copiedUrl, setCopiedUrl] = useState(false);
   const [placement, setPlacement] = useState<'top' | 'bottom'>('top');
   const [imgFailed, setImgFailed] = useState(false);
   const [preview, setPreview] = useState<RichLinkPreviewMetadata | null | undefined>(undefined);
   const anchorRef = useRef<HTMLSpanElement | null>(null);
   const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const host = safeHttpHost(url);
 
   useEffect(() => {
@@ -966,6 +1223,7 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
     return () => {
       if (openTimerRef.current) clearTimeout(openTimerRef.current);
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
   }, []);
 
@@ -1077,16 +1335,37 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
               )}
               <span className="text-[11px] font-medium text-zv-secondary truncate">{resolvedHost}</span>
             </span>
-            <a
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={handleClick}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-zv-muted hover:text-zv-primary transition-colors shrink-0"
-            >
-              <span>{t('action.open')}</span>
-              <Icon name="chrome.arrow-up-right" size={11} />
-            </a>
+            <span className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                data-testid="inline-link-preview-copy"
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+                    void navigator.clipboard.writeText(url).catch(() => undefined);
+                  }
+                  setCopiedUrl(true);
+                  if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+                  copyTimerRef.current = setTimeout(() => setCopiedUrl(false), 1600);
+                }}
+                title={copiedUrl ? t('action.copied') : t('action.copy')}
+                aria-label={copiedUrl ? t('action.copied') : t('action.copy')}
+                className="inline-flex items-center justify-center size-6 rounded-md text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+              >
+                <Icon name={copiedUrl ? 'chrome.check' : 'chrome.copy'} size={12} />
+              </button>
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleClick}
+                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors shrink-0"
+              >
+                <span>{t('action.open')}</span>
+                <Icon name="chrome.arrow-up-right" size={11} />
+              </a>
+            </span>
           </span>
 
           {preview?.imageUrl && !imgFailed ? (
@@ -1341,11 +1620,17 @@ const InlineImageWithActions: React.FC<InlineImageWithActionsProps> = ({
   const t = useTranslator();
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [proxyFallback, setProxyFallback] = useState(false);
   const [faviconUrl, setFaviconUrl] = useState<string | null>(null);
   const sourceHost = safeHttpHost(sourceUrl);
+  const resolvedSrc =
+    proxyFallback && /^https?:\/\//i.test(src)
+      ? `/api/domain/surface/web/media-proxy?url=${encodeURIComponent(src)}`
+      : src;
 
   useEffect(() => {
     setFailed(false);
+    setProxyFallback(false);
   }, [src]);
 
   useEffect(() => {
@@ -1403,11 +1688,17 @@ const InlineImageWithActions: React.FC<InlineImageWithActionsProps> = ({
         className="block overflow-hidden rounded-xl bg-transparent transition-opacity hover:opacity-95 cursor-zoom-in"
       >
         <img
-          src={src}
+          src={resolvedSrc}
           alt={alt}
           loading="lazy"
           referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
+          onError={() => {
+            if (!proxyFallback && /^https?:\/\//i.test(src)) {
+              setProxyFallback(true);
+            } else {
+              setFailed(true);
+            }
+          }}
           className={
             sourceUrl
               ? 'max-h-[172px] max-w-[290px] sm:max-w-[336px] w-auto rounded-xl border border-zv-line-subtle/60 object-cover block shadow-zv-sm'
@@ -1478,15 +1769,25 @@ const CompactWebMediaGallery: React.FC<{
   readonly onOpenImage: (item: MediaLightboxItem) => void;
 }> = ({ entries, openPreviewLabel, onOpenImage }) => {
   const [failedSrcs, setFailedSrcs] = useState<ReadonlySet<string>>(() => new Set());
+  const [proxiedSrcs, setProxiedSrcs] = useState<ReadonlySet<string>>(() => new Set());
 
-  const markFailed = useCallback((src: string) => {
+  const handleTileError = useCallback((src: string) => {
+    if (/^https?:\/\//i.test(src) && !proxiedSrcs.has(src)) {
+      setProxiedSrcs((prev) => {
+        if (prev.has(src)) return prev;
+        const next = new Set(prev);
+        next.add(src);
+        return next;
+      });
+      return;
+    }
     setFailedSrcs((prev) => {
       if (prev.has(src)) return prev;
       const next = new Set(prev);
       next.add(src);
       return next;
     });
-  }, []);
+  }, [proxiedSrcs]);
 
   const validEntries = entries.filter((entry) => !failedSrcs.has(entry.src));
   if (validEntries.length === 0) {
@@ -1542,11 +1843,15 @@ const CompactWebMediaGallery: React.FC<{
             className={`group/tile relative ${tileSpanClass} w-full overflow-hidden rounded-xl border border-zv-line-subtle/45 bg-zv-sunken/40 cursor-zoom-in`}
           >
             <img
-              src={entry.src}
+              src={
+                proxiedSrcs.has(entry.src) && /^https?:\/\//i.test(entry.src)
+                  ? `/api/domain/surface/web/media-proxy?url=${encodeURIComponent(entry.src)}`
+                  : entry.src
+              }
               alt={entry.alt}
               loading="lazy"
               referrerPolicy="no-referrer"
-              onError={() => markFailed(entry.src)}
+              onError={() => handleTileError(entry.src)}
               className="size-full object-cover transition-transform duration-200 group-hover/tile:scale-[1.03] block"
             />
             {isLastWithMore && (
@@ -1842,6 +2147,7 @@ function renderInlineContent(
           citations={citationGroup.citations}
           onOpenUrl={ctx.onOpenUrl}
           resolveFaviconUrl={ctx.resolveFaviconUrl}
+          resolveLinkPreview={ctx.resolveLinkPreview}
         />,
       );
       remaining = remaining.slice(citationGroup.rawLength);
@@ -2081,6 +2387,10 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
   renderWidget,
   onChatFirstAction,
   onSelectAskOption,
+  onSelectFollowUp,
+  onVisualizeTable,
+  onOpenCodeInStudio,
+  onOpenCodeInBrowser,
 }) => {
   const t = useTranslator();
   const uniquePrefix = useId();
@@ -2305,6 +2615,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
                 title={tableSpec.title}
                 headers={tableSpec.headers}
                 rows={tableSpec.rows}
+                onVisualizeAsChart={onVisualizeTable ? (prompt) => void onVisualizeTable(prompt) : undefined}
               />,
             );
             continue;
@@ -2352,12 +2663,31 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
           }
         }
 
+        if (normalizedFenceLang === 'zv-followups' || normalizedFenceLang === 'zv-followup') {
+          const followUpSpec = parseFollowUpSuggestionsPayload(rawCode);
+          if (followUpSpec) {
+            blocks.push(
+              <FollowUpChipsEmbed
+                key={`${uniquePrefix}-followup-embed-${blockKey++}`}
+                spec={followUpSpec}
+                onSelectFollowUp={onSelectFollowUp}
+              />,
+            );
+            continue;
+          }
+          if (isStreaming) {
+            continue;
+          }
+        }
+
         blocks.push(
           <RichCodeBlock
             key={`${uniquePrefix}-block-${blockKey++}`}
             language={language}
             code={rawCode}
             renderCodeContent={renderCodeContent}
+            onOpenCodeInStudio={onOpenCodeInStudio}
+            onOpenCodeInBrowser={onOpenCodeInBrowser}
           />,
         );
         continue;
@@ -2624,6 +2954,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
             headers={table.header}
             rows={table.rows}
             alignments={table.alignments}
+            onVisualizeAsChart={onVisualizeTable ? (prompt) => void onVisualizeTable(prompt) : undefined}
             renderHeader={(headerCell, hIdx) =>
               renderInlineContent(
                 headerCell,

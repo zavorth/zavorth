@@ -22,7 +22,7 @@ jest.mock('../../../../../src/domain/providers/application/services/ProviderOper
 });
 
 /**
- * Phase U5: the vision resolution seam fails closed (returns null instead of
+ * The vision resolution seam fails closed (returns null instead of
  * a raw error), and the unified failure presentation carries the descriptor
  * so the situation is never re-derived from the message text downstream.
  */

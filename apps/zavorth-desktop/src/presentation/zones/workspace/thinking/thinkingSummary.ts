@@ -1,4 +1,5 @@
 import type { ThinkingStep } from './ThinkingStepNode.js';
+import type { SessionLiveSteps } from '../../../../core/session/sessionSliceStore.js';
 
 /**
  * Returns only the first line of the latest completed paragraph while streaming.
@@ -14,8 +15,6 @@ export function extractStableReasoningSummary(rawText: string): string {
   const hasTrailingParagraphBreak = /\n\s*\n\s*$/.test(normalized);
   const paragraphChunks = normalized.split(/\n\s*\n/);
 
-  // If text ends with a paragraph break, all chunks are completed;
-  // otherwise, the final chunk is still actively streaming.
   const completedParagraphs = (
     hasTrailingParagraphBreak ? paragraphChunks : paragraphChunks.slice(0, -1)
   )
@@ -23,84 +22,99 @@ export function extractStableReasoningSummary(rawText: string): string {
     .filter((chunk) => chunk.length > 0);
 
   if (completedParagraphs.length > 0) {
-    const latest = completedParagraphs[completedParagraphs.length - 1];
-    const lines = latest.split('\n').map((line) => line.trim()).filter((line) => line.length > 0);
+    const latest = completedParagraphs[completedParagraphs.length - 1] ?? '';
+    const lines = latest
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
     return lines[0] ?? '';
   }
 
-  // If no completed paragraph exists yet, check if at least one complete line exists
   const lines = normalized.split('\n');
   if (lines.length > 1) {
-    const firstLine = lines[0].trim();
+    const firstLine = lines[0]?.trim() ?? '';
     if (firstLine.length > 0) {
       return firstLine;
     }
   }
 
-  // While typing the first partial line, return empty to prevent token-by-token jumping
   return '';
 }
 
 /**
- * Aggregates consecutive or mixed tool/read/edit/search steps into
- * human semantic summaries (e.g. "Read 4 files · edited 2 · ran 1 command").
+ * Resolves the live dynamic human-readable status label for the current task.
+ * Prefers the active `update_steps` title, then the active running tool step,
+ * then explicit runtime status, then stable reasoning summary, falling back to
+ * the localized active label. Never hardcodes English verbs.
  */
-export function summarizeActivitySteps(steps?: readonly ThinkingStep[]): string {
+export function resolveDynamicThinkingLabel(params: {
+  readonly isCompleted: boolean;
+  readonly liveSteps?: SessionLiveSteps | null | undefined;
+  readonly steps?: readonly ThinkingStep[] | undefined;
+  readonly activeStatusText?: string | undefined;
+  readonly thinkingText?: string | undefined;
+  readonly elapsedSeconds?: number | undefined;
+  readonly localizedActiveFallback: string;
+  readonly localizedCompletedLabel: string;
+  readonly formatElapsed: (seconds: number) => string;
+}): string {
+  if (!params.isCompleted) {
+    const activeLiveStep = params.liveSteps?.steps.find((s) => s.status === 'in_progress');
+    if (activeLiveStep?.title.trim()) {
+      return activeLiveStep.title.trim();
+    }
+
+    const runningToolStep = [...(params.steps ?? [])]
+      .reverse()
+      .find((s) => s.status === 'running' && s.label.trim().length > 0);
+    if (runningToolStep) {
+      return runningToolStep.label.trim();
+    }
+
+    if (params.activeStatusText?.trim()) {
+      return params.activeStatusText.trim();
+    }
+
+    const stableReasoning = params.thinkingText
+      ? extractStableReasoningSummary(params.thinkingText)
+      : '';
+    if (stableReasoning) {
+      return stableReasoning;
+    }
+
+    return params.localizedActiveFallback;
+  }
+
+  if (typeof params.elapsedSeconds === 'number' && params.elapsedSeconds > 0) {
+    return `${params.localizedCompletedLabel} · ${params.formatElapsed(params.elapsedSeconds)}`;
+  }
+
+  return params.localizedCompletedLabel;
+}
+
+/**
+ * Produces a dynamic, language-agnostic summary of executed activity steps
+ * using the actual task labels emitted during the run (no hardcoded English verbs).
+ */
+export function summarizeActivitySteps(
+  steps?: readonly ThinkingStep[],
+  formatStepsCount?: (count: number) => string,
+): string {
   if (!steps || steps.length === 0) {
     return '';
   }
 
-  let reads = 0;
-  let edits = 0;
-  let creates = 0;
-  let searches = 0;
-  let executions = 0;
-  let others = 0;
+  const meaningfulLabels = steps
+    .map((s) => s.label.trim())
+    .filter((label) => label.length > 0);
 
-  for (const step of steps) {
-    switch (step.type) {
-      case 'read':
-        reads += 1;
-        break;
-      case 'edit':
-        edits += 1;
-        break;
-      case 'create':
-        creates += 1;
-        break;
-      case 'search':
-      case 'web_search':
-        searches += 1;
-        break;
-      case 'execute':
-        executions += 1;
-        break;
-      default:
-        others += 1;
-        break;
-    }
+  if (meaningfulLabels.length === 1) {
+    return meaningfulLabels[0]!;
   }
 
-  const parts: string[] = [];
-
-  if (reads > 0) {
-    parts.push(reads === 1 ? 'Read 1 file' : `Read ${reads} files`);
-  }
-  if (edits > 0) {
-    parts.push(edits === 1 ? 'edited 1' : `edited ${edits}`);
-  }
-  if (creates > 0) {
-    parts.push(creates === 1 ? 'created 1 file' : `created ${creates} files`);
-  }
-  if (searches > 0) {
-    parts.push(searches === 1 ? 'searched 1 query' : `searched ${searches} queries`);
-  }
-  if (executions > 0) {
-    parts.push(executions === 1 ? 'ran 1 command' : `ran ${executions} commands`);
-  }
-  if (parts.length === 0 && others > 0) {
-    parts.push(others === 1 ? '1 tool step' : `${others} tool steps`);
+  if (formatStepsCount) {
+    return formatStepsCount(steps.length);
   }
 
-  return parts.join(' · ');
+  return `${steps.length}`;
 }

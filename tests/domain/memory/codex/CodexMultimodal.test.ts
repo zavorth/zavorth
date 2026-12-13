@@ -45,7 +45,7 @@ class MockTranscriptionAdapter implements IMultimodalTranscriptionAdapter {
   }
 }
 
-describe('MNEMOS Codex Phase 2 — Hierarchical AST Ingestion & NLI Citation Gate', () => {
+describe('MNEMOS Codex — Hierarchical AST Ingestion & NLI Citation Gate', () => {
   let tempDir: string;
 
   beforeEach(() => {

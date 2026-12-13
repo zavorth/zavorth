@@ -287,7 +287,8 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
           };
         } catch (err) {
           if (unmountedRef.current || seq !== startSeqRef.current) return;
-          term.writeln(`\r\n\x1b[31mFailed to start terminal PTY: ${String(err)}\x1b[0m\r\n`);
+          rendererLogger.debug('Terminal PTY startup failed:', err);
+          term.writeln('\r\n\x1b[31mCould not start terminal session.\x1b[0m\r\n');
           onMetaChange(tabId, { isReady: false });
         }
       },

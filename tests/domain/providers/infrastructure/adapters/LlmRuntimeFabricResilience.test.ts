@@ -17,7 +17,7 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 /**
- * Phase 13: the Fabric resilience layer wired into the REAL execution loop.
+ * The Fabric resilience layer wired into the REAL execution loop.
  * The loop records success/failure on the fabric breaker, skips providers on
  * OPEN fabric circuits (same skip semantics as the hot-path breaker), and
  * publishes advisory failover proposals into the real resilience telemetry.

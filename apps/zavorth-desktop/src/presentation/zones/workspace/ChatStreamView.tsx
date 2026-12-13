@@ -84,6 +84,12 @@ import {
   type ExportableMessage,
 } from '../../../core/session/sessionExportFormatter';
 import {
+  filterTranscriptMessages,
+  type TranscriptContentFilter,
+} from '../../../core/session/transcriptSearchFilter';
+import { extractTurnMemories } from '../../../core/session/turnMemoryExtractor';
+import { MemoryUsagePill } from './MemoryUsagePill';
+import {
   activeGroupIdStore,
   gatewayGroupsStore,
   gatewaySessionsStore,
@@ -523,6 +529,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const [isTranscriptSearchOpen, setIsTranscriptSearchOpen] = useState(false);
   const [activeTimelineTurnId, setActiveTimelineTurnId] = useState<string | null>(null);
   const [transcriptQuery, setTranscriptQuery] = useState('');
+  const [transcriptFilter, setTranscriptFilter] = useState<TranscriptContentFilter>('all');
   const [activeSearchMatchIdx, setActiveSearchMatchIdx] = useState(0);
   const transcriptSearchInputRef = useRef<HTMLInputElement | null>(null);
   const [lightboxItem, setLightboxItem] = useState<MediaLightboxItem | null>(null);
@@ -769,13 +776,10 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     [targetSessionId],
   );
 
-  const matchingTurnIds = useMemo(() => {
-    const q = transcriptQuery.trim().toLowerCase();
-    if (!q) return [] as string[];
-    return visibleMessages
-      .filter((msg) => msg.content.toLowerCase().includes(q))
-      .map((msg) => msg.id);
-  }, [transcriptQuery, visibleMessages]);
+  const matchingTurnIds = useMemo(
+    () => filterTranscriptMessages(visibleMessages, transcriptQuery, transcriptFilter),
+    [transcriptFilter, transcriptQuery, visibleMessages],
+  );
 
   const activeMatchTurnId =
     matchingTurnIds.length > 0
@@ -784,7 +788,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 
   useEffect(() => {
     setActiveSearchMatchIdx(0);
-  }, [transcriptQuery, targetSessionId]);
+  }, [transcriptFilter, transcriptQuery, targetSessionId]);
 
   useEffect(() => {
     if (!activeMatchTurnId || !containerRef.current) return;
@@ -806,6 +810,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
       } else if (event.key === 'Escape' && isTranscriptSearchOpen) {
         setIsTranscriptSearchOpen(false);
         setTranscriptQuery('');
+        setTranscriptFilter('all');
       }
     };
     window.addEventListener('keydown', onGlobalKeyDown);
@@ -1021,6 +1026,53 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
       }
     },
     [activeSession?.title, rawMessages, t, toast]
+  );
+
+  const handleOpenSecondOpinion = useCallback(
+    async (messageIndex: number) => {
+      try {
+        const sessionTitle = activeSession?.title ?? t('chat.thread.fallbackTitle');
+        const messagesToCompare = rawMessages.slice(0, messageIndex + 1);
+        const newSessionId = await createNewSession(`${sessionTitle} · Split`);
+        const clonedMessages: WorkspaceMessage[] = messagesToCompare.map((msg, i) => {
+          const wm = msg as WorkspaceMessage;
+          return {
+            id: `compare-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
+            role: msg.role as 'user' | 'assistant' | 'system',
+            content: msg.content,
+            timestamp: msg.timestamp,
+            thoughts: wm.thoughts,
+            thinkingDurationMs: wm.thinkingDurationMs,
+            tokenomics: wm.tokenomics,
+            toolCalls: wm.toolCalls ? [...wm.toolCalls] : undefined,
+            attachments: wm.attachments ? [...wm.attachments] : undefined,
+            widgetIds: wm.widgetIds ? [...wm.widgetIds] : undefined,
+            codeCitations: wm.codeCitations ? [...wm.codeCitations] : undefined,
+          };
+        });
+        sessionsStore.set(
+          sessionsStore.get().map((s) =>
+            s.id === newSessionId
+              ? {
+                  ...s,
+                  messages: clonedMessages,
+                  parentSessionId: targetSessionId,
+                  branchKind: 'fork' as const,
+                  updatedAt: Date.now(),
+                }
+              : s,
+          ),
+        );
+        patchSessionSlice(newSessionId, { messages: clonedMessages });
+        if (targetSessionId) {
+          activeSessionIdStore.set(targetSessionId);
+        }
+        setSplitSession(newSessionId);
+      } catch (error) {
+        rendererLogger.error('[ChatStreamView] Failed to open split comparison:', error);
+      }
+    },
+    [activeSession?.title, rawMessages, t, targetSessionId],
   );
 
   const handleApproval = useCallback(
@@ -1878,13 +1930,41 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               } else if (e.key === 'Escape') {
                 setIsTranscriptSearchOpen(false);
                 setTranscriptQuery('');
+                setTranscriptFilter('all');
               }
             }}
             placeholder={t('chat.search.placeholder')}
             className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[12px] text-zv-primary placeholder:text-zv-muted"
           />
+          <div className="hidden sm:flex items-center gap-0.5 shrink-0" data-testid="chat-transcript-search-filters">
+            {(
+              [
+                { id: 'all', label: t('common.all') },
+                { id: 'code', label: t('chat.embed.code') },
+                { id: 'widgets', label: t('chat.embed.preview') },
+                { id: 'sources', label: t('chat.sources.label') },
+              ] as const
+            ).map((option) => {
+              const isActive = transcriptFilter === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  data-testid={`chat-transcript-filter-${option.id}`}
+                  onClick={() => setTranscriptFilter(option.id)}
+                  className={`rounded-full px-2 py-0.5 text-[10.5px] transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-zv-accent-soft text-zv-accent font-medium'
+                      : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
           <span className="text-[11px] font-mono text-zv-muted tabular-nums shrink-0" data-testid="chat-transcript-search-count">
-            {transcriptQuery.trim()
+            {transcriptQuery.trim() || transcriptFilter !== 'all'
               ? matchingTurnIds.length > 0
                 ? t('chat.search.counter', {
                     current: Math.min(activeSearchMatchIdx, matchingTurnIds.length - 1) + 1,
@@ -1920,6 +2000,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               onClick={() => {
                 setIsTranscriptSearchOpen(false);
                 setTranscriptQuery('');
+                setTranscriptFilter('all');
               }}
               className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary cursor-pointer"
               title={t('chat.search.close')}
@@ -2393,6 +2474,50 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                           />
                         ) : null}
 
+                        {/* Visible memory usage indicator (when memories informed this turn) */}
+                        {!isActivelyStreaming && (() => {
+                          const turnMemories = extractTurnMemories(msg as WorkspaceMessage);
+                          if (turnMemories.length === 0) return null;
+                          return (
+                            <div className="pt-1 flex items-center gap-2">
+                              <MemoryUsagePill
+                                memories={turnMemories}
+                                onForgetMemory={(memory) => {
+                                  if (targetSessionId) {
+                                    sessionsStore.set(
+                                      sessionsStore.get().map((s) =>
+                                        s.id !== targetSessionId
+                                          ? s
+                                          : {
+                                              ...s,
+                                              messages: s.messages.map((m) =>
+                                                m.id !== msg.id || !m.recalledMemories
+                                                  ? m
+                                                  : {
+                                                      ...m,
+                                                      recalledMemories: m.recalledMemories.filter(
+                                                        (ref) => ref.id !== memory.id,
+                                                      ),
+                                                    },
+                                              ),
+                                            },
+                                      ),
+                                    );
+                                  }
+                                  void fetch(`/api/web/memory/${encodeURIComponent(memory.id)}`, {
+                                    method: 'DELETE',
+                                  }).catch((err: unknown) => {
+                                    rendererLogger.debug(
+                                      '[ChatStreamView] Background memory forget request skipped',
+                                      err,
+                                    );
+                                  });
+                                }}
+                              />
+                            </div>
+                          );
+                        })()}
+
                         {/* Clean 20px hover-reveal action row */}
                         {!isActivelyStreaming && msg.content && !suppressRedundantRawErrorBody ? (
                           <div className="h-5 flex items-center gap-2 text-[10.5px] text-zv-muted pt-1 select-none font-mono opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
@@ -2474,6 +2599,16 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                             >
                               <IconGitBranch size={11} />
                               <span className="text-[10px]">{t('chat.action.branch')}</span>
+                            </button>
+                            <button
+                              type="button"
+                              data-testid="chat-action-second-opinion"
+                              onClick={() => void handleOpenSecondOpinion(idx)}
+                              className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
+                              title={t('commandPalette.action.toggleSplitDesc')}
+                              aria-label={t('commandPalette.action.toggleSplitDesc')}
+                            >
+                              <IconLayoutColumns size={11} />
                             </button>
                             <button
                               type="button"

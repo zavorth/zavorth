@@ -12,7 +12,7 @@ import {
 import type { ActorIdentity, ActorTopologyMetadata } from '../../../src/domain/governance/domain/actors/ActorIdentity.js';
 import type { ChannelCapabilityProfile, SensoryMeshCapability } from '../../../src/contracts/channel/ChannelCapabilityContract.js';
 
-describe('Phase 4: Truth Maintenance, Auto-Discovery & Sensory Mesh', () => {
+describe('Truth Maintenance, Auto-Discovery & Sensory Mesh', () => {
   let tempDir: string;
 
   beforeEach(() => {

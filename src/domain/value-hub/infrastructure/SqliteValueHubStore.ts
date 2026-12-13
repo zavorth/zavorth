@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { SpendingBucketSchema, type SpendingBucket } from '../model/SpendingBucketRules.js';
+import { runSqliteMigrations } from '../../../shared/persistence/SqliteSchemaMigrator.js';
 import type { VirtualCardGrant } from '../../governance/infrastructure/transaction/DisposableVirtualCardService.js';
 import type { PendingPixCharge } from '../../governance/infrastructure/transaction/connectors/pix/PixUserPresenceRailAdapter.js';
 
@@ -34,7 +35,11 @@ export class SqliteValueHubStore {
   }
 
   #migrate(): void {
-    this.#db.exec(`
+    runSqliteMigrations(this.#db, [
+      {
+        version: 1,
+        name: 'value_hub_core_schema',
+        upSql: `
       CREATE TABLE IF NOT EXISTS value_hub_buckets (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
@@ -71,7 +76,9 @@ export class SqliteValueHubStore {
         created_at TEXT NOT NULL,
         expires_at TEXT NOT NULL
       );
-    `);
+    `,
+      },
+    ]);
   }
 
   #seedDefaultBucketIfEmpty(): void {

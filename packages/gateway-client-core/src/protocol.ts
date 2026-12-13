@@ -1613,6 +1613,7 @@ export type GatewayEventName =
   | 'workflow.update'
   | 'permission.request'
   | 'agent.stream'
+  | 'agent.widget.stream'
   | 'agent.widget.state_changed'
   | 'widget.state_delta'
   | 'session.usage'
@@ -1698,6 +1699,7 @@ export interface GatewayEventMap {
   'workflow.update': { sessionId: string; workflow: unknown };
   'permission.request': { sessionId: string; permission: unknown };
   'agent.stream': { sessionId: string; stream: unknown };
+  'agent.widget.stream': Record<string, unknown>;
   'agent.widget.state_changed': Record<string, unknown>;
   'widget.state_delta': Record<string, unknown>;
   'session.usage': SessionUsagePayload;

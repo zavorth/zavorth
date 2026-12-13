@@ -3,7 +3,7 @@ import { CentralChannelRuntimeService } from '../../../../../src/domain/channels
 import type { IChannelGatewayAdapter } from '../../../../../src/domain/channels/infrastructure/channel-core/ChannelGatewayAdapterContract.js';
 import { handleZavorthChannelsCliCommand, type ChannelStatusRow } from '../../../../../src/presentation/cli/commands/ZavorthChannelsCliCommand.js';
 
-describe('Phase 5: Transport Honesty & Canonical Delivery Ledger', () => {
+describe('Transport Honesty & Canonical Delivery Ledger', () => {
   describe('ChannelDeliveryLedgerService', () => {
     it('records entries and updates status correctly without data loss', () => {
       const ledger = new ChannelDeliveryLedgerService({ autoPersist: false });
