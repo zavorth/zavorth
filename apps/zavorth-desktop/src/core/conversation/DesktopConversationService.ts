@@ -8,23 +8,33 @@ import type {
 } from '@zavorth/gateway-client-core';
 import { AuthorizationService } from '../authorization/AuthorizationService.js';
 import {
+  createGatewaySession,
+  getSessionHistoryFromGateway,
   sendChatMessage,
   sendConversationMessageToGateway,
   sendMessageToGateway,
   sendRoomMessageToGateway,
 } from '../gateway/GatewayStores.js';
+import { getWorkspaceGatewayPort } from '../gateway/IWorkspaceGatewayPort.js';
+import {
+  setActiveSideQuery,
+  type ActiveSideQuery,
+} from '../workspace/previewOverlayStore.js';
 import {
   deliverPromptToBot,
   dispatchPromptToSession,
 } from '../session/SessionBus.js';
 import {
+  CONVERSATION_RECEIPT_VERSION,
   ConversationService,
+  createConversationClientId,
   defaultRouteForTarget,
   normalizeConversationWireResult,
   serializeWireAttachments,
   toChatAttachments,
   type ConversationAttachmentUploadReceipt,
   type ConversationDeliveryPort,
+  type ConversationServiceSendResult,
   type ConversationDeliveryRoute,
   type ConversationPlaneDeliveryInput,
   type DirectDeliveryInput,
@@ -164,7 +174,139 @@ export const desktopConversationService = new ConversationService({
   },
 });
 
+export interface SideQueryDeps {
+  readonly createSession?: (title: string) => Promise<string>;
+  readonly sendMessage?: (sessionId: string, content: string) => Promise<unknown>;
+  readonly getHistory?: (sessionId: string) => Promise<unknown>;
+  readonly deleteSession?: (sessionId: string) => Promise<void>;
+  readonly pollIntervalMs?: number;
+  readonly timeoutMs?: number;
+}
+
+export function parseSideQueryCommand(message: string): string | null {
+  const trimmed = String(message || '').trim();
+  if (!/^\/btw(?:\s|$)/.test(trimmed)) return null;
+  return trimmed.slice(4).trim();
+}
+
+export function extractLatestAssistantText(history: unknown): string {
+  const arrays: unknown[][] = [];
+  collectMessageArrays(history, arrays, 0);
+  for (let a = arrays.length - 1; a >= 0; a -= 1) {
+    const messages = arrays[a];
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      const text = assistantMessageText(messages[i]);
+      if (text) return text;
+    }
+  }
+  return '';
+}
+
+function collectMessageArrays(value: unknown, out: unknown[][], depth: number): void {
+  if (!value || typeof value !== 'object' || depth > 5) return;
+  if (Array.isArray(value)) {
+    out.push(value);
+    return;
+  }
+  for (const entry of Object.values(value as Record<string, unknown>)) {
+    if (Array.isArray(entry)) out.push(entry);
+    else if (entry && typeof entry === 'object') collectMessageArrays(entry, out, depth + 1);
+  }
+}
+
+function assistantMessageText(message: unknown): string {
+  if (!message || typeof message !== 'object') return '';
+  const record = message as Record<string, unknown>;
+  if (String(record.role || '') !== 'assistant') return '';
+  if (typeof record.content === 'string') return record.content.trim();
+  if (Array.isArray(record.content)) {
+    return record.content
+      .map((part) => (part && typeof part === 'object' && typeof (part as Record<string, unknown>).text === 'string'
+        ? String((part as Record<string, unknown>).text)
+        : ''))
+      .join('')
+      .trim();
+  }
+  return '';
+}
+
+export async function askSideQuery(rawQuestion: string, deps: SideQueryDeps = {}): Promise<ActiveSideQuery> {
+  const question = String(rawQuestion || '').trim();
+  const id = `side-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  if (!question) {
+    const failed: ActiveSideQuery = { id, query: '', answer: '', status: 'error', error: 'Ask a question after /btw.' };
+    setActiveSideQuery(failed);
+    return failed;
+  }
+  setActiveSideQuery({ id, query: question, answer: '', status: 'loading' });
+
+  const createSession = deps.createSession ?? ((title: string) => createGatewaySession(title));
+  const sendMessage = deps.sendMessage ?? ((sessionId: string, content: string) => sendMessageToGateway(sessionId, content));
+  const getHistory = deps.getHistory ?? ((sessionId: string) => getSessionHistoryFromGateway(sessionId, 20));
+  const deleteSession = deps.deleteSession ?? (async (sessionId: string) => {
+    await getWorkspaceGatewayPort().deleteSession?.(sessionId);
+  });
+  const pollIntervalMs = deps.pollIntervalMs ?? 1000;
+  const timeoutMs = deps.timeoutMs ?? 120_000;
+
+  let ephemeralSessionId: string | null = null;
+  try {
+    ephemeralSessionId = await createSession('Side query');
+    await sendMessage(ephemeralSessionId, question);
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const answer = extractLatestAssistantText(await getHistory(ephemeralSessionId));
+      if (answer) {
+        const ready: ActiveSideQuery = { id, query: question, answer, status: 'ready' };
+        setActiveSideQuery(ready);
+        return ready;
+      }
+      if (Date.now() >= deadline) {
+        throw new Error('Side query timed out waiting for the answer.');
+      }
+      await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+    }
+  } catch (error: unknown) {
+    const failed: ActiveSideQuery = {
+      id,
+      query: question,
+      answer: '',
+      status: 'error',
+      error: error instanceof Error ? error.message : String(error),
+    };
+    setActiveSideQuery(failed);
+    return failed;
+  } finally {
+    if (ephemeralSessionId) {
+      try {
+        await deleteSession(ephemeralSessionId);
+      } catch {
+        // Ephemeral cleanup is best effort; the side session is not in the main transcript.
+      }
+    }
+  }
+}
+
 export function sendConversationMessage(input: SendConversationMessageInput) {
+  const sideQuestion = parseSideQueryCommand(input.message);
+  if (sideQuestion !== null) {
+    const target = input.target ?? selectedConversationStore.get();
+    if (target) {
+      void askSideQuery(sideQuestion).catch(() => undefined);
+      const result: ConversationServiceSendResult = {
+        receiptVersion: CONVERSATION_RECEIPT_VERSION,
+        conversation: target,
+        conversationId: target.id,
+        clientId: input.clientId ?? createConversationClientId(),
+        backend: target.backend,
+        kind: target.kind,
+        status: 'accepted',
+        raw: { ok: true, sessionId: target.sessionId ?? target.id, status: 'accepted' },
+        mentionDeliveries: [],
+      };
+      return Promise.resolve(result);
+    }
+  }
   return desktopConversationService.send(input);
 }
 

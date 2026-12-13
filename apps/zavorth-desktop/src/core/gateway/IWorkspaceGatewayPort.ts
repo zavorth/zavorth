@@ -119,6 +119,7 @@ export interface IWorkspaceGatewayPort {
 
   listSessions(): Promise<readonly SessionSummary[]>;
   createSession(params: CreateSessionRequest): Promise<string>;
+  deleteSession?(sessionId: string): Promise<void>;
   subscribeSession(sessionId: string): Promise<void>;
   getSessionHistory(sessionId: string, options?: SessionHistoryOptions): Promise<SessionHistoryResult>;
   sendSessionMessage(
@@ -318,6 +319,10 @@ export function createWorkspaceGatewayAdapter(
         metadata: params.metadata,
       });
       return result.sessionId;
+    },
+
+    async deleteSession(sessionId: string): Promise<void> {
+      await requireClient().deleteSession(sessionId as SessionId);
     },
 
     async subscribeSession(sessionId: string): Promise<void> {

@@ -101,6 +101,7 @@ import { RoomRuleControls } from './RoomRuleControls';
 import { RoomTranscriptView } from './RoomTranscriptView';
 import { EmptySessionView } from './EmptySessionView';
 import { SelectionToolbar } from './SelectionToolbar';
+import { SideQueryCard } from './SideQueryCard';
 import { ThinkingTimeline } from './thinking/ThinkingTimeline';
 import { ConversationTimelineRail } from './ConversationTimelineRail';
 import { ThinkingStep } from './thinking/ThinkingStepNode';
@@ -1964,6 +1965,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             : 'flex-1 overflow-y-auto px-5 pt-6 pb-8 scrollbar-none relative zv-scroll-fade-y'
         }
       >
+        <SideQueryCard />
         {/* Floating Contextual Selection Toolbar */}
         <SelectionToolbar
           onReply={onReplyText}
@@ -2361,9 +2363,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                           />
                         )}
 
-                        {/* Turn Tokenomics & Telemetry Footer: STRICTLY REAL METRICS ONLY */}
+                        {/* Turn Tokenomics & Telemetry Pill: STRICTLY REAL METRICS ONLY */}
                         {(msg as WorkspaceMessage).tokenomics && (
-                          <div className="mt-1 pt-1 border-t border-zv-line flex items-center justify-between">
+                          <div className="mt-0.5 flex items-center">
                             <TurnTokenomicsBadge
                               tokenomics={(msg as WorkspaceMessage).tokenomics!}
                             />
