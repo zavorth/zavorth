@@ -88,6 +88,11 @@ export class ToolRegistry {
     return this.tools.get(name);
   }
 
+  /** True when a tool is registered under this exact name. */
+  public has(name: string): boolean {
+    return this.tools.has(name);
+  }
+
   /** Returns all registered tools. */
   public getAllTools(): BaseTool[] {
     return Array.from(this.tools.values());
