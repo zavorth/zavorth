@@ -47,7 +47,7 @@ import type {
   WorkspaceGitCommitDetail,
   WorkspaceGitBlameLine,
   WorkspaceGitIssueItem,
-} from '../../../../electron/bridge/IpcContracts';
+} from '../../../core/contracts/IpcContracts';
 
 export const DIFF_CHUNK_SIZE = 100;
 

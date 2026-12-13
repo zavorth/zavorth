@@ -8,11 +8,11 @@ import {
 import {
   IPC_CHANNELS,
   type TitleBarOverlayPayload,
-} from '../../../electron/bridge/IpcContracts.js';
+} from '../contracts/IpcContracts.js';
 import {
   WINDOW_CONTROLS_OVERLAY_HEIGHT,
   usesWindowControlsOverlay,
-} from '../../../electron/bridge/WindowChrome.js';
+} from '../contracts/WindowChrome.js';
 import { desktopBridge } from './DesktopBridge';
 import { rendererLogger } from '../logging/rendererLogger.js';
 

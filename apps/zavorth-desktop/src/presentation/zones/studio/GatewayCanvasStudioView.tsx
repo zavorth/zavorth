@@ -21,7 +21,7 @@ import {
   IconPointer,
 } from '@tabler/icons-react';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
-import { IPC_CHANNELS } from '../../../../electron/bridge/IpcContracts';
+import { IPC_CHANNELS } from '../../../core/contracts/IpcContracts';
 import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
 import {
   decodeStudioDesignFormats,

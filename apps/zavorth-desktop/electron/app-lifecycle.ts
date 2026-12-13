@@ -17,7 +17,7 @@ import {
   ZAVORTH_DEV_PROTOCOL,
   ZAVORTH_PROTOCOL,
   type DeepLinkTarget,
-} from './deep-link.js';
+} from '../src/core/contracts/deep-link.js';
 
 export interface AppLifecycleOptions {
   /** The window a second launch should focus. */

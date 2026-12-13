@@ -15,7 +15,7 @@ import {
   profilePoolKey,
 } from '../electron/bridge/gateway/ProfileBackendManager.js';
 import type { DesktopGatewayProfile } from '../electron/bridge/gateway/DesktopProfileRegistry.js';
-import { IPC_CHANNELS } from '../electron/bridge/IpcContracts.js';
+import { IPC_CHANNELS } from '../src/core/contracts/IpcContracts.js';
 import { registerTerminalPtyBridge } from '../electron/bridge/TerminalPtyBridge.js';
 
 const ipcHandlers = new Map<string, (event: IpcMainInvokeEvent, ...args: unknown[]) => unknown>();

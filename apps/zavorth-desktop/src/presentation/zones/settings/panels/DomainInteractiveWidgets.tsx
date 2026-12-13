@@ -68,7 +68,7 @@ import type {
   ScreenshotHostStatus,
   TerminalBackendsHostResponse,
   UninstallHostSummary,
-} from '../../../../../electron/bridge/IpcContracts.js';
+} from '../../../../core/contracts/IpcContracts.js';
 import type { McpServerSummary } from '@zavorth/gateway-client-core';
 import { McpCrudSection } from './McpCrudSection';
 import { CockpitOpsSection } from './CockpitOpsSection';

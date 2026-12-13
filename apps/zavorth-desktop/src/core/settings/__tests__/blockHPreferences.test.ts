@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { IPC_CHANNELS } from '../../../../electron/bridge/IpcContracts.js';
+import { IPC_CHANNELS } from '../../contracts/IpcContracts.js';
 import { desktopBridge } from '../../bridge/DesktopBridge.js';
 import {
   DEFAULT_DESKTOP_PREFERENCES,

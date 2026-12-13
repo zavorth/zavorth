@@ -7,7 +7,7 @@ import {
   type ZavorthThemeModSpec,
 } from './ThemeModContract';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
-import { IPC_CHANNELS } from '../../../electron/bridge/IpcContracts';
+import { IPC_CHANNELS } from '../contracts/IpcContracts';
 import { rendererLogger } from '../logging/rendererLogger.js';
 
 export interface CustomThemeConfig {

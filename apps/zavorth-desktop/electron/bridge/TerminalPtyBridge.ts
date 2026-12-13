@@ -14,7 +14,7 @@ import {
   type TerminalStartPayload,
   type TerminalStartResult,
   type TerminalWritePayload,
-} from './IpcContracts.js';
+} from '../../src/core/contracts/IpcContracts.js';
 import {
   createBackendPoolManager,
   LocalBackendQueueFullError,

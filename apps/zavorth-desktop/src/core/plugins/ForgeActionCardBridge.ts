@@ -1,5 +1,5 @@
 import { atom } from 'nanostores';
-import type { DiscoveredDesktopPlugin } from '../../../electron/bridge/IpcContracts';
+import type { DiscoveredDesktopPlugin } from '../contracts/IpcContracts';
 import { desktopPluginKernel } from './DesktopPluginKernel';
 import { openPluginTab } from './PluginSlotRegistry';
 
@@ -38,7 +38,7 @@ export async function approveForgeProposal(proposalId: string): Promise<boolean>
   if (!proposal) return false;
 
   const { loadDesktopRuntimePlugins, mountDiscoveredDesktopPlugins } = await import(
-    './DesktopPluginRuntimeLoader'
+    '@/presentation/zones/plugins/DesktopPluginRuntimeLoader'
   );
   if (proposal.previewPlugin) {
     mountDiscoveredDesktopPlugins([proposal.previewPlugin]);

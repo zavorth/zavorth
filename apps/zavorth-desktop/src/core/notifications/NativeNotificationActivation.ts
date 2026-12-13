@@ -10,7 +10,7 @@ import { resolveSurfaceServerRequest } from '../surfaces/SurfaceServerRequests';
 import {
   IPC_CHANNELS,
   type SystemNotificationActivatedPayload,
-} from '../../../electron/bridge/IpcContracts.js';
+} from '../contracts/IpcContracts.js';
 
 const APPROVAL_SCOPES = new Set(['once', 'session', 'duration', 'always']);
 let activeCleanup: (() => void) | null = null;

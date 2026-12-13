@@ -18,11 +18,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// Measured 2026-12-12, before the Fase 5 contract move; electron baseline
-// drops to 0 when the bridge contracts leave electron/bridge.
+// Renderer->electron reached 0 with the Fase 5 contract move (2026-12-13):
+// bridge contracts now live in src/core/contracts, shared by both processes.
 const BASELINE = {
-  rendererElectronImports: 56,
-  corePresentationStaticImports: 4,
+  rendererElectronImports: 0,
+  corePresentationStaticImports: 0,
   presentationNodeBuiltinImports: 0,
 };
 

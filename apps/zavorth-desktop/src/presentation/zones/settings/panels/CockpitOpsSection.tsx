@@ -11,7 +11,7 @@ import type {
   ModelFolderRecord,
   ProviderRadarSnapshot,
   RadarEndpointDescriptor,
-} from '../../../../../electron/bridge/IpcContracts.js';
+} from '../../../../core/contracts/IpcContracts.js';
 import { activeSessionIdStore } from '@/core/session/SessionBus';
 import { $providersList } from '@/core/providers/ProvidersBus';
 import {

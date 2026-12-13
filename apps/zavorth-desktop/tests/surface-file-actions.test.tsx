@@ -3,7 +3,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '@zavorth/ui';
-import { IPC_CHANNELS, type SurfaceActionDispatch } from '../electron/bridge/IpcContracts';
+import { IPC_CHANNELS, type SurfaceActionDispatch } from '../src/core/contracts/IpcContracts';
 import * as SessionBus from '../src/core/session/SessionBus';
 import { TwoLineComposer } from '../src/presentation/zones/composer/TwoLineComposer';
 import { executeSurfaceAction } from '../src/core/surfaces/SurfaceActionExecutor';

@@ -21,7 +21,7 @@ import type {
   ThreadReads,
   UserId,
 } from '@zavorth/gateway-client-core';
-import { IPC_CHANNELS } from '../../../electron/bridge/IpcContracts.js';
+import { IPC_CHANNELS } from '../contracts/IpcContracts.js';
 import { desktopBridge, type DesktopBridge } from '../bridge/DesktopBridge.js';
 
 export class IpcConversationPersistence implements ConversationPersistencePort {

@@ -65,8 +65,8 @@ import {
   createNewSession,
   promptOpenProjectFolder,
 } from '@/core/session/SessionBus';
-import type { FileTreeNode } from '../../../../electron/bridge/IpcContracts';
-import { IPC_CHANNELS } from '../../../../electron/bridge/IpcContracts';
+import type { FileTreeNode } from '../../../core/contracts/IpcContracts';
+import { IPC_CHANNELS } from '../../../core/contracts/IpcContracts';
 import { ZavorthCodeEditor, type EditorSelectionRange } from './ZavorthCodeEditor';
 import { TerminalPane, pendingTerminalCommandStore } from '../workspace/TerminalPane';
 import { ChangesPane } from '../workspace/ChangesPane';

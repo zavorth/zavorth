@@ -15,7 +15,7 @@ import {
   type SessionDeletePayload,
   type SessionSavePayload,
   type SessionUpdateMetaPayload,
-} from '../IpcContracts.js';
+} from '../../../src/core/contracts/IpcContracts.js';
 import { migrateLegacyGroupsToChannels } from './LegacyGroupMigration.js';
 import { SqliteConversationRepository } from './SqliteConversationRepository.js';
 import {

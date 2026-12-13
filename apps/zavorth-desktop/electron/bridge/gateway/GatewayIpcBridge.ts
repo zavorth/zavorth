@@ -40,7 +40,7 @@ import {
   type ProfileEnsureBackendResult,
   type ProfileSwitchResult,
   type ProfileUpsertRequest,
-} from '../IpcContracts.js';
+} from '../../../src/core/contracts/IpcContracts.js';
 import {
   createGatewayClient,
   WsTransport,

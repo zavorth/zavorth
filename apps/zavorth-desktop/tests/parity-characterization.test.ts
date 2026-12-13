@@ -19,7 +19,7 @@ import {
 } from '@/core/plugins/BuiltinDesktopSurfacePlugins';
 import { CommandPaletteModal } from '@/presentation/shell/CommandPaletteModal';
 import { parseMcpInstallDeepLink } from '@/core/marketplace/mcpDeepLink';
-import { IPC_CHANNELS } from '../electron/bridge/IpcContracts.js';
+import { IPC_CHANNELS } from '../src/core/contracts/IpcContracts.js';
 
 beforeEach(() => {
   resetDesktopSurfaceRegistryForTests();

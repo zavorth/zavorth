@@ -23,7 +23,8 @@
     }
   },
   "include": [
-    "electron/**/*.ts"
+    "electron/**/*.ts",
+    "src/core/contracts/global.d.ts"
   ],
   "exclude": [
     "node_modules",

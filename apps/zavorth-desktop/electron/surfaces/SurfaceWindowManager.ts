@@ -11,7 +11,7 @@ import {
   type SurfaceOpenSpec,
   type SurfaceOperationResult,
   type SurfaceActionResult,
-} from '../bridge/IpcContracts.js';
+} from '../../src/core/contracts/IpcContracts.js';
 import { quickEntryWindowBounds } from './quick-entry.js';
 import { getCenteredIslandOverlayBounds, type IslandWindowBounds } from './island-geometry.js';
 

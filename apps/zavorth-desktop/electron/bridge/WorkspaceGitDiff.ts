@@ -3,7 +3,7 @@ import type {
   WorkspaceDiffHunk,
   WorkspaceDiffItem,
   WorkspaceGetDiffResult,
-} from './IpcContracts.js';
+} from '../../src/core/contracts/IpcContracts.js';
 
 const GIT_MAX_BUFFER = 4 * 1024 * 1024;
 

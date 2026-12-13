@@ -6,7 +6,7 @@ import type {
   DiscoveredDesktopPlugin,
   DiscoveredDesktopPluginSlot,
   DiscoveredDesktopPluginTab,
-} from '../bridge/IpcContracts';
+} from '../../src/core/contracts/IpcContracts';
 
 const SAFE_MOD_ID = /^[a-z0-9][a-z0-9._-]{0,79}$/i;
 const VALID_SLOTS = new Set([

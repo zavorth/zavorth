@@ -79,21 +79,11 @@ import {
   IPC_CHANNELS,
   type BrowserReaderResult,
   type OpenExternalResult,
-} from '../../../../electron/bridge/IpcContracts';
+} from '../../../core/contracts/IpcContracts';
 import { rendererLogger } from '../../../core/logging/rendererLogger.js';
+import type { RightRailTab } from '../../../core/workspace/rightRailTab';
 
-export type RightRailTab =
-  | 'feed'
-  | 'browser'
-  | 'screen'
-  | 'sources'
-  | 'files'
-  | 'changes'
-  | 'terminal'
-  | 'studio'
-  | 'session'
-  | 'watches'
-  | 'widget';
+export type { RightRailTab } from '../../../core/workspace/rightRailTab';
 
 export interface DevPreviewPaneProps {
   readonly activeTab?: RightRailTab;

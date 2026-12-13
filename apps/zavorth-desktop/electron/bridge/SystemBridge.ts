@@ -103,7 +103,7 @@ import {
   type PluginRepoProbeResult,
   type ExecutionIsolationMode,
   type HostRuntimePreferences,
-} from './IpcContracts.js';
+} from '../../src/core/contracts/IpcContracts.js';
 import { registerTerminalPtyBridge } from './TerminalPtyBridge.js';
 import {
   POOL_LIMITS_DEFAULTS,
@@ -134,7 +134,7 @@ import {
   initializeGatewayIpcBridge,
 } from './gateway/GatewayIpcBridge.js';
 import { resolveGatewayConnectionProfile, gatewayHttpBaseUrl } from './gateway/ConnectionProfile.js';
-import { usesWindowControlsOverlay } from './WindowChrome.js';
+import { usesWindowControlsOverlay } from '../../src/core/contracts/WindowChrome.js';
 
 export const ZAVORTH_CONFIG_DIR = path.join(os.homedir(), '.zavorth');
 export const PROJECTS_FILE = path.join(ZAVORTH_CONFIG_DIR, 'desktop-projects.json');

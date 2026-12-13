@@ -9,7 +9,7 @@ import {
   IconRefresh,
 } from '@tabler/icons-react';
 import { listCronJobRuns, type CronRunHistoryEntry } from '@/core/session/SessionBus';
-import type { CronJob } from '../../../../electron/bridge/IpcContracts';
+import type { CronJob } from '../../../core/contracts/IpcContracts';
 import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export interface HydratedRunRecord {

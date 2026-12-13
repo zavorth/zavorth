@@ -5,7 +5,7 @@
  * payload becomes an explicit unavailable/error state, never a silent success.
  */
 
-import { APP_LIFECYCLE_IPC_CHANNELS } from '../../../electron/bridge/AppLifecycleIpc.js';
+import { APP_LIFECYCLE_IPC_CHANNELS } from '../contracts/AppLifecycleIpc.js';
 
 export type DesktopUpdateStatus = 'up-to-date' | 'available' | 'unavailable' | 'error';
 

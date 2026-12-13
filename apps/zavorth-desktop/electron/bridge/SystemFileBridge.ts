@@ -6,7 +6,7 @@ import {
   type OpenExternalResult,
   type OpenFilesRequest,
   type OpenFilesResult,
-} from './IpcContracts.js';
+} from '../../src/core/contracts/IpcContracts.js';
 
 /**
  * Dialog paths keep the separator of the host that produced them, so a

@@ -19,7 +19,7 @@ import {
   IconSparkles,
   IconX,
 } from '@tabler/icons-react';
-import type { CronJob } from '../../../../electron/bridge/IpcContracts';
+import type { CronJob } from '../../../core/contracts/IpcContracts';
 import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export interface ScheduleWorkflowCanvasProps {

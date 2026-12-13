@@ -17,7 +17,12 @@ import {
   spawnBotSession,
 } from '@/core/session/SessionBus';
 import { setWorkspaceSurfaceMode } from '@/core/workspace/ideModeStore';
-import { UnifiedWorkspace } from '@/presentation/zones/workspace/UnifiedWorkspace';
+
+const UnifiedWorkspace = lazy(() =>
+  import('@/presentation/zones/workspace/UnifiedWorkspace').then((m) => ({
+    default: m.UnifiedWorkspace,
+  })),
+);
 
 const BotCreatorView = lazy(() =>
   import('@/presentation/zones/bots/BotCreatorView').then((m) => ({ default: m.BotCreatorView })),

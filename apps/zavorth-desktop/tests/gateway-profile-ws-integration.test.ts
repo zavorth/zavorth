@@ -12,7 +12,7 @@ import {
   type GatewaySwitchResult,
   type ProfileDescriptor,
   type ProfileSwitchResult,
-} from '../electron/bridge/IpcContracts';
+} from '../src/core/contracts/IpcContracts';
 
 type IpcHandler = (event: IpcMainInvokeEvent, payload?: unknown) => unknown | Promise<unknown>;
 

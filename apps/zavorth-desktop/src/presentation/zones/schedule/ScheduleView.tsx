@@ -30,7 +30,7 @@ import {
   deleteCronJob,
 } from '@/core/session/SessionBus';
 import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
-import type { CronJob } from '../../../../electron/bridge/IpcContracts';
+import type { CronJob } from '../../../core/contracts/IpcContracts';
 import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 interface CronSuggestionItem {

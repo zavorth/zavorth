@@ -44,7 +44,7 @@ import {
   type ProjectRecord,
   type RuntimeStateSnapshotPayload,
   type SavedSessionRecord,
-} from '../../../electron/bridge/IpcContracts.js';
+} from '../contracts/IpcContracts.js';
 import { isFeatureEnabled } from '../gateway/FeatureFlags.js';
 import {
   chatMessagesStore,

@@ -1,4 +1,4 @@
-import type { ProjectRecord } from '../../../electron/bridge/IpcContracts.js';
+import type { ProjectRecord } from '../contracts/IpcContracts.js';
 import type { WorkspaceProject } from './types.js';
 
 /**

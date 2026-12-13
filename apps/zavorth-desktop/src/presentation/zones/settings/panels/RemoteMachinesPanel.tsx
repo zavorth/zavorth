@@ -32,7 +32,7 @@ import {
 import type {
   PoolLimitsConfig,
   TerminalBackendsHostResponse,
-} from '../../../../../electron/bridge/IpcContracts.js';
+} from '../../../../core/contracts/IpcContracts.js';
 import { CloudTransferSection } from './CloudTransferSection';
 import { rendererLogger } from '../../../../core/logging/rendererLogger.js';
 

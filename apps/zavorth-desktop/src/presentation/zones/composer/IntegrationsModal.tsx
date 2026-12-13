@@ -153,18 +153,18 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ onClose })
     setIsCreatingCustom(true);
   };
 
-  const handleSaveProvider = (e: React.FormEvent) => {
+  const handleSaveProvider = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProvider) return;
-    updateProviderConfig(editingProvider.id, {
+    setEditingProviderId(null);
+    await updateProviderConfig(editingProvider.id, {
       apiKey: draftApiKey.trim() || undefined,
       baseUrl: draftBaseUrl.trim() || editingProvider.baseUrl,
       enabled: draftEnabled,
     });
-    setEditingProviderId(null);
   };
 
-  const handleCreateCustom = (e: React.FormEvent) => {
+  const handleCreateCustom = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customName.trim() || !customUrl.trim()) return;
     const parsedModels = customModels
@@ -172,14 +172,14 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ onClose })
       .map((s) => s.trim())
       .filter(Boolean);
 
-    addCustomProvider({
+    setIsCreatingCustom(false);
+    await addCustomProvider({
       name: customName.trim(),
       apiType: 'openai-compatible',
       baseUrl: customUrl.trim(),
       apiKey: customKey.trim() || undefined,
       models: parsedModels.length > 0 ? parsedModels : undefined,
     });
-    setIsCreatingCustom(false);
   };
 
   const handleBack = () => {
@@ -200,7 +200,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ onClose })
       <div className="w-[440px] max-w-[calc(100vw-32px)] max-h-[520px] modal-surface border modal-border-subtle rounded-2xl shadow-2xl flex flex-col text-[12px] overflow-hidden animate-in zoom-in-95 duration-150">
         {editingProvider ? (
           /* Inline Provider Configuration View */
-          <form onSubmit={handleSaveProvider} className="flex flex-col">
+          <form onSubmit={(e) => void handleSaveProvider(e)} className="flex flex-col">
             <div className="flex items-center justify-between px-4 py-3.5 border-b modal-border-subtle">
               <div className="flex items-center gap-2.5 min-w-0">
                 <button

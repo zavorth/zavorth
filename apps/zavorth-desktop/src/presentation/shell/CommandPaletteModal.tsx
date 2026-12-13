@@ -50,7 +50,7 @@ import {
 } from '@/core/session/SessionBus';
 import type { WorkspaceSession } from '@/core/session/types';
 import { fileTreeStore, openFileInEditor } from '@/core/workspace/WorkspaceFilesBus';
-import type { FileTreeNode, ProjectRecord } from '../../../electron/bridge/IpcContracts.js';
+import type { FileTreeNode, ProjectRecord } from '../../core/contracts/IpcContracts.js';
 import { openSettings, type DesktopSettingsTabId } from '@/core/settings/SettingsBus';
 import { openSurface } from '@/core/shell/SurfaceBus';
 import {

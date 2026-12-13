@@ -21,7 +21,7 @@ import {
   workspaceDiffStore,
   workspaceDiffUnavailableStore,
 } from '../src/core/workspace/WorkspaceFilesBus';
-import { IPC_CHANNELS } from '../electron/bridge/IpcContracts';
+import { IPC_CHANNELS } from '../src/core/contracts/IpcContracts';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

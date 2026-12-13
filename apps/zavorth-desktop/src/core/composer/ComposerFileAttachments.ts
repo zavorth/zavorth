@@ -3,7 +3,7 @@ import {
   IPC_CHANNELS,
   type NativePickedFile,
   type OpenFilesResult,
-} from '../../../electron/bridge/IpcContracts.js';
+} from '../contracts/IpcContracts.js';
 
 export interface ComposerFileAttachmentConsumer {
   readonly sessionId?: string | undefined;

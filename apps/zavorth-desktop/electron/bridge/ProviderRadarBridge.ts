@@ -9,7 +9,7 @@ import {
   type ModelFolderRecord,
   type ProviderRadarSnapshot,
   type RadarEndpointDescriptor,
-} from './IpcContracts.js';
+} from '../../src/core/contracts/IpcContracts.js';
 
 export interface ProviderRadarBridgeOptions {
   readonly foldersFile?: string;

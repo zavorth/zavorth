@@ -4,7 +4,7 @@ import {
   type FindInPageOptions,
   type FindInPageResult,
   type FindInPageStopAction,
-} from './bridge/IpcContracts.js';
+} from '../src/core/contracts/IpcContracts.js';
 
 interface WindowFindSession {
   readonly cleanup: () => void;

@@ -1,4 +1,4 @@
-import type { PoolLimitsConfig } from './IpcContracts.js';
+import type { PoolLimitsConfig } from '../../src/core/contracts/IpcContracts.js';
 
 export type PoolLimits = PoolLimitsConfig;
 

@@ -3,7 +3,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider, EN_MESSAGES } from '@zavorth/ui';
-import { IPC_CHANNELS, SECRET_IPC_CHANNELS } from '../electron/bridge/IpcContracts';
+import { IPC_CHANNELS, SECRET_IPC_CHANNELS } from '../src/core/contracts/IpcContracts';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const originalDesktop = window.zavorthDesktop;

@@ -10,7 +10,7 @@ import {
   type SurfaceActionDispatch,
   type SurfaceActionResult,
   type SurfaceOperationResult,
-} from '../electron/bridge/IpcContracts';
+} from '../src/core/contracts/IpcContracts';
 import {
   applySurfaceBootstrapPayload,
   bootstrapDedicatedSurfaceWindow,

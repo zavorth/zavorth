@@ -1,5 +1,5 @@
 import { desktopBridge } from '../bridge/DesktopBridge';
-import { SECRET_IPC_CHANNELS } from '../../../electron/bridge/IpcContracts.js';
+import { SECRET_IPC_CHANNELS } from '../contracts/IpcContracts.js';
 import { rendererLogger } from '../logging/rendererLogger.js';
 
 export interface VaultCapability {

@@ -3,7 +3,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider, ThemeProvider } from '@zavorth/ui';
-import { SURFACE_IPC_CHANNELS } from '../electron/bridge/IpcContracts';
+import { SURFACE_IPC_CHANNELS } from '../src/core/contracts/IpcContracts';
 
 vi.mock('electron', () => ({
   BrowserWindow: class {},

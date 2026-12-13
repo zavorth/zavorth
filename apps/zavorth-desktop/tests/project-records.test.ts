@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dropFabricatedProjectRecords } from '../electron/bridge/ProjectRecords';
-import type { ProjectRecord } from '../electron/bridge/IpcContracts.js';
+import type { ProjectRecord } from '../src/core/contracts/IpcContracts.js';
 
 function record(overrides: Partial<ProjectRecord> = {}): ProjectRecord {
   return {

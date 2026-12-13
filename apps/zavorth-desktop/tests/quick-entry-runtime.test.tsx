@@ -7,7 +7,7 @@ import {
   IPC_CHANNELS,
   SURFACE_IPC_CHANNELS,
   type QuickEntryHostStatus,
-} from '../electron/bridge/IpcContracts';
+} from '../src/core/contracts/IpcContracts';
 import { FloatingSurfacesHost } from '../src/presentation/surfaces/FloatingSurfacesHost';
 import { DesktopQuickEntrySurface } from '../src/presentation/surfaces/DesktopQuickEntrySurface';
 import {

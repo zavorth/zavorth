@@ -12,7 +12,7 @@ import {
   mapProjectRecords,
   normalizeWorkspacePath,
 } from '../src/core/session/ProjectCatalog';
-import { IPC_CHANNELS } from '../electron/bridge/IpcContracts.js';
+import { IPC_CHANNELS } from '../src/core/contracts/IpcContracts.js';
 
 const ALPHA = {
   id: 'alpha',

@@ -4,7 +4,7 @@ import type {
   ReadFileResult,
   WorkspaceGetDiffResult,
   WorkspaceSearchMatch,
-} from '../../../electron/bridge/IpcContracts.js';
+} from '../contracts/IpcContracts.js';
 import { desktopBridge } from '../bridge/DesktopBridge.js';
 import {
   getWorkspaceGatewayPort,

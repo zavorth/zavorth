@@ -2,7 +2,7 @@ import { ipcMain, safeStorage, type IpcMainInvokeEvent } from 'electron';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SECRET_IPC_CHANNELS } from './IpcContracts.js';
+import { SECRET_IPC_CHANNELS } from '../../src/core/contracts/IpcContracts.js';
 
 const VAULT_FILE = path.join(os.homedir(), '.zavorth', 'desktop-secrets.vault.json');
 

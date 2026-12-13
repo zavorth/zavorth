@@ -5,7 +5,7 @@ import type {
   GatewayClient,
   GatewayReadyPayload,
 } from '@zavorth/gateway-client-core';
-import { IPC_CHANNELS, type ProfileSwitchResult } from '../electron/bridge/IpcContracts';
+import { IPC_CHANNELS, type ProfileSwitchResult } from '../src/core/contracts/IpcContracts';
 import type { DesktopProfileRegistry } from '../electron/bridge/gateway/DesktopProfileRegistry';
 
 interface Deferred<T> {

@@ -6,7 +6,7 @@ import type {
   QuickEntryBridgeApi,
   VoiceBridgeApi,
   WakeIndicatorBridgeApi,
-} from '../../electron/global.js';
+} from '../core/contracts/global.js';
 
 export interface SurfaceDesktopWindowApi {
   readonly skipIntro?: boolean;

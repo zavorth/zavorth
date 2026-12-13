@@ -10,7 +10,7 @@ import type {
   OrgId,
   UserId,
 } from '@zavorth/gateway-client-core';
-import { IPC_CHANNELS } from '../electron/bridge/IpcContracts';
+import { IPC_CHANNELS } from '../src/core/contracts/IpcContracts';
 import {
   createConversationIpcHandlers,
   LOCAL_USER_ID,

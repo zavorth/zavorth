@@ -101,7 +101,7 @@
       "predecessor": "apps/zavorth-cockpit/extensions/x",
       "successor": "src/domain/channels/infrastructure/plugins/x",
       "state": "ported",
-      "evidenceTest": "apps/zavorth-desktop/tests/audience-profiles-and-simple-mode.test.tsx",
+      "evidenceTest": "apps/zavorth-desktop/tests/agent-inspector-screen.test.tsx",
       "note": "inventory Part 3 successor (verified path)"
     },
     {
@@ -341,7 +341,7 @@
       "predecessor": "apps/zavorth-cockpit/src (agents, acp, system-agent, worker, process, cli, commands, flows, decisions)",
       "successor": "src/domain/execution",
       "state": "ported",
-      "evidenceTest": "apps/zavorth-desktop/tests/onda-u4-agent-studio-ui.test.tsx",
+      "evidenceTest": "apps/zavorth-desktop/tests/agent-inspector-screen.test.tsx",
       "note": "canonical successor per cockpit-inventory.md"
     },
     {
@@ -349,7 +349,7 @@
       "predecessor": "apps/zavorth-cockpit/src (channels, meeting-bot, tts, realtime-transcription)",
       "successor": "src/domain/channels",
       "state": "ported",
-      "evidenceTest": "apps/zavorth-desktop/tests/phase2-governance-channels-nodes.test.tsx",
+      "evidenceTest": "apps/zavorth-desktop/tests/governance-channels-nodes.test.tsx",
       "note": "canonical successor per cockpit-inventory.md"
     },
     {
@@ -373,7 +373,7 @@
       "predecessor": "apps/zavorth-cockpit/src (mcp, plugins, plugin-sdk, plugin-state)",
       "successor": "src/domain/ecosystem",
       "state": "ported",
-      "evidenceTest": "apps/zavorth-desktop/tests/frente-3-chrome-plugins.test.tsx",
+      "evidenceTest": "apps/zavorth-desktop/tests/chrome-plugins.test.tsx",
       "note": "canonical successor per cockpit-inventory.md"
     },
     {
@@ -389,7 +389,7 @@
       "predecessor": "apps/zavorth-cockpit/src (memory, memory-host-sdk, snapshot)",
       "successor": "src/domain/memory",
       "state": "ported",
-      "evidenceTest": "apps/zavorth-desktop/tests/phase3-memory-import-workshop.test.tsx",
+      "evidenceTest": "apps/zavorth-desktop/tests/memory-import-workshop.test.tsx",
       "note": "canonical successor per cockpit-inventory.md"
     },
     {
@@ -429,7 +429,7 @@
       "predecessor": "apps/zavorth-cockpit/src (web, web-fetch, web-search, node-host, proxy-capture)",
       "successor": "src/domain/nodes",
       "state": "ported",
-      "evidenceTest": "apps/zavorth-desktop/tests/phase2-governance-channels-nodes.test.tsx",
+      "evidenceTest": "apps/zavorth-desktop/tests/governance-channels-nodes.test.tsx",
       "note": "canonical successor per cockpit-inventory.md"
     },
     {
@@ -509,7 +509,7 @@
       "predecessor": "apps/zavorth-cockpit/ui/src/pages/chat",
       "successor": "apps/zavorth-desktop/src/presentation/zones/conversations",
       "state": "ported",
-      "evidenceTest": "apps/zavorth-desktop/tests/chat-reasoning-display.test.tsx",
+      "evidenceTest": "apps/zavorth-desktop/tests/chat-forge-bridge.test.ts",
       "note": "inventory category A"
     },
     {
@@ -661,7 +661,7 @@
       "predecessor": "apps/zavorth-cockpit/ui/src/pages/plugin",
       "successor": "apps/zavorth-desktop/src/presentation/zones/plugins",
       "state": "ported",
-      "evidenceTest": "apps/zavorth-desktop/tests/frente-3-chrome-plugins.test.tsx",
+      "evidenceTest": "apps/zavorth-desktop/tests/chrome-plugins.test.tsx",
       "note": "inventory category A"
     },
     {
@@ -669,7 +669,7 @@
       "predecessor": "apps/zavorth-cockpit/ui/src/pages/plugins",
       "successor": "apps/zavorth-desktop/src/presentation/zones/plugins",
       "state": "ported",
-      "evidenceTest": "apps/zavorth-desktop/tests/frente-3-chrome-plugins.test.tsx",
+      "evidenceTest": "apps/zavorth-desktop/tests/chrome-plugins.test.tsx",
       "note": "inventory category A"
     },
     {
@@ -773,7 +773,7 @@
       "predecessor": "apps/zavorth-cockpit/ui/src/pages/workboard",
       "successor": "apps/zavorth-desktop/src/presentation/zones/kanban",
       "state": "ported",
-      "evidenceTest": "apps/zavorth-desktop/tests/phase4-machines-terminal-kanban-refinements.test.tsx",
+      "evidenceTest": "apps/zavorth-desktop/tests/machines-terminal-kanban-refinements.test.tsx",
       "note": "inventory category B"
     },
     {
@@ -853,7 +853,7 @@
       "predecessor": "apps/zavorth-desktop-legacy/src/app/chat",
       "successor": "apps/zavorth-desktop/src/presentation/zones/conversations",
       "state": "ported",
-      "evidenceTest": "apps/zavorth-desktop/tests/chat-reasoning-display.test.tsx",
+      "evidenceTest": "apps/zavorth-desktop/tests/chat-forge-bridge.test.ts",
       "note": ""
     },
     {
@@ -973,7 +973,7 @@
       "predecessor": "apps/zavorth-desktop-legacy/src/app/learning",
       "successor": "src/domain/memory",
       "state": "ported",
-      "evidenceTest": "apps/zavorth-desktop/tests/phase3-memory-import-workshop.test.tsx",
+      "evidenceTest": "apps/zavorth-desktop/tests/memory-import-workshop.test.tsx",
       "note": ""
     },
     {

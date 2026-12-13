@@ -1,4 +1,4 @@
-import type { ProjectRecord } from './IpcContracts.js';
+import type { ProjectRecord } from '../../src/core/contracts/IpcContracts.js';
 
 /**
  * The ids a previous demo seed wrote into the operator's project file.

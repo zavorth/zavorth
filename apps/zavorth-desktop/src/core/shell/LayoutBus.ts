@@ -11,7 +11,7 @@ import {
   type StatusStackItem,
   type TurnSnapshot,
 } from '@zavorth/core';
-import type { RightRailTab } from '@/presentation/zones/workspace/DevPreviewPane';
+import type { RightRailTab } from '@/core/workspace/rightRailTab';
 import { desktopBridge } from '../bridge/DesktopBridge';
 import {
   $workspaceLayout,
@@ -29,7 +29,7 @@ import {
   type ProfileDescriptor,
   type ProfileSwitchResult,
   type ProfileUpsertRequest,
-} from '../../../electron/bridge/IpcContracts.js';
+} from '../contracts/IpcContracts.js';
 import { rendererLogger } from '../logging/rendererLogger.js';
 
 const SIDEBAR_OPEN_KEY = 'zavorth.presentation.sidebar_open';

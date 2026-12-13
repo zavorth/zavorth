@@ -15,7 +15,7 @@ import {
   type TerminalBackendsHostResponse,
   type TerminalPoolStatus,
   type UninstallHostSummary,
-} from '../../../electron/bridge/IpcContracts.js';
+} from '../contracts/IpcContracts.js';
 import { getRendererGatewayClient } from '../gateway/RendererGatewayClient';
 import { fetchGatewayHttpJson, resolveGatewayHttpOrigin } from '../gateway/gatewayHttpClient';
 import { activeSessionIdStore } from '../session/SessionBus';

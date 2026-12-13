@@ -61,7 +61,7 @@ import {
 import { FileTypeIcon } from './FileTypeIcon';
 import { CodeSyntaxView } from './CodeSyntaxView';
 import { useToast, useTranslator } from '@zavorth/ui';
-import type { FileTreeNode, WorkspaceSearchMatch } from '../../../../electron/bridge/IpcContracts';
+import type { FileTreeNode, WorkspaceSearchMatch } from '../../../core/contracts/IpcContracts';
 import { openFileInStudio } from '@/core/studio/StudioStore';
 
 interface InlineCodeEditorProps {

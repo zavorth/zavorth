@@ -357,7 +357,7 @@ describe('FindBar match counter and race-safe inert lifecycle', () => {
     const { registerFindInPageHandlers, registerFindInPageWindow } = await import(
       '../electron/find-in-page.js'
     );
-    const { IPC_CHANNELS } = await import('../electron/bridge/IpcContracts.js');
+    const { IPC_CHANNELS } = await import('../src/core/contracts/IpcContracts.js');
 
     const cleanupWindow = registerFindInPageWindow(mockWindow as never);
     const cleanupHandlers = registerFindInPageHandlers();

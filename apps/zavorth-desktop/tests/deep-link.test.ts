@@ -5,7 +5,7 @@ import {
   parseDeepLink,
   ZAVORTH_DEV_PROTOCOL,
   ZAVORTH_PROTOCOL,
-} from '../electron/deep-link.js';
+} from '../src/core/contracts/deep-link.js';
 
 describe('parseDeepLink', () => {
   it('parses a settings tab', () => {

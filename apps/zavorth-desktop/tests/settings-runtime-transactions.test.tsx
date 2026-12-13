@@ -3,7 +3,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EN_MESSAGES, I18nProvider } from '@zavorth/ui';
-import { IPC_CHANNELS, type GatewaySwitchResult } from '../electron/bridge/IpcContracts';
+import { IPC_CHANNELS, type GatewaySwitchResult } from '../src/core/contracts/IpcContracts';
 import {
   effortLevelStore,
   permissionModeStore,

@@ -17,7 +17,7 @@ import {
   IPC_CHANNELS,
   type SystemNotificationRequest,
   type SystemNotificationResult,
-} from '../../../electron/bridge/IpcContracts.js';
+} from '../contracts/IpcContracts.js';
 import { rendererLogger } from '../logging/rendererLogger.js';
 
 const MAX_REMEMBERED_NOTIFICATIONS = 512;

@@ -1,7 +1,7 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { ipcMain, type IpcMainInvokeEvent } from 'electron';
-import { IPC_CHANNELS } from './IpcContracts.js';
+import { IPC_CHANNELS } from '../../src/core/contracts/IpcContracts.js';
 
 const DEFAULT_WAIT_TIMEOUT_MS = 5 * 60 * 1000;
 const MAX_PENDING_LISTENERS = 8;

@@ -9,7 +9,7 @@ import {
   closePluginTab,
   type ZavorthPluginSlotName,
 } from '@/core/plugins/PluginSlotRegistry';
-import { loadDesktopRuntimePlugins } from '@/core/plugins/DesktopPluginRuntimeLoader';
+import { loadDesktopRuntimePlugins } from '@/presentation/zones/plugins/DesktopPluginRuntimeLoader';
 import { rendererLogger } from '../../core/logging/rendererLogger.js';
 
 interface PluginSlotErrorBoundaryProps {

@@ -11,7 +11,7 @@ import {
   requestMissingTranslations,
 } from '../src/core/i18n/LocaleBus';
 import { desktopBridge } from '../src/core/bridge/DesktopBridge';
-import { IPC_CHANNELS } from '../electron/bridge/IpcContracts';
+import { IPC_CHANNELS } from '../src/core/contracts/IpcContracts';
 import { EmptySessionView } from '../src/presentation/zones/workspace/EmptySessionView';
 import { ProfileView } from '../src/presentation/zones/profile/ProfileView';
 import { SidebarRail } from '../src/presentation/zones/sidebar/SidebarRail';

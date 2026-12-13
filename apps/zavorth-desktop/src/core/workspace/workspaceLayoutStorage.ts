@@ -1,5 +1,5 @@
 import { atom } from 'nanostores';
-import type { RightRailTab } from '@/presentation/zones/workspace/DevPreviewPane';
+import type { RightRailTab } from './rightRailTab';
 import { rendererLogger } from '../logging/rendererLogger.js';
 
 export interface WorkspaceLayoutState {

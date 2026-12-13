@@ -3,7 +3,7 @@ import type {
   FindInPageResult,
   FindInPageStopAction,
   QuickEntryHostStatus,
-} from './bridge/IpcContracts.js';
+} from './IpcContracts.js';
 
 export interface IslandBridgeApi {
   getMode(): Promise<string>;

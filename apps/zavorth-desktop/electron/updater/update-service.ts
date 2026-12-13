@@ -8,7 +8,7 @@
 
 import type { App, IpcMain } from 'electron';
 
-import { APP_LIFECYCLE_IPC_CHANNELS } from '../bridge/AppLifecycleIpc.js';
+import { APP_LIFECYCLE_IPC_CHANNELS } from '../../src/core/contracts/AppLifecycleIpc.js';
 import {
   checkForUpdate,
   type UpdateCheckCache,

@@ -9,7 +9,7 @@ import {
   type FindInPageResult,
   type FindInPageStopAction,
   type QuickEntryHostStatus,
-} from './bridge/IpcContracts.js';
+} from '../src/core/contracts/IpcContracts.js';
 
 export interface CompanionAttachmentPayload {
   readonly id: string;

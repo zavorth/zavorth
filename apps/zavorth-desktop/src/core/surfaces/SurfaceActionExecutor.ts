@@ -4,8 +4,8 @@ import type {
   ScreenCaptureResult,
   SurfaceActionDispatch,
   SurfaceOperationResult,
-} from '../../../electron/bridge/IpcContracts.js';
-import { IPC_CHANNELS } from '../../../electron/bridge/IpcContracts.js';
+} from '../contracts/IpcContracts.js';
+import { IPC_CHANNELS } from '../contracts/IpcContracts.js';
 import { desktopBridge } from '../bridge/DesktopBridge';
 import { activeSessionIdStore, activeWorkspaceStore, createNewSession } from '../session/SessionBus';
 import { selectFilesForComposer } from '../composer/ComposerFileAttachments';

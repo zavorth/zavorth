@@ -4,7 +4,7 @@ import {
   IPC_CHANNELS,
   type DesktopPluginProfilePayload,
   type DesktopPluginProfileSetPayload,
-} from '../../../electron/bridge/IpcContracts';
+} from '../contracts/IpcContracts';
 import { rendererLogger } from '../logging/rendererLogger.js';
 
 const STORAGE_KEY = 'zavorth.desktop.plugin.profile.v1';

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { IPC_CHANNELS } from '../electron/bridge/IpcContracts.js';
+import { IPC_CHANNELS } from '../src/core/contracts/IpcContracts.js';
 
 const handlers = new Map<string, (...args: unknown[]) => unknown>();
 const sentMessages: Array<{ channel: string; payload: unknown }> = [];

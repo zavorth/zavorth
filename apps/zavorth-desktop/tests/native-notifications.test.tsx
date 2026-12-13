@@ -5,7 +5,7 @@ import {
   IPC_CHANNELS,
   type SystemNotificationActivatedPayload,
   type SystemNotificationRequest,
-} from '../electron/bridge/IpcContracts';
+} from '../src/core/contracts/IpcContracts';
 import {
   notifyApprovalRequired,
   notifyTurnCompleted,

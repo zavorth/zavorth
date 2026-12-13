@@ -12,7 +12,7 @@ import {
   IPC_CHANNELS,
   type ReadFileResult,
   type WorkspaceReadFilePayload,
-} from '../../../../../electron/bridge/IpcContracts.js';
+} from '../../../../core/contracts/IpcContracts.js';
 import { rendererLogger } from '../../../../core/logging/rendererLogger.js';
 
 export interface InstructionsMemoryFile {

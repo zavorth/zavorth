@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EN_MESSAGES, I18nProvider } from '@zavorth/ui';
 import type { GatewayClient } from '@zavorth/gateway-client-core';
-import { IPC_CHANNELS } from '../electron/bridge/IpcContracts';
+import { IPC_CHANNELS } from '../src/core/contracts/IpcContracts';
 
 const terminalHarness = vi.hoisted(() => ({
   instances: [] as Array<{ options: { fontFamily?: string } }>,

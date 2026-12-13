@@ -17,7 +17,7 @@ import {
   type ManagedPoolProcess,
   type ReleaseLocalBackendSlot,
 } from '../BackendPoolManager.js';
-import type { ProfileEnsureBackendResult } from '../IpcContracts.js';
+import type { ProfileEnsureBackendResult } from '../../../src/core/contracts/IpcContracts.js';
 import type { DesktopGatewayProfile } from './DesktopProfileRegistry.js';
 
 export interface ProfileBackendEnsureOptions {

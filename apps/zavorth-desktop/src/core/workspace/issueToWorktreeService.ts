@@ -2,7 +2,7 @@ import type {
   WorkspaceGitIssueItem,
   WorkspaceGitOpPayload,
   WorkspaceGitOpResult,
-} from '../../../electron/bridge/IpcContracts';
+} from '../contracts/IpcContracts';
 
 export interface IssueWorktreeSpec {
   readonly worktreeName: string;

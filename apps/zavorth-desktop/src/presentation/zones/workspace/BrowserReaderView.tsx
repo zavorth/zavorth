@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { IconExternalLink, IconFileText, IconWorld, IconArrowUpRight } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
 import { getDomainBadgeDescriptor } from '@zavorth/ui/features/chat';
-import type { BrowserReaderResult } from '../../../../electron/bridge/IpcContracts';
+import type { BrowserReaderResult } from '../../../core/contracts/IpcContracts';
 import { openUrlExternally } from '@/core/workspace/surfaceNavigationStore';
 
 export interface BrowserReaderViewProps {

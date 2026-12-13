@@ -180,7 +180,7 @@ describe('Statusbar F1-B Render, Order & i18n Integrity', () => {
     } = await import('../src/core/shell/LayoutBus');
     const { sessionUsageTelemetryStore } = await import('../src/core/gateway/GatewayStores');
     const { activeProfileIdStore, settingsTabStore } = await import('../src/core/settings/SettingsBus');
-    const { IPC_CHANNELS } = await import('../electron/bridge/IpcContracts.js');
+    const { IPC_CHANNELS } = await import('../src/core/contracts/IpcContracts.js');
 
     statusbarHiddenIdsStore.set([]);
     gatewayEndpointsRegistryStore.set([]);

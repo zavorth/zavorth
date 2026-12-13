@@ -8,7 +8,7 @@ import {
   type LocalePreferencePayload,
   type LocaleTranslateRequest,
   type LocaleTranslateResponse,
-} from './IpcContracts.js';
+} from '../../src/core/contracts/IpcContracts.js';
 
 /**
  * Localization bridge.

@@ -26,7 +26,7 @@ import {
   type WorkspaceGetDiffResult,
   type WorkspaceReadFilePayload,
   type WorkspaceReadTreePayload,
-} from '../../../electron/bridge/IpcContracts.js';
+} from '../contracts/IpcContracts.js';
 import {
   BridgeUnavailableError,
   desktopBridge,

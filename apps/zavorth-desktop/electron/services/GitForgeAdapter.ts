@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import type { WorkspaceGitIssueItem } from '../bridge/IpcContracts';
+import type { WorkspaceGitIssueItem } from '../../src/core/contracts/IpcContracts';
 
 export interface CreatePullRequestInput {
   readonly cwd: string;

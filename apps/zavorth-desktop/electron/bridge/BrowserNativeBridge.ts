@@ -2,7 +2,7 @@ import { BrowserWindow, ipcMain, session, shell, webContents, type DownloadItem,
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { IPC_CHANNELS } from './IpcContracts.js';
+import { IPC_CHANNELS } from '../../src/core/contracts/IpcContracts.js';
 import { ideLspService } from '../services/IdeLspService.js';
 import { ideDebugService } from '../services/IdeDebugService.js';
 import { codebaseIndexService } from '../services/CodebaseIndexService.js';

@@ -72,7 +72,7 @@ import {
   type SurfaceBootstrapPayload,
   type SurfaceManagedDescriptor,
   type SurfaceOperationResult,
-} from '../../../electron/bridge/IpcContracts.js';
+} from '../contracts/IpcContracts.js';
 import { rendererLogger } from '../logging/rendererLogger.js';
 
 export const islandViewPayloadStore = atom<IslandViewPayload>({});

@@ -29,7 +29,7 @@ import {
 } from '../../../core/composer/smartPasteAttachment';
 import { registerComposerFileAttachmentConsumer } from '../../../core/composer/ComposerFileAttachments';
 import { desktopBridge } from '../../../core/bridge/DesktopBridge';
-import type { NativePickedFile } from '../../../../electron/bridge/IpcContracts.js';
+import type { NativePickedFile } from '../../../core/contracts/IpcContracts.js';
 import {
   $composerAttachmentInjection,
   $composerQuotes,
@@ -185,7 +185,7 @@ import {
   getSessionDraft,
   setSessionDraft,
 } from '@/core/composer/sessionDraftStore';
-import { IPC_CHANNELS } from '../../../../electron/bridge/IpcContracts.js';
+import { IPC_CHANNELS } from '../../../core/contracts/IpcContracts.js';
 import { LiveTalkDockedCard, type LiveTalkTurnPhase } from './LiveTalkDockedCard';
 import { ProviderIcon } from './ProviderIcons';
 import { ComposerQueueTray } from './ComposerQueueTray';

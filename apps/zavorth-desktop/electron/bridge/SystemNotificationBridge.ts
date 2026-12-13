@@ -6,7 +6,7 @@ import {
   type SystemNotificationActivatedPayload,
   type SystemNotificationRequest,
   type SystemNotificationResult,
-} from './IpcContracts.js';
+} from '../../src/core/contracts/IpcContracts.js';
 
 const APPROVAL_SCOPES = new Set(['once', 'session', 'duration', 'always']);
 const ACTION_IDS = new Set<SystemNotificationActionId>(['approve', 'deny']);

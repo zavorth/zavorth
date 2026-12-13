@@ -49,7 +49,7 @@ import type { WorkspaceProject } from '@/core/session/types';
 import { rightRailOpenStore, rightRailTabStore } from '@/core/shell/LayoutBus';
 import { DevPreviewPane } from '@/presentation/zones/workspace/DevPreviewPane';
 import { TerminalPane } from '@/presentation/zones/workspace/TerminalPane';
-import { IPC_CHANNELS, SECRET_IPC_CHANNELS } from '../electron/bridge/IpcContracts.js';
+import { IPC_CHANNELS, SECRET_IPC_CHANNELS } from '../src/core/contracts/IpcContracts.js';
 
 const ALPHA_PROJECT: WorkspaceProject = {
   id: 'alpha',

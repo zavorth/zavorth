@@ -4,7 +4,7 @@ import {
   startIssueInWorktree,
 } from '../src/core/workspace/issueToWorktreeService';
 import { GitForgeRegistry } from '../electron/services/GitForgeAdapter';
-import type { WorkspaceGitOpPayload } from '../electron/bridge/IpcContracts';
+import type { WorkspaceGitOpPayload } from '../src/core/contracts/IpcContracts';
 
 describe('Wave 4 — Issue Tracker to Worktree + Linked Session', () => {
   it('builds deterministic sanitized branch, worktree name, and initial prompt from an issue', () => {

@@ -4,12 +4,12 @@ import { fileURLToPath } from 'url';
 import { readWindowBounds, writeWindowBounds } from './window-bounds.js';
 import { getWindowCloseGuardState, registerSystemBridge } from './bridge/SystemBridge.js';
 import { handleExternalWindowOpen } from './bridge/SystemFileBridge.js';
-import { IPC_CHANNELS, SURFACE_IPC_CHANNELS } from './bridge/IpcContracts.js';
-import { APP_LIFECYCLE_IPC_CHANNELS } from './bridge/AppLifecycleIpc.js';
+import { IPC_CHANNELS, SURFACE_IPC_CHANNELS } from '../src/core/contracts/IpcContracts.js';
+import { APP_LIFECYCLE_IPC_CHANNELS } from '../src/core/contracts/AppLifecycleIpc.js';
 import { installAppLifecycle } from './app-lifecycle.js';
 import { installTray, type TrayHandle } from './tray.js';
 import { registerUpdateIpc } from './updater/update-service.js';
-import type { DeepLinkTarget } from './deep-link.js';
+import type { DeepLinkTarget } from '../src/core/contracts/deep-link.js';
 import { registerLocalizationBridge } from './bridge/LocalizationBridge.js';
 import { initializeGatewayIpcBridge } from './bridge/gateway/GatewayIpcBridge.js';
 import { registerSecretsVaultHandlers } from './bridge/SecretsVaultBridge.js';
@@ -39,7 +39,7 @@ import {
   TRANSPARENT_OVERLAY_COLOR,
   WINDOW_CONTROLS_OVERLAY_HEIGHT,
   usesWindowControlsOverlay,
-} from './bridge/WindowChrome.js';
+} from '../src/core/contracts/WindowChrome.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

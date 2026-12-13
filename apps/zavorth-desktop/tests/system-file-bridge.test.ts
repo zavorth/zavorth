@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BrowserWindow, IpcMainInvokeEvent } from 'electron';
-import { IPC_CHANNELS } from '../electron/bridge/IpcContracts';
+import { IPC_CHANNELS } from '../src/core/contracts/IpcContracts';
 
 const native = vi.hoisted(() => ({
   handlers: new Map<string, (event: IpcMainInvokeEvent, payload?: unknown) => unknown>(),

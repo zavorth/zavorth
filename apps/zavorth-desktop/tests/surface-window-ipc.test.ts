@@ -5,7 +5,7 @@ import {
   type SurfaceActionDispatch,
   type SurfaceActionResult,
   type SurfaceOperationResult,
-} from '../electron/bridge/IpcContracts';
+} from '../src/core/contracts/IpcContracts';
 
 const native = vi.hoisted(() => ({
   handlers: new Map<string, (event: IpcMainInvokeEvent, payload: unknown) => unknown>(),

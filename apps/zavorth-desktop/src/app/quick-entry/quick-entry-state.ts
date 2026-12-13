@@ -1,5 +1,5 @@
 import { atom } from 'nanostores';
-import type { QuickEntryHostStatus } from '../../../electron/bridge/IpcContracts.js';
+import type { QuickEntryHostStatus } from '../../core/contracts/IpcContracts.js';
 import { getSurfaceDesktopApi } from '../surface-bridge';
 import { rendererLogger } from '../../core/logging/rendererLogger.js';
 

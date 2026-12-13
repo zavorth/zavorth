@@ -6,7 +6,7 @@ import {
   $desktopPluginKernelSnapshots,
   desktopPluginKernel,
 } from '@/core/plugins/DesktopPluginKernel';
-import { loadDesktopRuntimePlugins } from '@/core/plugins/DesktopPluginRuntimeLoader';
+import { loadDesktopRuntimePlugins } from './DesktopPluginRuntimeLoader';
 import { setPluginEnabledInProfile } from '@/core/plugins/DesktopPluginProfileStore';
 import {
   $backendKernelSnapshot,

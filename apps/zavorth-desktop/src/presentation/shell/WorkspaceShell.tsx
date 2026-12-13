@@ -21,11 +21,11 @@ import {
   loadDesktopRuntimePlugins,
   mountDiscoveredDesktopPlugins,
   unloadDesktopRuntimePlugins,
-} from '@/core/plugins/DesktopPluginRuntimeLoader';
+} from '@/presentation/zones/plugins/DesktopPluginRuntimeLoader';
 import {
   IPC_CHANNELS,
   type DiscoveredDesktopPlugin,
-} from '../../../electron/bridge/IpcContracts';
+} from '../../core/contracts/IpcContracts';
 import { $registeredDesktopSurfaces } from '@/core/plugins/DesktopSurfaceRegistry';
 import { registerBuiltinDesktopSurfacePlugins } from '@/core/plugins/BuiltinDesktopSurfacePlugins';
 import { $registeredDesktopChromeWidgets } from '@/core/plugins/DesktopChromeRegistry';

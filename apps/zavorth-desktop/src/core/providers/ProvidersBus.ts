@@ -10,7 +10,7 @@ import type {
 } from './ProviderContracts';
 import { findCatalogProvider, PROVIDER_CATALOG } from './ProviderCatalog';
 import type { CatalogProviderDescriptor } from './ProviderCatalog';
-import type { HarnessProviderModelDetail } from '../../../electron/bridge/IpcContracts.js';
+import type { HarnessProviderModelDetail } from '../contracts/IpcContracts.js';
 import { desktopBridge } from '../bridge/DesktopBridge';
 import { KNOWN_SETTINGS, readScopedSetting, writeScopedSetting } from '../settings/ScopedSettingsStore';
 import {
@@ -492,7 +492,7 @@ export async function syncProvidersFromHarness(): Promise<void> {
   }
 }
 
-function syncProviderUpdateToHarness(record: ProviderRecord, explicitApiKey?: string): void {
+async function syncProviderUpdateToHarness(record: ProviderRecord, explicitApiKey?: string): Promise<void> {
   if (!desktopBridge.isElectron) return;
   const sanitizedKey =
     explicitApiKey && explicitApiKey !== '••••••••'
@@ -500,8 +500,8 @@ function syncProviderUpdateToHarness(record: ProviderRecord, explicitApiKey?: st
       : record.apiKey && record.apiKey !== '••••••••'
         ? record.apiKey
         : undefined;
-  void desktopBridge
-    .providersSave({
+  try {
+    const res = await desktopBridge.providersSave({
       id: record.id,
       name: record.name,
       type: record.type,
@@ -511,15 +511,13 @@ function syncProviderUpdateToHarness(record: ProviderRecord, explicitApiKey?: st
       defaultModel: record.models[0]?.id,
       models: record.models.map((model) => model.id),
       isCustom: record.isCustom,
-    })
-    .then((res) => {
-      if (res && res.success === false) {
-        rendererLogger.warn(`[ProvidersBus] Failed to persist provider "${record.id}": ${res.error || 'unknown error'}`);
-      }
-    })
-    .catch((err) => {
-      rendererLogger.warn(`[ProvidersBus] Provider save IPC failed for "${record.id}":`, err);
     });
+    if (res && res.success === false) {
+      rendererLogger.warn(`[ProvidersBus] Failed to persist provider "${record.id}": ${res.error || 'unknown error'}`);
+    }
+  } catch (err) {
+    rendererLogger.warn(`[ProvidersBus] Provider save IPC failed for "${record.id}":`, err);
+  }
 }
 
 /** Record a model in the recent models list. */
@@ -714,12 +712,12 @@ export async function updateProviderConfig(
   const next = { ...latest, [providerId]: updated };
   $providers.set(next);
   persistProviders(next);
-  syncProviderUpdateToHarness(updated, updates.apiKey);
+  await syncProviderUpdateToHarness(updated, updates.apiKey);
 
   if (desktopBridge.isElectron && isProviderConfigured(updated)) {
-    void probeProviderLatency(providerId);
+    await probeProviderLatency(providerId);
   }
-  return { ok: true, record: updated };
+  return { ok: true, record: $providers.get()[providerId] ?? updated };
 }
 
 /** Create a custom provider (supporting both OpenAI-compatible and Custom REST). */
@@ -771,12 +769,12 @@ export async function addCustomProvider(
   const next = { ...current, [id]: newRecord };
   $providers.set(next);
   persistProviders(next);
-  syncProviderUpdateToHarness(newRecord, payload.apiKey);
+  await syncProviderUpdateToHarness(newRecord, payload.apiKey);
 
   if (desktopBridge.isElectron) {
-    void probeProviderLatency(id);
+    await probeProviderLatency(id);
   }
-  return { ok: true, record: newRecord };
+  return { ok: true, record: $providers.get()[id] ?? newRecord };
 }
 
 /** Delete a custom provider. Built-in providers cannot be permanently deleted, only disabled. */

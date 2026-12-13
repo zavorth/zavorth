@@ -1,4 +1,4 @@
-import type { QuickEntryHostStatus } from './IpcContracts.js';
+import type { QuickEntryHostStatus } from '../../src/core/contracts/IpcContracts.js';
 
 export interface QuickEntryShortcutPreferences {
   readonly enabled: boolean;

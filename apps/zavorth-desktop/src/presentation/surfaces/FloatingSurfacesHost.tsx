@@ -19,7 +19,7 @@ import {
   IPC_CHANNELS,
   SURFACE_IPC_CHANNELS,
   type SurfaceActionDispatch,
-} from '../../../electron/bridge/IpcContracts.js';
+} from '../../core/contracts/IpcContracts.js';
 import { executeSurfaceAction } from '../../core/surfaces/SurfaceActionExecutor';
 import { DesktopIslandSurface } from './DesktopIslandSurface';
 import { DesktopHudSurface } from './DesktopHudSurface';

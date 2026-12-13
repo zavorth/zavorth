@@ -12,8 +12,8 @@ import {
 import { desktopBridge } from '../bridge/DesktopBridge';
 import { rendererLogger } from '../logging/rendererLogger.js';
 import { activeSurfaceStore, closeSurface, openSurface } from '../shell/SurfaceBus';
-import { IPC_CHANNELS } from '../../../electron/bridge/IpcContracts.js';
-import type { SystemInfo } from '../../../electron/bridge/IpcContracts.js';
+import { IPC_CHANNELS } from '../contracts/IpcContracts.js';
+import type { SystemInfo } from '../contracts/IpcContracts.js';
 
 export * from './ScopedSettingsStore';
 

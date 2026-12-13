@@ -5,7 +5,7 @@ import {
   IPC_CHANNELS,
   type GatewaySwitchResult,
   type ProfileSwitchResult,
-} from '../electron/bridge/IpcContracts';
+} from '../src/core/contracts/IpcContracts';
 import {
   gatewayStatusStore,
   profileSwitchStateStore,

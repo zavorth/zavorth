@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { atom } from 'nanostores';
 import type { ChatAttachment, MediaLightboxItem, ParsedCitation } from '@zavorth/ui/features/chat';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
-import { parseDeepLink } from '../../../electron/deep-link.js';
+import { parseDeepLink } from '../contracts/deep-link.js';
 import { routeDeepLink } from '@/core/shell/DeepLinkBridge';
 import { openRightPaneTab } from '@/core/workspace/workspaceLayoutStorage';
 import { openFileInStudio } from '@/core/studio/StudioStore';

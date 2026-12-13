@@ -5,20 +5,20 @@ import { PluginIframeHost } from '@/presentation/components/PluginIframeHost';
 import {
   IPC_CHANNELS,
   type DiscoveredDesktopPlugin,
-} from '../../../electron/bridge/IpcContracts';
+} from '@/core/contracts/IpcContracts';
 import {
   openPluginTab,
   registerPluginSlot,
   registerPluginTab,
-} from './PluginSlotRegistry';
-import { registerDesktopSurface } from './DesktopSurfaceRegistry';
-import { desktopPluginKernel } from './DesktopPluginKernel';
-import { isPluginDisabledInProfile } from './DesktopPluginProfileStore';
+} from '@/core/plugins/PluginSlotRegistry';
+import { registerDesktopSurface } from '@/core/plugins/DesktopSurfaceRegistry';
+import { desktopPluginKernel } from '@/core/plugins/DesktopPluginKernel';
+import { isPluginDisabledInProfile } from '@/core/plugins/DesktopPluginProfileStore';
 import {
   registerBackendKernelTransport,
   type BackendKernelSnapshot,
-} from './BackendKernelSyncBridge';
-import { rendererLogger } from '../logging/rendererLogger.js';
+} from '@/core/plugins/BackendKernelSyncBridge';
+import { rendererLogger } from '@/core/logging/rendererLogger.js';
 
 const mountedExternalPluginIds = new Set<string>();
 

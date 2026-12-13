@@ -5,7 +5,7 @@ import {
   type WorkspaceGitOpPayload,
   type WorkspaceGitOpResult,
   type WorkspaceGitWorktreeInfo,
-} from '../../../electron/bridge/IpcContracts.js';
+} from '../contracts/IpcContracts.js';
 import { rendererLogger } from '../logging/rendererLogger.js';
 
 export type { WorkspaceGitWorktreeInfo };

@@ -29,6 +29,9 @@ import {
   type WidgetJsonPatchOp,
 } from '../prism/widgetsStore';
 import { assembleStreamingSandboxedDocument } from '../prism/streamingStabilizer';
+import { openFileInStudio } from '../studio/StudioStore';
+import { parseSlideDeckDocument } from '../studio/slideDeckParser';
+import { openRightPaneTab } from '../workspace/workspaceLayoutStorage';
 import type { DesktopWidgetSpec } from '../prism/contracts';
 import { normalizeSessionLiveSteps } from '../session/liveStepsNormalizer';
 import {
@@ -467,6 +470,23 @@ function registerCandidateWidgetSpec(
   };
 
   const registered = upsertDesktopWidget(specInput);
+
+  if (
+    (template?.toLowerCase() === 'slide-deck' || (report && Array.isArray(report.slides))) &&
+    report
+  ) {
+    const serializedDeck = JSON.stringify({ title, ...report }, null, 2);
+    if (parseSlideDeckDocument(serializedDeck)) {
+      const slug =
+        title
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '') || 'presentation';
+      openFileInStudio(`${slug}.slides.json`, serializedDeck, 'json');
+      openRightPaneTab('studio');
+    }
+  }
+
   return registered.id;
 }
 

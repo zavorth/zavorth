@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   detectFrameBlocking,
   parseReaderDocumentFromHtml,
-} from '../../../../electron/bridge/WebReaderExtractor';
+} from '../electron/bridge/WebReaderExtractor';
 
 describe('WebReaderExtractor', () => {
   it('detects X-Frame-Options and CSP frame-ancestors restrictions accurately', () => {

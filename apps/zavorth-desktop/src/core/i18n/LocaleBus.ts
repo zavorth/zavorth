@@ -11,8 +11,8 @@ import type {
   LocalePreferencePayload,
   LocaleTranslateRequest,
   LocaleTranslateResponse,
-} from '../../../electron/bridge/IpcContracts.js';
-import { IPC_CHANNELS } from '../../../electron/bridge/IpcContracts.js';
+} from '../contracts/IpcContracts.js';
+import { IPC_CHANNELS } from '../contracts/IpcContracts.js';
 import { desktopBridge } from '../bridge/DesktopBridge';
 import { rendererLogger } from '../logging/rendererLogger.js';
 

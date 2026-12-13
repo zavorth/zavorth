@@ -45,7 +45,7 @@ import {
   type ShellOpenPathResult,
   type FaviconResolveResult,
   type BrowserReaderResult,
-} from '../../../electron/bridge/IpcContracts.js';
+} from '../contracts/IpcContracts.js';
 
 /** Raised when renderer code invokes an Electron IPC operation outside Electron. */
 export class BridgeUnavailableError extends Error {
