@@ -1,3 +1,6 @@
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { WebAppRuntimeSessionCommandService } from '../../../../src/domain/sessions/application/WebAppRuntimeSessionCommandService.js';
 import { renderSessionCommandMarkdown } from '../../../../src/domain/sessions/application/WebAppRuntimeSessionCommandMarkdown.js';
 import type { WebAppRuntimeRouteDeps } from '../../../../src/domain/surface/presentation/web-app/WebAppRuntimeRouteService';
@@ -348,5 +351,62 @@ describe('WebAppRuntimeSessionCommandService', () => {
     expect(planReview.receipt.kind).toBe('session.command.plan-review');
     expect(briefReply.receipt.rawSecretsSerialized).toBe(false);
     expect(testLoop.receipt.rawSecretsSerialized).toBe(false);
+  });
+
+  it('walks /grill-me questions one at a time and records the decision', async () => {
+    const service = new WebAppRuntimeSessionCommandService();
+    const deps = buildDeps();
+    const helpers = buildHelpers();
+    const workspaceDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-grill-'));
+    const clientContext = { workspaceSelection: { root: workspaceDir } };
+    try {
+      const first = await service.executeCanonicalCommand({
+        command: 'grill-me',
+        sessionId: 'grill-1',
+        args: 'Ship the beta',
+        clientContext,
+      }, deps, helpers);
+      expect(first.commandResult).toEqual(expect.objectContaining({
+        phase: 'question',
+        step: 1,
+        question: expect.stringContaining('Ship the beta'),
+        mutationPerformed: false,
+      }));
+
+      const second = await service.executeCanonicalCommand({
+        command: 'grill-me',
+        sessionId: 'grill-1',
+        args: 'answer: Users can log in and chat',
+        clientContext,
+      }, deps, helpers);
+      expect(second.commandResult).toEqual(expect.objectContaining({ phase: 'question', step: 2 }));
+
+      await service.executeCanonicalCommand({
+        command: 'grill-me',
+        sessionId: 'grill-1',
+        args: 'answer: No new infrastructure',
+        clientContext,
+      }, deps, helpers);
+
+      const done = await service.executeCanonicalCommand({
+        command: 'grill-me',
+        sessionId: 'grill-1',
+        args: 'answer: Rollback is a config flag',
+        clientContext,
+      }, deps, helpers);
+      expect(done.commandResult).toEqual(expect.objectContaining({
+        phase: 'complete',
+        mutationPerformed: true,
+      }));
+      expect(done.responseMarkdown).toContain('Decision recorded');
+
+      const decisionPath = path.join(workspaceDir, '.zavorth', 'decisions', 'ship-the-beta.md');
+      expect(fs.existsSync(decisionPath)).toBe(true);
+      const recorded = fs.readFileSync(decisionPath, 'utf8');
+      expect(recorded).toContain('Users can log in and chat');
+      expect(recorded).toContain('Rollback is a config flag');
+    } finally {
+      fs.rmSync(workspaceDir, { recursive: true, force: true });
+    }
   });
 });

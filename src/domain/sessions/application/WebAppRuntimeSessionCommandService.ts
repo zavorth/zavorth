@@ -12,6 +12,7 @@ import type {
 } from './WebAppRuntimeSessionMutationService.js';
 
 import { ZavorthProviderModelCatalogService } from '../../providers/application/services/ZavorthProviderModelCatalogService.js';
+import { ClarificationDecisionStore } from '../../memory/application/ClarificationDecisionStore.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 type RuntimeRecord = Record<string, unknown>;
@@ -30,8 +31,22 @@ type WebAppRuntimeSessionCommandRuntime = {
   providerModelCatalog?: Pick<ZavorthProviderModelCatalogService, 'buildSnapshot'>;
 };
 
+type GrillSessionState = {
+  readonly objective: string;
+  readonly answers: Array<{ readonly prompt: string; readonly answer: string }>;
+};
+
+function grillQuestionsForObjective(objective: string): string[] {
+  return [
+    `What specific outcome should "${objective}" deliver, and how will we know it is done?`,
+    `What constraints must any solution for "${objective}" respect (time, budget, systems, or people)?`,
+    `What is out of scope for "${objective}", and what should happen if the riskiest assumption turns out wrong?`,
+  ];
+}
+
 export class WebAppRuntimeSessionCommandService {
   private readonly providerModelCatalog: Pick<ZavorthProviderModelCatalogService, 'buildSnapshot'>;
+  private readonly grillSessions = new Map<string, GrillSessionState>();
 
   constructor(runtime: WebAppRuntimeSessionCommandRuntime = {}) {
     this.providerModelCatalog = runtime.providerModelCatalog || new ZavorthProviderModelCatalogService();
@@ -458,25 +473,109 @@ export class WebAppRuntimeSessionCommandService {
     args: string;
     sessionId: string;
   }): RuntimeRecord {
-    const objective = this.cleanLabel(context.args) || 'review the current plan';
-    return {
+    const base = {
       kind: 'plan-review',
       nativeSkillId: 'guided-plan-review',
       publicCommand: '/grill-me',
       sessionId: context.sessionId,
       profile: this.cleanLabel(context.input.experienceProfile) || 'personal',
-      objectivePreview: objective,
       questionPolicy: 'one-question-at-a-time',
+      totalQuestions: 3,
+      rawSecretsSerialized: false,
+    };
+    const rawArgs = String(context.args || '').trim();
+    const answerMatch = /^answer\s*:\s*([\s\S]+)$/i.exec(rawArgs);
+    const pending = this.grillSessions.get(context.sessionId);
+
+    if (answerMatch) {
+      if (!pending) {
+        return {
+          ...base,
+          objectivePreview: 'review the current plan',
+          phase: 'no-active-grill',
+          question: null,
+          step: 0,
+          decisionRecord: {
+            status: 'none',
+            persistence: 'clarification-decisions',
+            editable: true,
+            approvalRequiredForMutation: true,
+          },
+          nextAction: 'Start with /grill-me <objective> before answering.',
+          mutationPerformed: false,
+        };
+      }
+      const questions = grillQuestionsForObjective(pending.objective);
+      const answer = redactSecretText(answerMatch[1].trim());
+      pending.answers.push({ prompt: questions[pending.answers.length], answer });
+      if (pending.answers.length < questions.length) {
+        return {
+          ...base,
+          objectivePreview: pending.objective,
+          phase: 'question',
+          question: questions[pending.answers.length],
+          step: pending.answers.length + 1,
+          decisionRecord: {
+            status: 'in-progress',
+            persistence: 'clarification-decisions',
+            editable: true,
+            approvalRequiredForMutation: true,
+          },
+          nextAction: 'Reply with: /grill-me answer: <your answer>',
+          mutationPerformed: false,
+        };
+      }
+      const workspaceRoot = this.resolveGrillWorkspaceRoot(context.input);
+      const saved = new ClarificationDecisionStore(workspaceRoot).saveDecision({
+        topic: pending.objective,
+        questions: [...pending.answers],
+      });
+      const answers = [...pending.answers];
+      this.grillSessions.delete(context.sessionId);
+      return {
+        ...base,
+        objectivePreview: pending.objective,
+        phase: 'complete',
+        question: null,
+        step: questions.length,
+        answers,
+        decisionRecord: {
+          status: 'recorded',
+          persistence: 'clarification-decisions',
+          decisionPath: saved.decisionPath,
+          memoryIndexPath: saved.memoryIndexPath,
+          editable: true,
+          approvalRequiredForMutation: true,
+        },
+        nextAction: 'Decision recorded. You can now execute the plan.',
+        mutationPerformed: true,
+      };
+    }
+
+    const objective = this.cleanLabel(rawArgs) || 'review the current plan';
+    this.grillSessions.set(context.sessionId, { objective, answers: [] });
+    return {
+      ...base,
+      objectivePreview: objective,
+      phase: 'question',
+      question: grillQuestionsForObjective(objective)[0],
+      step: 1,
       decisionRecord: {
-        status: 'draft',
-        persistence: 'receipt-only',
+        status: 'in-progress',
+        persistence: 'clarification-decisions',
         editable: true,
         approvalRequiredForMutation: true,
       },
-      nextAction: 'Ask exactly one focused question, then wait for the operator decision before continuing.',
+      nextAction: 'Reply with: /grill-me answer: <your answer>',
       mutationPerformed: false,
-      rawSecretsSerialized: false,
     };
+  }
+
+  private resolveGrillWorkspaceRoot(input: WebAppRuntimeSessionCommandInput): string {
+    const clientContext = this.recordOrNull(input.clientContext) || {};
+    const workspaceSelection = this.recordOrNull(clientContext.workspaceSelection);
+    const root = this.cleanLabel(workspaceSelection?.root || workspaceSelection?.path);
+    return root || process.cwd();
   }
 
   private buildBriefReplyResult(context: {

@@ -123,6 +123,13 @@ export function renderSessionCommandMarkdown(result: RuntimeRecord): string {
         `Scope: \`${result.objectivePreview}\``,
         '',
         'I will ask one question at a time, record the decision as a receipt, and avoid changing anything directly.',
+        ...(typeof result.question === 'string' && result.question
+          ? ['', `Question ${result.step}/${result.totalQuestions}: ${result.question}`]
+          : []),
+        ...(result.phase === 'complete'
+          ? ['', `Decision recorded: \`${(result.decisionRecord as { decisionPath?: string } | undefined)?.decisionPath || 'clarification-decisions'}\``]
+          : []),
+        ...(typeof result.nextAction === 'string' && result.nextAction ? [`Next: ${result.nextAction}`] : []),
       ].join('\n');
     case 'brief-reply':
       return [
