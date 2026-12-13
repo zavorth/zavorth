@@ -19,10 +19,98 @@ import {
 } from '../BackendPoolManager.js';
 import type { ProfileEnsureBackendResult } from '../../../src/core/contracts/IpcContracts.js';
 import type { DesktopGatewayProfile } from './DesktopProfileRegistry.js';
+import { adoptServedDashboardToken } from './DashboardToken.js';
+import {
+  assertRemoteInstallUpdateClear,
+  connect as connectRemoteDashboard,
+  disconnect as disconnectRemoteDashboard,
+  terminateOwnedDashboardForUpdate,
+  type RemoteDashboardConnection,
+  type RemoteLifecycleDeps,
+  type RemoteSshExecLike,
+} from './RemoteLifecycle.js';
+import {
+  ManagedConnectionUpdateGate,
+  assertManagedUpdatePreflightClear,
+  executeManagedRemoteUpdate,
+  refusedManagedSshUpdate,
+  runManagedSshUpdate,
+  waitForManagedRemoteClearance,
+  type ManagedConnectionUpdateResult,
+  type RemoteUpdateTarget,
+} from './ManagedSshUpdate.js';
+import {
+  SshConnection,
+  pickLocalPort,
+  type SshConnectionConfig,
+} from './SshConnection.js';
+import {
+  createBootstrapCoordinator,
+  sshConfigFingerprint,
+  type SshBootstrapCoordinator,
+} from './SshBootstrapCoordinator.js';
+import { createSshTeardownTracker, type SshTeardownTracker } from './SshTeardown.js';
+import {
+  createSshIsolatedKeepaliveRegistry,
+  type SshIsolatedKeepaliveRegistry,
+} from './SshIsolatedKeepalive.js';
 
 export interface ProfileBackendEnsureOptions {
   readonly priority?: LocalBackendSpawnPriority;
   readonly timeoutMs?: number;
+}
+
+export interface ProfileBackendManagerOptions {
+  readonly createSshConnection?: (profile: DesktopGatewayProfile) => SshConnection;
+  readonly connectRemote?: (deps: RemoteLifecycleDeps) => Promise<RemoteDashboardConnection>;
+  readonly keepaliveRegistry?: SshIsolatedKeepaliveRegistry;
+}
+
+interface SshProfileState {
+  connection: SshConnection;
+  descriptor: RemoteDashboardConnection;
+}
+
+async function waitForDashboard(baseUrl: string, token: string, timeoutMs = 45_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  let lastError: unknown = null;
+
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(`${baseUrl}/api/status`, {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(5_000),
+      });
+      if (response.ok) {
+        return;
+      }
+      lastError = new Error(`${response.status}: ${await response.text()}`);
+    } catch (error) {
+      lastError = error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 750));
+  }
+
+  throw lastError instanceof Error ? lastError : new Error('Remote dashboard did not become ready in time.');
+}
+
+async function probeSshOwnershipProof(baseUrl: string, token: string): Promise<unknown> {
+  const response = await fetch(`${baseUrl}/api/ssh/ownership`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(10_000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`${response.status}: ${await response.text()}`);
+  }
+
+  return (await response.json()) as unknown;
+}
+
+function sshOwnershipIdFor(profile: DesktopGatewayProfile): string {
+  const ssh = profile.ssh;
+  const seed = `${profile.id}:${ssh?.user ?? ''}@${ssh?.host ?? ''}:${ssh?.port ?? 22}`;
+  return crypto.createHash('sha256').update(seed).digest('hex').slice(0, 32);
 }
 
 export interface SpawnedProfileWorkerInfo {
@@ -198,14 +286,47 @@ export class ProfileBackendManager {
   readonly #pool: BackendPoolManager<ManagedPoolProcess>;
   readonly #launcher: ProfileBackendLauncher;
   readonly #inFlightDials = new Map<string, Promise<ProfileEnsureBackendResult>>();
+  readonly #sshCoordinator: SshBootstrapCoordinator = createBootstrapCoordinator();
+  readonly #sshTeardowns: SshTeardownTracker = createSshTeardownTracker();
+  readonly #keepalives: SshIsolatedKeepaliveRegistry;
+  readonly #createSshConnection: (profile: DesktopGatewayProfile) => SshConnection;
+  readonly #connectRemote: (deps: RemoteLifecycleDeps) => Promise<RemoteDashboardConnection>;
+  readonly #sshStates = new Map<string, SshProfileState>();
+  readonly #updateGate = new ManagedConnectionUpdateGate();
   #disposed = false;
 
   constructor(
     pool: BackendPoolManager<ManagedPoolProcess>,
     launcher: ProfileBackendLauncher = createDefaultProfileBackendLauncher(),
+    options: ProfileBackendManagerOptions = {},
   ) {
     this.#pool = pool;
     this.#launcher = launcher;
+    this.#keepalives =
+      options.keepaliveRegistry ??
+      createSshIsolatedKeepaliveRegistry({
+        log: (message) => console.warn(`[ProfileBackendManager] ${message}`),
+      });
+    this.#createSshConnection =
+      options.createSshConnection ??
+      ((profile) => {
+        const ssh = profile.ssh;
+        if (!ssh) {
+          throw new Error(`SSH profile "${profile.id}" has no ssh endpoint configuration.`);
+        }
+        const config: SshConnectionConfig = {
+          host: ssh.host,
+          ...(ssh.user ? { user: ssh.user } : {}),
+          ...(ssh.port ? { port: ssh.port } : {}),
+          ...(ssh.identityFile ? { keyPath: ssh.identityFile } : {}),
+        };
+        return new SshConnection(config, {
+          ownershipId: sshOwnershipIdFor(profile),
+          scope: profile.id,
+          rememberLog: (message) => console.log(message),
+        });
+      });
+    this.#connectRemote = options.connectRemote ?? connectRemoteDashboard;
   }
 
   get pool(): BackendPoolManager<ManagedPoolProcess> {
@@ -214,6 +335,12 @@ export class ProfileBackendManager {
 
   syncRemoteProfiles(profiles: readonly DesktopGatewayProfile[]): void {
     for (const profile of profiles) {
+      // SSH profiles register a real descriptor only after their tunnel is
+      // established in ensureBackend; syncing the stored placeholder URL
+      // would publish a dead endpoint.
+      if (profile.kind === 'ssh') {
+        continue;
+      }
       if (isRemoteDesktopProfile(profile)) {
         const key = profilePoolKey(profile.id, 'remote');
         this.#pool.registerRemoteDescriptor(key, {
@@ -244,6 +371,20 @@ export class ProfileBackendManager {
         errorCode: 'pool.disposed',
         error: 'Profile backend pool has been disposed.',
       };
+    }
+
+    if (profile.kind === 'ssh' && profile.ssh) {
+      try {
+        this.#updateGate.assertCanDial(profile.id);
+      } catch (error) {
+        return {
+          ok: false,
+          profileId: profile.id,
+          errorCode: 'ssh.update_in_progress',
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
+      return this.#ensureSshBackend(profile, options);
     }
 
     if (isRemoteDesktopProfile(profile)) {
@@ -310,6 +451,239 @@ export class ProfileBackendManager {
 
     this.#inFlightDials.set(poolKey, dialPromise);
     return dialPromise;
+  }
+
+  async #ensureSshBackend(
+    profile: DesktopGatewayProfile,
+    options: ProfileBackendEnsureOptions,
+  ): Promise<ProfileEnsureBackendResult> {
+    const ssh = profile.ssh;
+    if (!ssh) {
+      return {
+        ok: false,
+        profileId: profile.id,
+        errorCode: 'ssh.config_missing',
+        error: `SSH profile "${profile.id}" has no ssh endpoint configuration.`,
+      };
+    }
+
+    const scope = profile.id;
+    const fingerprint = sshConfigFingerprint(scope, {
+      host: ssh.host,
+      user: ssh.user,
+      port: ssh.port,
+      keyPath: ssh.identityFile,
+      remoteZavorthPath: ssh.remotePath,
+      remoteProfile: ssh.remoteProfile,
+    });
+    const poolKey = profilePoolKey(profile.id, 'remote');
+
+    try {
+      const descriptor = await this.#sshCoordinator.start(scope, fingerprint, async (lease) => {
+        const existing = this.#sshStates.get(scope);
+        if (existing) {
+          return existing.descriptor;
+        }
+
+        const connection = this.#createSshConnection(profile);
+        lease.onForceCleanup(async () => {
+          this.#keepalives.stop(scope);
+          await connection.close();
+        });
+
+        await connection.open({ signal: lease.signal });
+
+        const remoteProfile = ssh.remoteProfile ?? '';
+        const connected = await this.#connectRemote({
+          ssh: {
+            exec: (command, execOptions) =>
+              connection.exec(command, {
+                ...(execOptions?.timeoutMs ? { timeoutMs: execOptions.timeoutMs } : {}),
+                ...(execOptions?.stdinData != null ? { stdinData: execOptions.stdinData } : {}),
+              }),
+          },
+          profile: remoteProfile,
+          remoteZavorthPath: ssh.remotePath ?? '',
+          ownershipId: sshOwnershipIdFor(profile),
+          forward: (localPort, remotePort) => connection.forward(localPort, remotePort),
+          cancelForward: (localPort, remotePort) => connection.cancelForward(localPort, remotePort),
+          pickLocalPort,
+          waitForZavorth: (baseUrl, token) => waitForDashboard(baseUrl, token, options.timeoutMs ?? 45_000),
+          probeReuseProof: (baseUrl, token) => probeSshOwnershipProof(baseUrl, token),
+          adoptServedToken: (baseUrl, expected, adoptOptions) =>
+            adoptServedDashboardToken(baseUrl, expected, {
+              childAlive: adoptOptions.childAlive,
+              label: adoptOptions.label,
+              rememberLog: (message) => console.log(message),
+            }),
+          reuseToken: profile.token ?? '',
+          rememberLog: (message) => console.log(message),
+          signal: lease.signal,
+        });
+
+        lease.assertCurrent();
+        this.#sshStates.set(scope, { connection, descriptor: connected });
+        this.#keepalives.start(scope, { baseUrl: connected.baseUrl, token: connected.token });
+        return connected;
+      });
+
+      const wsUrl = `ws://127.0.0.1:${descriptor.localPort}/`;
+      this.#pool.registerRemoteDescriptor(poolKey, {
+        profileId: profile.id,
+        url: wsUrl,
+        kind: 'ssh',
+        label: profile.label,
+      });
+      this.#pool.touch(poolKey);
+      return {
+        ok: true,
+        profileId: profile.id,
+        poolKey,
+        mode: 'remote-descriptor',
+        url: wsUrl,
+        pid: descriptor.pid,
+      };
+    } catch (error) {
+      if (error instanceof Error && error.name === 'SshBootstrapSupersededError') {
+        return {
+          ok: false,
+          profileId: profile.id,
+          poolKey,
+          errorCode: 'ssh.superseded',
+          error: error.message,
+        };
+      }
+      return {
+        ok: false,
+        profileId: profile.id,
+        poolKey,
+        errorCode: 'ssh.ensure_failed',
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+
+  /** Stop keepalive, kill the owned remote dashboard, then close SSH — in that order. */
+  async #teardownSshScope(scope: string): Promise<void> {
+    const state = this.#sshStates.get(scope);
+
+    if (!state) {
+      this.#keepalives.stop(scope);
+      return;
+    }
+
+    this.#sshStates.delete(scope);
+    this.#keepalives.stop(scope);
+    await this.#sshTeardowns.track(state.connection, async () => {
+      await disconnectRemoteDashboard(
+        {
+          exec: (command: string) => state.connection.exec(command),
+        },
+        state.descriptor.ownershipId,
+      );
+      await state.connection.close();
+    });
+  }
+
+  /**
+   * Run the managed SSH update transaction for one established SSH profile:
+   * gate dials -> prove+drain the owned serve -> detached remote update ->
+   * wait for marker clearance -> close transports -> restore -> lift gate.
+   * The gate is in-memory; durable recovery journaling is not wired here.
+   */
+  async updateSshProfile(profile: DesktopGatewayProfile, correlationId: string): Promise<ManagedConnectionUpdateResult> {
+    if (profile.kind !== 'ssh' || !profile.ssh) {
+      return refusedManagedSshUpdate(profile.id, correlationId, 'This connection is not managed by Desktop SSH.');
+    }
+
+    let claimed = false;
+
+    try {
+      claimed = this.#updateGate.claim(profile.id, correlationId);
+    } catch (error) {
+      return refusedManagedSshUpdate(
+        profile.id,
+        correlationId,
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+
+    if (!claimed) {
+      return refusedManagedSshUpdate(
+        profile.id,
+        correlationId,
+        `SSH connection "${profile.id}" already has a managed update in progress.`,
+      );
+    }
+
+    const releaseGate = (): void => {
+      this.#updateGate.release(profile.id, correlationId);
+    };
+
+    const state = this.#sshStates.get(profile.id);
+
+    if (!state) {
+      releaseGate();
+      return refusedManagedSshUpdate(
+        profile.id,
+        correlationId,
+        `SSH connection "${profile.id}" has no active backend to update.`,
+      );
+    }
+
+    const sshExec: RemoteSshExecLike = {
+      exec: (command, execOptions) =>
+        state.connection.exec(command, {
+          ...(execOptions?.timeoutMs ? { timeoutMs: execOptions.timeoutMs } : {}),
+          ...(execOptions?.stdinData != null ? { stdinData: execOptions.stdinData } : {}),
+        }),
+    };
+    const descriptor = state.descriptor;
+    const target: RemoteUpdateTarget = {
+      ssh: {
+        exec: (command, execOptions) =>
+          sshExec.exec(command, {
+            ...(execOptions?.timeoutMs ? { timeoutMs: execOptions.timeoutMs } : {}),
+            ...(execOptions?.stdinData != null ? { stdinData: execOptions.stdinData } : {}),
+          }),
+      },
+      platform: descriptor.platform.os === 'Windows' ? 'Windows' : descriptor.platform.os === 'Darwin' ? 'Darwin' : 'Linux',
+      zavorthPath: descriptor.zavorthPath,
+      zavorthHome: descriptor.zavorthHome,
+    };
+    const expected = {
+      ownershipId: descriptor.ownershipId,
+      pid: descriptor.pid,
+      spawnNonce: descriptor.spawnNonce,
+      startedAt: descriptor.startedAt,
+      creationTime: descriptor.creationTime,
+      profile: profile.ssh.remoteProfile ?? '',
+      zavorthPath: descriptor.zavorthPath,
+      zavorthHome: descriptor.zavorthHome,
+    };
+
+    return runManagedSshUpdate({
+      connectionId: profile.id,
+      correlationId,
+      scopes: [{ key: profile.id, profile: profile.ssh.remoteProfile ?? '' }],
+      preflightRemote: async () => {
+        await assertRemoteInstallUpdateClear(sshExec, descriptor.zavorthHome);
+        await assertManagedUpdatePreflightClear(target, correlationId);
+      },
+      drainScope: async () => {
+        await terminateOwnedDashboardForUpdate(sshExec, expected);
+      },
+      updateRemote: () => executeManagedRemoteUpdate(target, correlationId),
+      awaitRestoreClearance: () => waitForManagedRemoteClearance(target, correlationId, { requireTerminal: true }),
+      closeTransports: () => this.#teardownSshScope(profile.id),
+      restoreScope: async () => {
+        const restored = await this.#ensureSshBackend(profile, {});
+        if (!restored.ok) {
+          throw new Error(restored.error || 'SSH restore failed.');
+        }
+      },
+      releaseGate,
+    });
   }
 
   async #startLocalProfileBackend(
@@ -437,6 +811,9 @@ export class ProfileBackendManager {
   }
 
   async stopProfile(profileId: string): Promise<void> {
+    await this.#sshCoordinator.cancelAndWait(profileId, async () => {
+      await this.#teardownSshScope(profileId);
+    });
     await Promise.all([
       this.#pool.stop(profilePoolKey(profileId, 'local')),
       this.#pool.stop(profilePoolKey(profileId, 'remote')),
@@ -445,6 +822,12 @@ export class ProfileBackendManager {
 
   async dispose(): Promise<void> {
     this.#disposed = true;
+    this.#sshCoordinator.shutdown();
+    this.#keepalives.stopAll();
+    for (const scope of [...this.#sshStates.keys()]) {
+      await this.#teardownSshScope(scope).catch(() => undefined);
+    }
+    await this.#sshTeardowns.finish(this.#sshCoordinator.promises(), async () => undefined);
     await this.#pool.stopAll();
   }
 }
