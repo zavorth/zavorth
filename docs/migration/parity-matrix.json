@@ -541,7 +541,7 @@
       "predecessor": "apps/zavorth-cockpit/ui/src/pages/connection",
       "successor": "apps/zavorth-desktop/src/presentation/shell",
       "state": "ported",
-      "evidenceTest": "apps/zavorth-desktop/tests/remote-space-connection.test.ts",
+      "evidenceTest": "apps/zavorth-desktop/tests/connection-route-identity.test.ts",
       "note": "inventory category A"
     },
     {
