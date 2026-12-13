@@ -7,6 +7,7 @@ import { ProfileEnforcementReceiptService } from '../../../../../domain/governan
 import { resolveAgentJudgmentOps } from '../../../application/agent-judgment-ports/AgentJudgmentResolver.js';
 import { isSafeObservationTool } from '../../../../ecosystem/tools/governance/SafeObservationTools.js';
 import { isIntrinsicMetaTool } from '../IntrinsicMetaTools.js';
+import { isPrismUiEnabled } from '../../../../surface/application/services/SurfacePreferencesStore.js';
 import { ToolEffectRegistry } from '../../../../ecosystem/tools/governance/ToolEffectRegistry.js';
 import { resolveDefaultAgentToolSecurityDefinition } from '../../../../../domain/security/AgentToolSecurityCatalog.js';
 import {
@@ -118,6 +119,15 @@ export class AgentRunToolResolver {
       // and always-expose paths cannot bypass it. It stays listable in the
       // catalog with its requirement.
       const declared = resolveToolDeclarativeMetadata(dynamicTool.metadata) ?? UNDECLARED_TOOL_METADATA;
+      // Surface preference gate: a user-disabled PrismUI feature must not
+      // ride the always-exposed intrinsic path back into the turn.
+      if (!isPrismUiEnabled()
+        && (dynamicTool.name === 'zavorth_show_widget' || declared.tags.includes('prism') || declared.tags.includes('widget'))) {
+        logger.debug(
+          `[AgentRunToolResolver] tool ${dynamicTool.name} excluded from exposure: PrismUI widgets disabled by user surface preference.`,
+        );
+        return false;
+      }
       if (!meetsTrustLevel(sessionTrust.level, declared.requiredTrustLevel)) {
         trustBlockedTools.push(dynamicTool);
         trustRequirements[dynamicTool.name] = declared.requiredTrustLevel;

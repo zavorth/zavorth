@@ -1,4 +1,11 @@
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { AgentRunToolResolver } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunToolResolver.js';
+import {
+  setPrismUiEnabled,
+  setSurfacePreferencesFileOverride,
+} from '../../../src/domain/surface/application/services/SurfacePreferencesStore.js';
 import { ToolEffectRegistry } from '../../../src/domain/ecosystem/tools/governance/ToolEffectRegistry.js';
 import type { ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 import type {
@@ -236,5 +243,35 @@ describe('AgentRunToolResolver declarative crossing (F3)', () => {
         request({ metadata: { trustSliderLevel: 'overlord' } }),
       ).level,
     ).toBe('system_admin');
+  });
+
+  it('surface preference: disabling PrismUI removes zavorth_show_widget even though it is always exposed', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-prism-pref-'));
+    setSurfacePreferencesFileOverride(path.join(dir, 'surface-preferences.json'));
+    try {
+      const widgetTool = declarative('zavorth_show_widget', {
+        category: 'ui',
+        tags: ['prism', 'widget'],
+        exposure: 'always',
+      });
+      const readerTool = declarative('arbitrary_reader_surface', {
+        category: 'workspace',
+        tags: ['file', 'read'],
+      });
+
+      setPrismUiEnabled(true);
+      const enabled = buildResolver([widgetTool, readerTool], ['zavorth_show_widget', 'arbitrary_reader_surface']);
+      expect(enabled.resolver.resolveNativeTools(run(), request()).map((tool) => tool.name))
+        .toContain('zavorth_show_widget');
+
+      setPrismUiEnabled(false);
+      const disabled = buildResolver([widgetTool, readerTool], ['zavorth_show_widget', 'arbitrary_reader_surface']);
+      const disabledNames = disabled.resolver.resolveNativeTools(run(), request()).map((tool) => tool.name);
+      expect(disabledNames).not.toContain('zavorth_show_widget');
+      expect(disabledNames).toContain('arbitrary_reader_surface');
+    } finally {
+      setSurfacePreferencesFileOverride(null);
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

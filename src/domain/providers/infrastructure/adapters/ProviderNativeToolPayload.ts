@@ -25,12 +25,21 @@ export type OpenAiCompatibleNativeToolPayload = {
   metadata: Record<string, unknown>;
 };
 
+const TOOL_DESCRIPTION_PAYLOAD_MAX_CHARS = 400;
+
+function clampToolDescription(description: string | undefined): string | undefined {
+  if (description === undefined) return undefined;
+  const trimmed = description.trim();
+  if (trimmed.length <= TOOL_DESCRIPTION_PAYLOAD_MAX_CHARS) return description;
+  return `${trimmed.slice(0, TOOL_DESCRIPTION_PAYLOAD_MAX_CHARS - 3)}...`;
+}
+
 export function buildFunctionTools(tools?: ToolDefinition[]): OpenAiFunctionTool[] {
   return (tools || []).map((tool) => ({
     type: 'function' as const,
     function: {
       name: tool.name,
-      description: tool.description,
+      description: clampToolDescription(tool.description),
       parameters: tool.parameters,
     },
   }));

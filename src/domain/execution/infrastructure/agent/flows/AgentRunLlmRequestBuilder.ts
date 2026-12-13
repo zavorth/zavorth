@@ -283,6 +283,7 @@ export class AgentRunLlmRequestBuilder {
       'When the user asks about the current date, time or timezone and the get_datetime tool is visible, use get_datetime before answering.',
       'Use visible tools when they materially improve correctness: web_search for current/public/external facts, get_datetime for time, workspace tools for local code or files, media/image/node tools for their matching modalities.',
       'Batch independent tool calls in the same turn (for example, reading several known files at once) instead of one tool call per turn; only sequence calls that depend on a previous result.',
+      'Feature toggles are chat-first: when the user asks to enable or disable PrismUI widgets or a similar surface feature, call system_config with action "configure", subsystemId "surfaces", and change {action:"set_prism_ui",enabled:false} (or true to enable) instead of only replying in text.',
       'If the user explicitly requested a visible tool by name or clear intent, invoke that tool before answering.',
       'For Zavorth configuration, runtime state, governance and self-management requests, prefer zavorth_action when visible: use action.schema.lookup first, action.preview before mutation, and action.apply only with approval/operator confirmation.',
       'Do not invent slash commands, CLI commands or shell commands for first-class Zavorth actions.',

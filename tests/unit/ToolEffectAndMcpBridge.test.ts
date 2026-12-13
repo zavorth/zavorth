@@ -9,6 +9,7 @@ import {
 } from '../../src/domain/ecosystem/tools/governance/ToolEffectRegistry.js';
 import { McpToolBridgeAdapter } from '../../src/shared/infrastructure/external-agents/harness/McpToolBridgeAdapter.js';
 import { ProgressiveDisclosureService } from '../../src/domain/sessions/application/ProgressiveDisclosureService.js';
+import { buildFunctionTools } from '../../src/domain/providers/infrastructure/adapters/ProviderNativeToolPayload.js';
 
 describe('ToolEffectRegistry, MCP Probe & ProgressiveDisclosure', () => {
   it('classifies zavorth_show_widget as safe presentation observation tool', () => {
@@ -54,6 +55,21 @@ describe('ToolEffectRegistry, MCP Probe & ProgressiveDisclosure', () => {
       description: 'Frobnicate the widget bundle.',
     });
     expect(undeclared.level).toBe('unknown');
+  });
+
+  it('clamps oversized tool descriptions in the provider payload', () => {
+    const longDescription = 'x'.repeat(5000);
+    const [tool] = buildFunctionTools([{
+      name: 'verbose_tool',
+      description: longDescription,
+      parameters: { type: 'object', properties: { a: { type: 'string' } } },
+    }]);
+    expect(tool.function.description).toHaveLength(400);
+    expect(tool.function.description?.endsWith('...')).toBe(true);
+    expect(tool.function.parameters).toEqual({ type: 'object', properties: { a: { type: 'string' } } });
+
+    const [short] = buildFunctionTools([{ name: 'short_tool', description: 'Short.' }]);
+    expect(short.function.description).toBe('Short.');
   });
 
   it('McpToolBridgeAdapter.probe returns reachable: false for non-existent binary command', async () => {
