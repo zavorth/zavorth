@@ -2,6 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ZavorthPluginMarketplaceService } from '../../../../src/domain/ecosystem/plugins/ZavorthPluginMarketplaceService';
+import { getSharedZavorthPluginKernel } from '../../../../src/domain/ecosystem/plugins/ZavorthPluginKernel';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'marketplace-'));
 
@@ -25,4 +26,20 @@ describe('ZavorthPluginMarketplaceService', () => {
   it('gets featured', () => { expect(svc.getFeatured()).toContain('Featured'); });
   it('gets trending', () => { expect(svc.getTrending()).toContain('Trending'); });
   it('gets stats', () => { expect(svc.getStats()).toContain('Total plugins'); });
+  it('syncs enable/disable into the plugin kernel when a definition exists', () => {
+    const kernel = getSharedZavorthPluginKernel();
+    const unregister = kernel.register({
+      id: 'zavorth.plugin.zavorth-vision',
+      apply: () => undefined,
+    });
+    try {
+      expect(kernel.getPluginState('zavorth.plugin.zavorth-vision')).toBe('active');
+      expect(svc.disablePlugin('zavorth-vision')).toContain('Kernel state: disabled');
+      expect(kernel.getPluginState('zavorth.plugin.zavorth-vision')).toBe('disabled');
+      expect(svc.enablePlugin('zavorth-vision')).toContain('Kernel state: active');
+      expect(kernel.getPluginState('zavorth.plugin.zavorth-vision')).toBe('active');
+    } finally {
+      unregister();
+    }
+  });
 });

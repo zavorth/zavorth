@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { PluginSdkRegistry } from '../plugin-sdk/registry.js';
+import { getSharedZavorthPluginKernel } from './ZavorthPluginKernel.js';
 
 export interface MarketplacePlugin {
   id: string;
@@ -166,6 +167,17 @@ export class ZavorthPluginMarketplaceService {
     ].join('\n');
   }
 
+  private syncKernelState(pluginId: string, enabled: boolean): string {
+    const kernel = getSharedZavorthPluginKernel();
+    for (const candidate of [pluginId, `zavorth.plugin.${pluginId}`]) {
+      if (kernel.getPluginState(candidate)) {
+        if (enabled) kernel.enable(candidate); else kernel.disable(candidate);
+        return ` Kernel state: ${kernel.getPluginState(candidate)}.`;
+      }
+    }
+    return '';
+  }
+
   public installPlugin(pluginId: string): string {
     const plugin = this.plugins.get(pluginId);
     if (!plugin) return `Error: plugin "${pluginId}" not found.`;
@@ -175,7 +187,7 @@ export class ZavorthPluginMarketplaceService {
     plugin.downloads++;
     plugin.updated_at = new Date().toISOString();
     this.scheduleFlush();
-    return `Plugin "${plugin.name}" installed successfully.`;
+    return `Plugin "${plugin.name}" installed successfully.${this.syncKernelState(pluginId, true)}`;
   }
 
   public uninstallPlugin(pluginId: string): string {
@@ -189,7 +201,7 @@ export class ZavorthPluginMarketplaceService {
     void PluginSdkRegistry.getInstance().unload(pluginId, { confirmed: true }).catch((err) => {
       logger.debug(`[PluginMarketplace] SDK unload skipped for "${pluginId}": ${err instanceof Error ? err.message : String(err)}`);
     });
-    return `Plugin "${plugin.name}" uninstalled.`;
+    return `Plugin "${plugin.name}" uninstalled.${this.syncKernelState(pluginId, false)}`;
   }
 
   public enablePlugin(pluginId: string): string {
@@ -199,7 +211,7 @@ export class ZavorthPluginMarketplaceService {
     plugin.enabled = true;
     plugin.updated_at = new Date().toISOString();
     this.scheduleFlush();
-    return `Plugin "${plugin.name}" enabled.`;
+    return `Plugin "${plugin.name}" enabled.${this.syncKernelState(pluginId, true)}`;
   }
 
   public disablePlugin(pluginId: string): string {
@@ -211,7 +223,7 @@ export class ZavorthPluginMarketplaceService {
     void PluginSdkRegistry.getInstance().unload(pluginId, { confirmed: true }).catch((err) => {
       logger.debug(`[PluginMarketplace] SDK disable unload skipped for "${pluginId}": ${err instanceof Error ? err.message : String(err)}`);
     });
-    return `Plugin "${plugin.name}" disabled.`;
+    return `Plugin "${plugin.name}" disabled.${this.syncKernelState(pluginId, false)}`;
   }
 
   public ratePlugin(pluginId: string, user: string, rating: number, comment: string): string {
