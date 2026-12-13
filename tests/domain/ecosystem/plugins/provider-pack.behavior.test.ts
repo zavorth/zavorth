@@ -42,7 +42,7 @@ function createMockCtx(permission = true) {
   };
 }
 
-describe('Wave 1 provider pack', () => {
+describe('Provider pack', () => {
   const prev = { ...process.env };
 
   afterEach(() => {

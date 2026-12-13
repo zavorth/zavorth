@@ -65,12 +65,12 @@ async function dispatchRuntimeRoute(
   };
 }
 
-describe('Onda 1: Backend Kernel HTTP Mounts & Immune Intake Hardening', () => {
+describe('Backend Kernel HTTP Mounts & Immune Intake Hardening', () => {
   it('mounts GET /api/plugins/kernel and POST /api/plugins/kernel/reload on WebAppRouteRuntime', async () => {
     const kernel = getSharedZavorthPluginKernel();
     const dispose = kernel.register({
       id: 'wave1.test.plugin',
-      name: 'Wave 1 Test Plugin',
+      name: 'Kernel Test Plugin',
       version: '1.0.0',
       apply: () => {},
     });

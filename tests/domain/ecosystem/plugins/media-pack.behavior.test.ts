@@ -45,7 +45,7 @@ function createMockCtx(workspace: string, permission = true) {
   };
 }
 
-describe('Wave 4 media pack', () => {
+describe('Media pack', () => {
   const tempRoots: string[] = [];
   const prevEnv = { ...process.env };
 

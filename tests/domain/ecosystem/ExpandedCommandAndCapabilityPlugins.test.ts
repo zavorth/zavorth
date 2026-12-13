@@ -7,7 +7,7 @@ import {
 import { registerCoreCliDomainCommandPlugins } from '../../../src/domain/ecosystem/plugins/CliDomainCommandPlugins.js';
 import { UniversalCommandRegistry } from '../../../src/domain/execution/infrastructure/commands/UniversalCommandRegistry.ts';
 
-describe('Onda 5: Expanded CLI Command Plugins & Tools/MCP Kernel Subsystems', () => {
+describe('Expanded CLI Command Plugins & Tools/MCP Kernel Subsystems', () => {
   it('registers tools and mcp as reversible core subsystems in ZavorthPluginKernel', () => {
     const kernel = new ZavorthPluginKernel();
     const fakeToolRuntime = { kind: 'tool-runtime-live' };

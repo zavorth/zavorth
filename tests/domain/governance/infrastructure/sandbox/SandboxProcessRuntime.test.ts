@@ -16,7 +16,7 @@ class MockChildProcess extends EventEmitter {
   }
 }
 
-describe('SandboxProcessRuntime Suite (Wave 9 / P8 / G3)', () => {
+describe('SandboxProcessRuntime Suite', () => {
   let policyService: SandboxPolicyService;
   let egressGuard: CanvasEgressGuardService;
   let traceService: GlassBoxTraceService;

@@ -17,7 +17,7 @@ class MockChildProcess extends EventEmitter {
   }
 }
 
-describe('SandboxServeTool Suite (Wave 9 / P8 / G3)', () => {
+describe('SandboxServeTool Suite', () => {
   let runtime: SandboxProcessRuntime;
   let tool: SandboxServeTool;
   let mockProcess: MockChildProcess;

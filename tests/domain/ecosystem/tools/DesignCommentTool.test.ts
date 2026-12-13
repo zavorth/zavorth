@@ -51,7 +51,7 @@ function createTestHarness(tempDir: string) {
   return { sessionService, selectionBridge, commentService, tool };
 }
 
-describe('DesignCommentTool (Wave 3 - zavorth_design_comment)', () => {
+describe('DesignCommentTool (zavorth_design_comment)', () => {
   let tempDir: string;
 
   beforeEach(() => {

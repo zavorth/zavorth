@@ -40,7 +40,7 @@ function createMockCtx(workspace: string, permission = true) {
   };
 }
 
-describe('Wave 6 trust fabric pack', () => {
+describe('Trust fabric pack', () => {
   const tempRoots: string[] = [];
   const prev = { ...process.env };
 

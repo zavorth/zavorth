@@ -3,7 +3,7 @@ import { CanvasPreviewServer } from '../../../../src/domain/surface/application/
 import { CanvasEgressGuardService } from '../../../../src/domain/surface/application/CanvasEgressGuardService.js';
 import type { CanvasSessionSnapshot } from '../../../../src/contracts/runtime/ExecutionEngineContract.js';
 
-describe('CanvasPreviewServer HMR & Variant Routing (Wave 4 - G2)', () => {
+describe('CanvasPreviewServer HMR & Variant Routing', () => {
   let previewServer: CanvasPreviewServer;
 
   beforeEach(() => {

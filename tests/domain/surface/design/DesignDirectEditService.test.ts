@@ -59,7 +59,7 @@ function createTestContext(tempDir: string) {
   };
 }
 
-describe('DesignDirectEditService (Wave 5 - P7 Text & P8 Geometry / Global Apply)', () => {
+describe('DesignDirectEditService (Text & Geometry / Global Apply)', () => {
   let tempDir: string;
 
   beforeEach(() => {

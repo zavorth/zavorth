@@ -4,7 +4,7 @@ import {
 } from '../../../../src/domain/surface/design/DesignSelectionBridge.js';
 import { type DesignSelection } from '../../../../src/domain/ecosystem/application/contracts/DesignSelectionContract.js';
 
-describe('DesignSelectionBridge (Wave 3 - G10 Element Selection)', () => {
+describe('DesignSelectionBridge (Element Selection)', () => {
   let bridge: DesignSelectionBridge;
 
   beforeEach(() => {

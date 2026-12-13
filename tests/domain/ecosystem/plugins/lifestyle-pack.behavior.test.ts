@@ -48,7 +48,7 @@ function createMockCtx(permission = true) {
   return { capabilities, surface, ctx };
 }
 
-describe('Wave 7 lifestyle & demos pack', () => {
+describe('Lifestyle & demos pack', () => {
   const prev = { ...process.env };
 
   afterEach(() => {

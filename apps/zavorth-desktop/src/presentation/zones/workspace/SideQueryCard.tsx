@@ -1,12 +1,14 @@
 import React from 'react';
 import { useStore } from '@nanostores/react';
 import { IconX } from '@tabler/icons-react';
+import { useTranslator } from '@zavorth/ui';
 import {
   $activeSideQuery,
   clearActiveSideQuery,
 } from '@/core/workspace/previewOverlayStore';
 
 export const SideQueryCard: React.FC = () => {
+  const t = useTranslator();
   const sideQuery = useStore($activeSideQuery);
   if (!sideQuery) return null;
 
@@ -36,7 +38,7 @@ export const SideQueryCard: React.FC = () => {
       </div>
       {sideQuery.status === 'loading' && (
         <div className="mt-2 text-[12px] text-zv-muted" data-testid="side-query-loading">
-          Thinking…
+          {t('companion.thinking')}
         </div>
       )}
       {sideQuery.status === 'ready' && (

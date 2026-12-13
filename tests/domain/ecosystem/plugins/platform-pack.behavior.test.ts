@@ -40,7 +40,7 @@ function createMockCtx(permission = true) {
   };
 }
 
-describe('Wave 2 platform pack', () => {
+describe('Platform pack', () => {
   const prevEnv = { ...process.env };
 
   afterEach(() => {

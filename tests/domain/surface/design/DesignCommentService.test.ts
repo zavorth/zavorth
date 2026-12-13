@@ -39,7 +39,7 @@ function createMockSessionService(tempDir: string) {
   return { sessionService, previewServer, traceService };
 }
 
-describe('DesignCommentService (Wave 3 - G11 Comment & Scoped Refinement)', () => {
+describe('DesignCommentService (Comment & Scoped Refinement)', () => {
   let tempDir: string;
   let selectionBridge: DesignSelectionBridge;
 

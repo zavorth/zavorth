@@ -398,7 +398,7 @@ const isCanvasReady = true;
       expect(result.status).toBe('ready');
     });
   });
-  describe('Wave 8: Studio Surface Consolidation, 3-Up Variants, Tokens, Inspector & Critique', () => {
+  describe('Studio Surface Consolidation, 3-Up Variants, Tokens, Inspector & Critique', () => {
     it('renders designMode selector with DRAFT, REVIEW, and PUBLISH states', () => {
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {

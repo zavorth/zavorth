@@ -280,8 +280,9 @@ export async function askSideQuery(rawQuestion: string, deps: SideQueryDeps = {}
     if (ephemeralSessionId) {
       try {
         await deleteSession(ephemeralSessionId);
-      } catch {
+      } catch (error) {
         // Ephemeral cleanup is best effort; the side session is not in the main transcript.
+        rendererLogger.debug('Best-effort ephemeral side-session cleanup failed', error);
       }
     }
   }
@@ -301,7 +302,7 @@ export function sendConversationMessage(input: SendConversationMessageInput) {
         backend: target.backend,
         kind: target.kind,
         status: 'accepted',
-        raw: { ok: true, sessionId: target.sessionId ?? target.id, status: 'accepted' },
+        raw: { ok: true, sessionId: target.kind === 'direct' ? target.sessionId : target.id, status: 'accepted' },
         mentionDeliveries: [],
       };
       return Promise.resolve(result);

@@ -3,7 +3,7 @@ import { UnifiedSlashCommandHandler } from '../../../src/presentation/cli/comman
 import type { CliWriter, ZavorthCliRuntime, ZavorthCliFlags } from '../../../src/presentation/cli/ZavorthCliContract.js';
 import { getGlobalAgentOutputStyleService } from '../../../src/domain/surface/experience/AgentOutputStyleService.js';
 
-describe('UnifiedSlashCommandHandler - /output_style and /brief (Onda 5)', () => {
+describe('UnifiedSlashCommandHandler - /output_style and /brief', () => {
   let lines: string[];
   let errors: string[];
   let writer: CliWriter;

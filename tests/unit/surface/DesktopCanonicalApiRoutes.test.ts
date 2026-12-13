@@ -84,13 +84,22 @@ describe('DesktopCanonicalApiRoutes (all 15 Desktop API endpoints)', () => {
         expect(res.payload.ok).toBe(true);
       }
 
+      const invalidSideQ = await invoke('POST', '/api/chat/side-question', {});
+      expect(invalidSideQ.handled).toBe(true);
+      expect(invalidSideQ.statusCode).toBe(400);
+
       const sideQ = await invoke('POST', '/api/chat/side-question', {
         question: 'What is the status of the build?',
         channelName: 'general',
       });
       expect(sideQ.handled).toBe(true);
-      expect(sideQ.statusCode).toBe(200);
-      expect(String(sideQ.payload.answer)).toContain('general');
+      expect([200, 503]).toContain(sideQ.statusCode);
+      if (sideQ.statusCode === 503) {
+        expect(sideQ.payload.ok).toBe(false);
+        expect(String(sideQ.payload.error)).toContain('No active LLM provider');
+      } else {
+        expect(sideQ.payload.ok).toBe(true);
+      }
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

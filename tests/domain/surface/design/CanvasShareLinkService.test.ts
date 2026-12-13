@@ -39,7 +39,7 @@ function createTestContext(tempDir: string) {
   return { sessionService, traceService, shareService };
 }
 
-describe('CanvasShareLinkService (Wave 7 - P12 Secure Share Links)', () => {
+describe('CanvasShareLinkService (Secure Share Links)', () => {
   let tempDir: string;
 
   beforeEach(() => {

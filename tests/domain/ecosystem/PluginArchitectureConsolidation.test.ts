@@ -10,7 +10,7 @@ import {
   getCreatorPresetDescriptor,
 } from '../../../src/domain/ecosystem/plugins/index.js';
 
-describe('Onda 4: Canonical Plugin Architecture Barrel & Contract Consolidation', () => {
+describe('Canonical Plugin Architecture Barrel & Contract Consolidation', () => {
   it('exports all unified plugin architecture primitives from ecosystem/plugins/index.ts', () => {
     expect(ZAVORTH_PLUGIN_SCHEMA_VERSION).toBe('zavorth.plugin/1');
     expect(ZAVORTH_PLUGIN_CATALOG_SCHEMA_VERSION).toBe('zavorth.plugin-catalog/1');

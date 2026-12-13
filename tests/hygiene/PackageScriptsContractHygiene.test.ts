@@ -1,5 +1,5 @@
 /**
- * Wave 1 hygiene contract: canonical npm script gates must exist, every script
+ * Hygiene contract: canonical npm script gates must exist, every script
  * invoked by automation surfaces (CI, hooks, process files) must resolve, and
  * deprecated entries must stay quarantined in the legacy manifest instead of
  * silently returning to package.json.

@@ -1,5 +1,5 @@
 /**
- * Wave 1 hygiene contract: runtime persona and memory workspace state
+ * Hygiene contract: runtime persona and memory workspace state
  * (USER.md, SOUL.md and siblings) are generated per installation by the
  * first-run personalization flow and must never be versioned. The repository
  * ships factory-neutral *.md.example templates instead.

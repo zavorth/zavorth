@@ -3,7 +3,7 @@ import { initializeBuiltinCommands } from '../../../src/domain/execution/infrast
 import { getBuiltinCommandDescriptors } from '../../../src/domain/execution/infrastructure/commands/BuiltinCommandDescriptors.js';
 import { resolveToolGroupCatalogEntry } from '../../../src/shared/runtime/agent/tools/ToolGroupCatalog.js';
 
-describe('Builtin Wave Commands & Capabilities', () => {
+describe('Builtin Commands & Capabilities', () => {
   beforeAll(() => {
     initializeBuiltinCommands();
   });

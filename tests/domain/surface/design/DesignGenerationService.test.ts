@@ -38,7 +38,7 @@ function createMockServices(tempDir: string) {
   return { previewServer, traceService, sessionService };
 }
 
-describe('DesignGenerationService (Wave 2 - G1 Entry Point)', () => {
+describe('DesignGenerationService (Entry Point)', () => {
   let tempDir: string;
 
   beforeEach(() => {

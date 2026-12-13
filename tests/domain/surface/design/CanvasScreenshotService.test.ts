@@ -40,7 +40,7 @@ function createTestContext(tempDir: string) {
   return { sessionService, visionControlPlane, screenshotService };
 }
 
-describe('CanvasScreenshotService (Wave 6 - P9 Vision Feedback Loop)', () => {
+describe('CanvasScreenshotService (Vision Feedback Loop)', () => {
   let tempDir: string;
 
   beforeEach(() => {

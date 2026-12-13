@@ -5,7 +5,7 @@ import { registerCoreCliDomainCommandPlugins } from '../../../src/domain/ecosyst
 import { handleBackendKernelHttpRequest } from '../../../src/domain/ecosystem/plugins/BackendKernelHttpHandler.js';
 import { UniversalCommandRegistry } from '../../../src/domain/execution/infrastructure/commands/UniversalCommandRegistry.ts';
 
-describe('Onda 8: /api/plugins/kernel/health HTTP Endpoint', () => {
+describe('/api/plugins/kernel/health HTTP Endpoint', () => {
   it('returns PluginArchitectureHealthReport via GET /api/plugins/kernel/health', () => {
     const kernel = new ZavorthPluginKernel();
     const registry = new UniversalCommandRegistry();

@@ -11,6 +11,7 @@ import {
   resetPreviewOverlayStoreForTests,
   setActiveSideQuery,
 } from '../src/core/workspace/previewOverlayStore';
+import { I18nProvider } from '@zavorth/ui';
 import { SideQueryCard } from '../src/presentation/zones/workspace/SideQueryCard';
 
 describe('/btw side query', () => {
@@ -104,7 +105,11 @@ describe('/btw side query', () => {
     const root = createRoot(container);
     try {
       act(() => {
-        root.render(<SideQueryCard />);
+        root.render(
+          <I18nProvider locale="en">
+            <SideQueryCard />
+          </I18nProvider>,
+        );
       });
       expect(container.querySelector('[data-testid="side-query-answer"]')?.textContent).toBe('Side answer');
       const dismiss = container.querySelector('[data-testid="side-query-dismiss"]') as HTMLButtonElement;

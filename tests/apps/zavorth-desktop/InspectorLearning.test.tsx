@@ -55,7 +55,7 @@ function renderWithI18n(ui: React.ReactElement): string {
   return renderToStaticMarkup(<I18nProvider locale="en">{ui}</I18nProvider>);
 }
 
-describe('Wave 3 Inspector & Learning Surfaces Suite', () => {
+describe('Inspector & Learning Surfaces Suite', () => {
   beforeEach(() => {
     resetWatchesForTests();
     resetStarmapForTests();

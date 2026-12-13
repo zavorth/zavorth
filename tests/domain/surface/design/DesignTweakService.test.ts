@@ -47,7 +47,7 @@ function createTestContext(tempDir: string) {
   return { sessionService, previewServer, broadcastTokensMock, broadcastPatchMock, tweakService };
 }
 
-describe('DesignTweakService (Wave 4 - G12 Zero-Token Sliders)', () => {
+describe('DesignTweakService (Zero-Token Sliders)', () => {
   let tempDir: string;
 
   beforeEach(() => {

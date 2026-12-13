@@ -2,7 +2,7 @@ import { createSpecializedRegistrars } from '../../../../src/domain/ecosystem/ap
 
 type PluginCapabilityHandler = (...args: unknown[]) => unknown;
 
-describe('PluginSpecializedRegistrars (Wave 0)', () => {
+describe('PluginSpecializedRegistrars', () => {
   function host() {
     const capabilities = new Map<string, PluginCapabilityHandler>();
     const findings: string[] = [];

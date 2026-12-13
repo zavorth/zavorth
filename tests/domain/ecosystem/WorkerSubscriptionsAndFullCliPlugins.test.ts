@@ -24,7 +24,7 @@ afterEach(() => {
   }
 });
 
-describe('Onda 6: Worker Event Subscriptions (ctx.on) & Full CLI Domain Command Coverage', () => {
+describe('Worker Event Subscriptions (ctx.on) & Full CLI Domain Command Coverage', () => {
   it('delivers host kernel events to ctx.on inside worker_threads and forwards worker replies', async () => {
     const root = createTempDir();
     const entry = path.join(root, 'sub-worker.mjs');

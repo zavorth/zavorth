@@ -18,7 +18,7 @@ import {
   RadarPingProviderResponseSchema,
 } from '../../../../../src/domain/surface/presentation/wire/CanonicalWireContracts.js';
 
-describe('Onda 10: Canonical Zod Wire Protocol & Modular Locales', () => {
+describe('Canonical Zod Wire Protocol & Modular Locales', () => {
   describe('CanonicalWireProtocol (Zod Schema IPC Boundary)', () => {
     let wire: CanonicalWireProtocol;
 

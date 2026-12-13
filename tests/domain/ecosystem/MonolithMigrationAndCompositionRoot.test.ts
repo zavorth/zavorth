@@ -17,7 +17,7 @@ afterEach(() => {
   RuntimeCompositionRoot.resetForTests();
 });
 
-describe('Onda 2: RuntimeCompositionRoot Kernel IoC & Migrated CLI Command Plugins', () => {
+describe('RuntimeCompositionRoot Kernel IoC & Migrated CLI Command Plugins', () => {
   it('registers core CLI domain command plugins (models, plugins, output-style) and supports toggle/exec', async () => {
     const kernel = new ZavorthPluginKernel();
     const registry = new UniversalCommandRegistry();

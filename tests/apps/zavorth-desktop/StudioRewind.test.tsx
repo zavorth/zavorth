@@ -61,7 +61,7 @@ function renderWithI18n(ui: React.ReactElement): string {
   return renderToStaticMarkup(<I18nProvider locale="en">{ui}</I18nProvider>);
 }
 
-describe('Wave 3 Phase 3 Marcos 3.1-3.2: Studio, Rewind & Isolated Worktrees', () => {
+describe('Studio, Rewind & Isolated Worktrees', () => {
   beforeEach(() => {
     resetPreviewOverlayStoreForTests();
     resetCodingStatusStoreForTests();
@@ -78,7 +78,7 @@ describe('Wave 3 Phase 3 Marcos 3.1-3.2: Studio, Rewind & Isolated Worktrees', (
     it('packs and unpacks session bundles preserving data and checksum integrity', async () => {
       const input: BundlePackInput = {
         sessionId: 'test-session-001',
-        title: 'Wave 3 Testing Session',
+        title: 'Studio Testing Session',
         workspaceCwd: 'C:/DEV WORKSPACE',
         model: 'gemini-1.5-pro',
         createdAt: 1700000000000,

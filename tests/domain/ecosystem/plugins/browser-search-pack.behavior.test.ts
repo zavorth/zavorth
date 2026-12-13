@@ -29,7 +29,7 @@ function createMockCtx(permission = true) {
   };
 }
 
-describe('Wave 5 browser & search pack', () => {
+describe('Browser & search pack', () => {
   const prev = { ...process.env };
 
   afterEach(() => {

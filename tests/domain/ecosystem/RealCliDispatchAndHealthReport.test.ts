@@ -13,7 +13,7 @@ afterEach(() => {
   resetBoundCoreCliCommandHandlersForTests();
 });
 
-describe('Onda 7: Live CLI Handler Binding & Plugin Architecture Health Report', () => {
+describe('Live CLI Handler Binding & Plugin Architecture Health Report', () => {
   it('routes migrated CLI command plugins to live bound handlers without circular coupling', async () => {
     const kernel = new ZavorthPluginKernel();
     const registry = new UniversalCommandRegistry();

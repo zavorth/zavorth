@@ -22,7 +22,7 @@ afterEach(() => {
   }
 });
 
-describe('Onda 3 E2E: Full Declarative Boot -> Forge -> Edit -> Worker RPC -> Governance -> Restart -> Rollback', () => {
+describe('E2E Plugin Lifecycle: Declarative Boot -> Forge -> Edit -> Worker RPC -> Governance -> Restart -> Rollback', () => {
   it('completes full backend plugin lifecycle end-to-end with persisted governance across restarts', async () => {
     const root = createTempDir();
     const profilePath = path.join(root, 'backend-plugin-profile.json');

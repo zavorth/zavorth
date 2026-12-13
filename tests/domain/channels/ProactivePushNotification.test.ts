@@ -5,7 +5,7 @@ import {
 } from '../../../src/domain/channels/application/ProactivePushNotificationService.ts';
 import { attachProactivePushToChannelRegistry } from '../../../src/domain/channels/application/ProactivePushChannelBridge.ts';
 
-describe('Wave 4 — Agnostic ProactivePushNotificationService', () => {
+describe('Agnostic ProactivePushNotificationService', () => {
   it('suppresses pushes when operator is focused or turn duration is below threshold', async () => {
     let focused = true;
     const delivered: ProactivePushEvent[] = [];

@@ -48,7 +48,7 @@ function createTestContext(tempDir: string) {
   return { sessionService, critiqueService };
 }
 
-describe('DesignCritiqueService (Wave 6 - P10 A11y Audit & Contrast Engine)', () => {
+describe('DesignCritiqueService (A11y Audit & Contrast Engine)', () => {
   let tempDir: string;
 
   beforeEach(() => {

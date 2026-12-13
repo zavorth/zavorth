@@ -9,7 +9,7 @@ import {
   parseExternalHarnessDirective,
 } from '../../../src/domain/execution/application/ExternalHarnessTurnRouter.ts';
 
-describe('Wave 3 — Continuous Intelligence & Session Tree', () => {
+describe('Continuous Intelligence & Session Tree', () => {
   const tempDirs: string[] = [];
 
   afterEach(() => {

@@ -52,7 +52,7 @@ function createTestHarness(tempDir: string) {
   return { sessionService, previewServer, broadcastTokensMock, broadcastPatchMock, tweakService, tool };
 }
 
-describe('DesignTweakTool (Wave 4 - zavorth_design_tweak)', () => {
+describe('DesignTweakTool (zavorth_design_tweak)', () => {
   let tempDir: string;
 
   beforeEach(() => {

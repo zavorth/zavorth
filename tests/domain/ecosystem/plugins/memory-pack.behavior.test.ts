@@ -34,7 +34,7 @@ function createMockCtx(workspace: string, permission = true) {
   };
 }
 
-describe('Wave 3 memory pack', () => {
+describe('Memory pack', () => {
   const tempRoots: string[] = [];
 
   afterEach(() => {

@@ -26,7 +26,7 @@ afterEach(() => {
   }
 });
 
-describe('Onda 1: ServiceRegistry <-> ZavorthPluginKernel Mirror & Worker Bidirectional RPC', () => {
+describe('ServiceRegistry <-> ZavorthPluginKernel Mirror & Worker Bidirectional RPC', () => {
   it('mirrors ServiceRegistry registrations and disposables into ZavorthPluginKernel and honors kernel disable/enable', () => {
     const token = ServiceTokens.SecurityAuditLogger;
     const fakeLogger = { log: vi.fn() } as never;

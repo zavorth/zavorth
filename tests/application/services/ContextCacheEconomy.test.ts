@@ -16,7 +16,7 @@ import { createToolCallProxyCommandDescriptor } from '../../../src/domain/execut
 import type { UnifiedToolSearchEngine } from '../../../src/runtime/agent/tools/UnifiedToolSearchEngine.ts';
 import { SessionSearchFts5Tool } from '../../../src/domain/ecosystem/tools/SessionSearchFts5Tool.ts';
 
-describe('Wave 2 Context, Prompt Cache & Token Economy', () => {
+describe('Context, Prompt Cache & Token Economy', () => {
   it('freezes MEMORY.md and USER.md across mid-session disk edits until invalidated', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-mem-freeze-'));
     try {
