@@ -127,9 +127,10 @@ export function openFileInStudio(
   const existingTab = currentTabs.find((t) => t.path === filePath || t.name === filePath);
 
   if (existingTab) {
-    if (content !== undefined || originalContent !== undefined) {
+    if (content !== undefined || originalContent !== undefined || binaryData !== undefined) {
       const nextContent = content ?? existingTab.content;
       const nextOriginal = originalContent ?? existingTab.originalContent;
+      const nextBinary = binaryData ?? existingTab.binaryData;
       $studioOpenTabs.set(
         currentTabs.map((t) =>
           t.id === existingTab.id
@@ -137,6 +138,7 @@ export function openFileInStudio(
                 ...t,
                 content: nextContent,
                 originalContent: nextOriginal,
+                binaryData: nextBinary,
                 isDirty: nextContent !== nextOriginal,
               }
             : t,

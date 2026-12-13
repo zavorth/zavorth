@@ -14,7 +14,7 @@ import {
 import {
   mountDiscoveredDesktopPlugins,
   unloadDesktopRuntimePlugins,
-} from '../src/core/plugins/DesktopPluginRuntimeLoader';
+} from '../src/presentation/zones/plugins/DesktopPluginRuntimeLoader';
 import { activeSurfaceStore, openSurface } from '../src/core/shell/SurfaceBus';
 
 describe('Phase 3 — Dynamic Desktop Surface Plugins & Core Migration', () => {

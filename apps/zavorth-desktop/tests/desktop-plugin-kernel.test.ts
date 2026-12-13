@@ -6,7 +6,7 @@ import {
 import {
   mountDiscoveredDesktopPlugins,
   unloadDesktopRuntimePlugins,
-} from '../src/core/plugins/DesktopPluginRuntimeLoader';
+} from '../src/presentation/zones/plugins/DesktopPluginRuntimeLoader';
 import {
   $pluginSlots,
   $pluginTabs,

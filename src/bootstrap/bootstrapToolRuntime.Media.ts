@@ -17,6 +17,8 @@ import { ImageGenComfyUITool } from '../domain/channels/media/ImageGenComfyUIToo
 import { VideoGenRunwayTool } from '../domain/channels/media/VideoGenRunwayTool.js';
 import { SpotifyPlayerTool } from '../domain/ecosystem/tools/SpotifyPlayerTool.js';
 import { ZavorthChartGeneratorTool } from '../domain/ecosystem/tools/ZavorthChartGeneratorTool.js';
+import { VisualArtifactTool } from '../domain/ecosystem/tools/VisualArtifactTool.js';
+import { ZavorthVideoDetectiveTool } from '../domain/ecosystem/tools/ZavorthVideoDetectiveTool.js';
 import { SandboxServeTool } from '../domain/ecosystem/tools/SandboxServeTool.js';
 import { WebCaptureTool } from '../domain/ecosystem/tools/WebCaptureTool.js';
 import { registerDesignTools } from './bootstrapToolRuntime.Media.Design.js';
@@ -27,7 +29,7 @@ import {
   absorbSpeechSynthesisAdapters,
   absorbSpeechTranscriptionAdapters,
 } from '../domain/providers/infrastructure/fabric/AdapterFabricAbsorption.js';
-import { AiGatewayImageGenerationAdapter } from '../domain/channels/infrastructure/adapters/media/AiGatewayImageGenerationAdapter.js';
+import { buildDefaultMediaGenerationAdapters } from '../domain/channels/application/MediaGenerationService.js';
 
 export function registerMediaTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new ImageGenerationTool());
@@ -66,10 +68,11 @@ export function registerMediaTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new VideoGenRunwayTool());
   toolRegistry.register(new SpotifyPlayerTool());
   toolRegistry.register(new ZavorthChartGeneratorTool());
+  toolRegistry.register(new VisualArtifactTool());
+  toolRegistry.register(new ZavorthVideoDetectiveTool());
 
-  // Default image capability joins the Fabric index (same config as the
-  // MediaGenerationService default adapter; the service keeps executing).
-  absorbMediaGenerationAdapters(adapterFabric, [new AiGatewayImageGenerationAdapter()]);
+  // Default & env-configured image/video adapters join the Fabric index.
+  absorbMediaGenerationAdapters(adapterFabric, buildDefaultMediaGenerationAdapters());
 
   registerDesignTools(toolRegistry);
   toolRegistry.register(new SandboxServeTool());

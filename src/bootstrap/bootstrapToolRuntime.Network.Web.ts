@@ -11,6 +11,7 @@ import { ZavorthPolicyEnforcerTool } from '../domain/ecosystem/tools/ZavorthPoli
 import { ZavorthApiClientTool } from '../domain/ecosystem/tools/ZavorthApiClientTool.js';
 import { WebFirecrawlTool } from '../domain/ecosystem/search/WebFirecrawlTool.js';
 import { SearchSearXNGTool } from '../domain/ecosystem/search/SearchSearXNGTool.js';
+import { EpistemicWebExtractTool } from '../domain/ecosystem/tools/EpistemicWebExtractTool.js';
 
 export function registerNetworkWebTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new ZavorthStealthBrowseTool());
@@ -25,4 +26,5 @@ export function registerNetworkWebTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new ZavorthApiClientTool());
   toolRegistry.register(new WebFirecrawlTool());
   toolRegistry.register(new SearchSearXNGTool());
+  toolRegistry.register(new EpistemicWebExtractTool());
 }

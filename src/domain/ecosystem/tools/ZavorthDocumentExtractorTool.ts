@@ -111,7 +111,7 @@ export class ZavorthDocumentExtractorTool extends BaseTool {
       'pdf', 'docx', 'doc', 'xlsx', 'xls', 'pptx', 'ppt',
       'csv', 'tsv', 'html', 'htm', 'rtf', 'odt', 'ods', 'odp',
       'txt', 'md', 'json', 'xml', 'yaml', 'yml', 'toml',
-      'epub', 'mobi',
+      'epub',
     ];
 
     if (!supportedFormats.includes(ext)) {
@@ -200,6 +200,12 @@ export class ZavorthDocumentExtractorTool extends BaseTool {
           return this.extractJson(filePath, baseResult);
         case 'xml':
           return this.extractXml(filePath, baseResult);
+        case 'odt':
+        case 'ods':
+        case 'odp':
+          return await this.extractOpenDocument(filePath, baseResult);
+        case 'epub':
+          return await this.extractEpub(filePath, baseResult);
         case 'txt':
         case 'md':
         case 'yaml':
@@ -216,11 +222,98 @@ export class ZavorthDocumentExtractorTool extends BaseTool {
   }
   }
 
+  private async extractOpenDocument(filePath: string, base: ExtractionResult): Promise<ExtractionResult> {
+    const JSZip = (await import('jszip')).default;
+    const zip = await JSZip.loadAsync(fs.readFileSync(filePath));
+    const contentXml = zip.file('content.xml');
+    if (!contentXml) {
+      return { ...base, error: 'Invalid OpenDocument archive: content.xml not found.' };
+    }
+    const xml = await contentXml.async('string');
+    const text = xml
+      .replace(/<text:p[^>]*>/gi, '\n')
+      .replace(/<table:table-row[^>]*>/gi, '\n')
+      .replace(/<table:table-cell[^>]*>/gi, '\t')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/[ \t]+/g, ' ')
+      .replace(/\n\s+/g, '\n')
+      .trim();
+    return {
+      ...base,
+      success: true,
+      extracted_text: text,
+      metadata: { tool: 'jszip-odf' },
+    };
+  }
+
+  private async extractEpub(filePath: string, base: ExtractionResult): Promise<ExtractionResult> {
+    const JSZip = (await import('jszip')).default;
+    const zip = await JSZip.loadAsync(fs.readFileSync(filePath));
+    const htmlEntries = Object.keys(zip.files)
+      .filter((name) => !zip.files[name].dir && /\.(xhtml|html|htm)$/i.test(name))
+      .sort((a, b) => a.localeCompare(b));
+    if (htmlEntries.length === 0) {
+      return { ...base, error: 'Invalid EPUB archive: no HTML/XHTML chapters found.' };
+    }
+    const parts: string[] = [];
+    for (const entryName of htmlEntries) {
+      const html = await zip.file(entryName)!.async('string');
+      const cleaned = html
+        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (cleaned) parts.push(cleaned);
+    }
+    return {
+      ...base,
+      success: true,
+      extracted_text: parts.join('\n\n'),
+      metadata: { tool: 'jszip-epub', chapters: parts.length },
+    };
+  }
+
   private async extractPdf(
     filePath: string,
     base: ExtractionResult,
     options: { extractTables: boolean; extractImages: boolean; useOcr: boolean; pageRange: string; language: string },
   ): Promise<ExtractionResult> {
+    if (!options.useOcr) {
+      try {
+        const { UniversalDocumentExtractionAdapter } = await import(
+          '../infrastructure/adapters/UniversalDocumentExtractionAdapter.js'
+        );
+        const adapter = new UniversalDocumentExtractionAdapter();
+        const extracted = await adapter.extract({
+          bytes: fs.readFileSync(filePath),
+          fileName: path.basename(filePath),
+          mimeType: 'application/pdf',
+        });
+        const extractedText = (extracted.text || '').trim();
+        if (extractedText) {
+          const pages = this.parsePageRange(options.pageRange);
+          const allPages = extractedText.split('\f');
+          const scopedText = pages.length > 0
+            ? pages
+                .map((p) => allPages[p - 1] ?? '')
+                .filter((p) => p.trim().length > 0)
+                .join('\n\n')
+            : extractedText;
+          return {
+            ...base,
+            success: true,
+            extracted_text: (scopedText || extractedText).trim(),
+            page_count: allPages.length || undefined,
+            tables: options.extractTables ? this.parseTablesFromText(scopedText || extractedText) : undefined,
+            metadata: { tool: extracted.metadata?.parserEngine || 'pdfjs-dist' },
+          };
+        }
+      } catch (adapterErr: unknown) {
+        logger.debug('[Zavorth Document Extractor] In-process pdfjs-dist extraction failed, falling back to pdftotext', adapterErr);
+      }
+    }
+
     const { execFileSync } = await import('child_process');
 
     try {

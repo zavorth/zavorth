@@ -526,14 +526,15 @@ export class TelegramMediaController {
     isOdt: boolean;
   }): Promise<string> {
     if (input.isPdf) {
-      const _pdfMod: Record<string, unknown> = await loadOptionalDependency<Record<string, unknown>>(
-        'pdf-parse',
-        'media',
-        t('media.pdf_reader_missing'),
+      const { UniversalDocumentExtractionAdapter } = await import(
+        '../../../../../ecosystem/infrastructure/adapters/UniversalDocumentExtractionAdapter.js'
       );
-      const pdfParse = (_pdfMod.default || _pdfMod) as (buffer: Buffer) => Promise<{ text: string }>;
-      const pdfData = await pdfParse(input.buffer);
-      return String(pdfData.text || '');
+      const extracted = await new UniversalDocumentExtractionAdapter().extract({
+        bytes: input.buffer,
+        fileName: path.basename(input.filePath),
+        mimeType: 'application/pdf',
+      });
+      return String(extracted.text || '');
     }
 
     if (input.isDocx) {

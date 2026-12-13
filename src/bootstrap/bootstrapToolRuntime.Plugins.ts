@@ -1,6 +1,8 @@
 import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import type { ToolHookPipelineService } from '../domain/workspace/application/ToolHookPipelineService.js';
 import { logger } from '../logger.js';
+import { CodexFacade } from '../domain/memory/codex/CodexFacade.js';
+import { registerCodexTools } from '../domain/memory/codex/tools/index.js';
 import {
   registerPluginSkillTools,
   registerPluginMarketplaceTools,
@@ -162,6 +164,12 @@ export function initializePluginRuntime(
   }
   if (!toolRegistry.getTool(zavorthVideoAnalyzer.name)) {
     toolRegistry.register(zavorthVideoAnalyzer);
+  }
+  try {
+    const codexFacade = new CodexFacade();
+    registerCodexTools(toolRegistry, codexFacade);
+  } catch (error: unknown) {
+    logger.warn('[BOOT] Codex tools registration skipped:', error);
   }
   const usageAnalytics = createUsageAnalyticsService();
   const costAnalytics = createCostAnalyticsService();

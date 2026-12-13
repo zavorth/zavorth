@@ -210,6 +210,7 @@ export interface ReadFileResult {
   readonly path: string;
   readonly relativePath: string;
   readonly content: string;
+  readonly binaryBase64?: string;
   readonly language: string;
   readonly size: number;
   readonly mtimeMs?: number;

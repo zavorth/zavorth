@@ -402,25 +402,61 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     const stream = this.inner.streamChat(prepared.finalMessages, tools, callOptions);
     let terminalDoneEmitted = false;
     let fallbackResponse: LlmResponse | null = null;
+    const guardEmulatedMarkup = Boolean(
+      tools && tools.length > 0 && prepared.constrainedPlan?.receipt !== 'native_constrained',
+    );
+    let bufferingToolMarkup = false;
+    let bufferedRawDelta = '';
+
+    const mayStartToolMarkup = (text: string): boolean => {
+      const trimmed = text.trimStart();
+      return (
+        trimmed.includes('<tool_call') ||
+        trimmed.includes('<function') ||
+        trimmed.includes('{"tool"') ||
+        trimmed.includes('```json') ||
+        trimmed.endsWith('<') ||
+        trimmed.endsWith('{') ||
+        trimmed.endsWith('`')
+      );
+    };
 
     for await (const event of stream) {
       if (event.type === 'done' && event.response) {
         terminalDoneEmitted = true;
         const finalized = await this.finalizeCanonicalResponse(event.response, prepared, tools, callOptions, receipts);
+        if (bufferingToolMarkup && !finalized.toolCalls?.length && bufferedRawDelta) {
+          yield { type: 'delta', delta: bufferedRawDelta };
+        }
         yield { ...event, response: finalized };
         continue;
       }
       if (event.response) {
         fallbackResponse = event.response;
       }
+      if (guardEmulatedMarkup && event.type === 'delta' && typeof event.delta === 'string') {
+        if (bufferingToolMarkup) {
+          bufferedRawDelta += event.delta;
+          continue;
+        }
+        if (mayStartToolMarkup(event.delta)) {
+          bufferingToolMarkup = true;
+          bufferedRawDelta = event.delta;
+          continue;
+        }
+      }
       yield event;
     }
 
     if (!terminalDoneEmitted && fallbackResponse) {
+      const finalized = await this.finalizeCanonicalResponse(fallbackResponse, prepared, tools, callOptions, receipts);
+      if (bufferingToolMarkup && !finalized.toolCalls?.length && bufferedRawDelta) {
+        yield { type: 'delta', delta: bufferedRawDelta };
+      }
       yield {
         type: 'done',
         done: true,
-        response: await this.finalizeCanonicalResponse(fallbackResponse, prepared, tools, callOptions, receipts),
+        response: finalized,
       };
     }
   }

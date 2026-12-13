@@ -1066,7 +1066,18 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                   type="button"
                   onClick={() => {
                     if (!activeFile) return;
-                    openFileInStudio(activeFile.relativePath || activeFile.path, activeFile.content, activeFile.language);
+                    let binaryData: Uint8Array | undefined;
+                    if (activeFile.binaryBase64) {
+                      try {
+                        const raw = atob(activeFile.binaryBase64);
+                        const bytes = new Uint8Array(raw.length);
+                        for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
+                        binaryData = bytes;
+                      } catch {
+                        binaryData = undefined;
+                      }
+                    }
+                    openFileInStudio(activeFile.relativePath || activeFile.path, activeFile.content, activeFile.language, undefined, binaryData);
                     onOpenFileInStudio?.(activeFile.relativePath || activeFile.path);
                   }}
                   className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] bg-zv-sunken/60 hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer mr-1"

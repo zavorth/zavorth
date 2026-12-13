@@ -12,6 +12,7 @@ import { LlmScheduleResolverService } from '../../src/domain/execution/applicati
 import { resolveSchedulerEngineOnce } from '../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import { ZavorthMemoryLearningLoopService } from '../domain/memory/application/ZavorthMemoryLearningLoopService.js';
 import { createMemoryDreamTickListener } from '../domain/memory/application/dreaming/index.js';
+import { MnemosDreamConsolidationService } from '../domain/memory/application/services/MnemosDreamConsolidationService.js';
 import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
 import { loadAutomationsYaml } from '../shared/config/automationsGate.js';
@@ -81,6 +82,12 @@ export function wireAutonomyPlanes(services: {
   resolveSchedulerEngineOnce().registerTickListener(createMemoryDreamTickListener({
     memoryLoop: new ZavorthMemoryLearningLoopService(),
   }));
+
+  try {
+    MnemosDreamConsolidationService.getInstance({ autoAttachChatStream: true }).startIdleMonitor();
+  } catch (error: unknown) {
+    logger.warn('[BOOT] MnemosDreamConsolidationService skipped:', error);
+  }
 
   let goalLoopDaemon: GoalLoopDaemonService | null = null;
   if (config.goalLoopDaemonEnabled) {

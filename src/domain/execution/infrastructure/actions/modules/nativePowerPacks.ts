@@ -249,8 +249,8 @@ async function memoryMutate(input: ZavorthActionHandlerInput, action: ZavorthMem
   });
 }
 
-function documentsExtract(input: ZavorthActionHandlerInput): ZavorthActionResult {
-  const extracted = service(input.root).extractDocument({
+async function documentsExtract(input: ZavorthActionHandlerInput): Promise<ZavorthActionResult> {
+  const extracted = await service(input.root).extractDocumentAsync({
     filePath: text(input.args.filePath || input.args.path),
     maxChars: Number(input.args.maxChars || 4000),
   });
@@ -278,12 +278,12 @@ function wikiSearch(input: ZavorthActionHandlerInput): ZavorthActionResult {
   });
 }
 
-function mediaImageGenerate(input: ZavorthActionHandlerInput): ZavorthActionResult {
+async function mediaImageGenerate(input: ZavorthActionHandlerInput): Promise<ZavorthActionResult> {
   const prompt = text(input.args.prompt);
   if (!prompt) return block(input, 'Missing image prompt.', ['Provide args.prompt.']);
   const preview = previewOnly(input, 'Media image generation preview.', { promptPreview: prompt.slice(0, 240), style: text(input.args.style, 'native') });
   if (preview) return preview;
-  const artifact = service(input.root).generateImageArtifact({ prompt, style: text(input.args.style, 'native') });
+  const artifact = await service(input.root).generateImageArtifactAsync({ prompt, style: text(input.args.style, 'native') });
   return artifactResult(input, artifact);
 }
 
@@ -296,19 +296,27 @@ function mediaSpeechSynthesize(input: ZavorthActionHandlerInput): ZavorthActionR
   return artifactResult(input, artifact);
 }
 
-function mediaImageAnalyze(input: ZavorthActionHandlerInput): ZavorthActionResult {
+async function mediaImageAnalyze(input: ZavorthActionHandlerInput): Promise<ZavorthActionResult> {
   const filePath = text(input.args.filePath || input.args.path);
   if (!filePath) return block(input, 'Missing image path.', ['Provide args.filePath.']);
   const preview = previewOnly(input, 'Image analysis preview.', { filePath, rawBytesSerialized: false });
   if (preview) return preview;
-  const analysis = service(input.root).analyzeImage({ filePath });
+  const analysis = await service(input.root).analyzeImageAsync({
+    filePath,
+    prompt: text(input.args.prompt, '') || undefined,
+  });
   return result({
     ok: analysis.ok,
     actionId: input.actionId,
     operation: input.operation,
     status: analysis.ok ? 'applied' : 'blocked',
     summary: analysis.summary,
-    lines: [`File: ${analysis.file}`, `Mime: ${analysis.mimeType}`, `Bytes: ${analysis.bytes}`],
+    lines: [
+      `File: ${analysis.file}`,
+      `Mime: ${analysis.mimeType}`,
+      `Bytes: ${analysis.bytes}`,
+      ...(analysis.description ? [`Description: ${analysis.description}`] : []),
+    ],
     data: analysis as unknown as Record<string, unknown>,
   });
 }

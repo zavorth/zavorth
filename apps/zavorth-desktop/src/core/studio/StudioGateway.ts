@@ -16,6 +16,20 @@ const initialStudioState: StudioState = {
 
 export const studioStateStore = atom<StudioState>(initialStudioState);
 
+function decodeBase64ToBytes(base64?: string): Uint8Array | undefined {
+  if (!base64) return undefined;
+  try {
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  } catch {
+    return undefined;
+  }
+}
+
 export const openInStudio = (req: StudioNavigationRequest): void => {
   const targetMode = req.viewMode ?? (req.action === 'diff' ? 'diff' : undefined);
   openFileInStudio(
@@ -37,8 +51,9 @@ export const openInStudio = (req: StudioNavigationRequest): void => {
     void getWorkspaceGatewayPort()
       .readWorkspaceFile(req.filePath)
       .then((res) => {
-        if (typeof res.content === 'string') {
-          openFileInStudio(req.filePath, res.content, req.language, targetMode, undefined, res.content);
+        const binaryData = decodeBase64ToBytes(res.binaryBase64);
+        if (typeof res.content === 'string' || binaryData) {
+          openFileInStudio(req.filePath, res.content, req.language, targetMode, binaryData, res.content);
         }
       })
       .catch(() => {

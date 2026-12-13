@@ -43,7 +43,25 @@ export class DocumentIntelligenceService {
     if (!fs.existsSync(filePath)) return `Error: "${filePath}" not found.`;
 
     const metadata = this.getMetadata(filePath);
-    const content = this.extractText(filePath);
+    const ext = path.extname(filePath).toLowerCase();
+    let content = '';
+    if (ext === '.pdf' || ext === '.docx' || ext === '.xlsx' || ext === '.pptx') {
+      try {
+        const { UniversalDocumentExtractionAdapter } = await import(
+          './infrastructure/adapters/UniversalDocumentExtractionAdapter.js'
+        );
+        const extracted = await new UniversalDocumentExtractionAdapter().extract({
+          bytes: fs.readFileSync(filePath),
+          fileName: path.basename(filePath),
+        });
+        content = extracted.text || '';
+      } catch (err: unknown) {
+        logger.debug('[Document Intelligence] In-process extraction failed, falling back to sync extractor', err);
+      }
+    }
+    if (!content) {
+      content = this.extractText(filePath);
+    }
     const llmLanguage = await this.detectByLLM(content.slice(0, 500));
     if (llmLanguage) {
       metadata.language = llmLanguage;
@@ -283,7 +301,7 @@ export class DocumentIntelligenceService {
   private detectByScript(text: string): string | null {
     for (const char of text) {
       const code = char.charCodeAt(0);
-      if ((code >= 0x3040 && code <= 0x309f) || (code >= 0x30a0 && code <= 0x30ff)) return 'already';
+      if ((code >= 0x3040 && code <= 0x309f) || (code >= 0x30a0 && code <= 0x30ff)) return 'ja';
       if (code >= 0x4e00 && code <= 0x9fff) return 'zh';
       if (code >= 0xac00 && code <= 0xd7af) return 'ko';
       if (code >= 0x0400 && code <= 0x04ff) return 'ru';

@@ -4,6 +4,7 @@ import { BaseTool } from './BaseTool.js';
 import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type {
+  CanonicalDocumentTable,
   CanonicalSheet,
   CanonicalSlide,
   DocumentFormat,
@@ -103,6 +104,7 @@ export class DocumentGenerateTool extends BaseTool {
         : path.join(process.cwd(), 'data', 'runtime', 'artifacts');
 
     try {
+      const parsedTables = parseCanonicalTables(args.tables);
       const generatorService = UniversalDocumentGeneratorService.getInstance();
       const generated = await generatorService.generate(
         {
@@ -110,6 +112,7 @@ export class DocumentGenerateTool extends BaseTool {
           description,
           author,
           rawMarkdown: content,
+          ...(parsedTables ? { sections: [{ heading: title, tables: parsedTables }] } : {}),
           sheets: parseCanonicalSheets(args.sheets),
           slides: parseCanonicalSlides(args.slides),
         },
@@ -150,6 +153,23 @@ export class DocumentGenerateTool extends BaseTool {
       );
     }
   }
+}
+
+function parseCanonicalTables(input: unknown): CanonicalDocumentTable[] | undefined {
+  if (!Array.isArray(input)) return undefined;
+  const result: CanonicalDocumentTable[] = [];
+  for (const item of input) {
+    if (typeof item === 'object' && item !== null && 'headers' in item && 'rows' in item) {
+      const tbl = item as { headers?: unknown[]; rows?: unknown[][] };
+      result.push({
+        headers: Array.isArray(tbl.headers) ? tbl.headers.map(String) : [],
+        rows: Array.isArray(tbl.rows)
+          ? tbl.rows.map((r) => (Array.isArray(r) ? r.map(String) : []))
+          : [],
+      });
+    }
+  }
+  return result.length > 0 ? result : undefined;
 }
 
 function parseCanonicalSheets(input: unknown): CanonicalSheet[] | undefined {

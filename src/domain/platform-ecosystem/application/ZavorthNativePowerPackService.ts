@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
+import { logger } from '../../../logger.js';
 
 export type ZavorthNativePowerPackRuntime = {
   projectRoot?: string;
@@ -67,6 +68,8 @@ export type ZavorthNativePowerPackImageAnalysis = {
   mimeType: string;
   sha256: string;
   rawBytesSerialized: false;
+  description?: string;
+  analysisEngine?: string;
 };
 
 const GOOGLE_ACTIONS = [
@@ -221,6 +224,55 @@ export class ZavorthNativePowerPackService {
     };
   }
 
+  public async extractDocumentAsync(input: { filePath?: string | null; maxChars?: number | null }): Promise<ZavorthNativePowerPackDocumentResult> {
+    const resolved = this.resolveWorkspaceFile(input.filePath);
+    if (!resolved.ok) {
+      return {
+        ok: false,
+        status: 'blocked',
+        summary: resolved.reason,
+        file: '',
+        bytes: 0,
+        textPreview: '',
+      };
+    }
+    const ext = path.extname(resolved.absolute).toLowerCase();
+    const binaryDocExtensions = new Set(['.pdf', '.docx', '.pptx', '.xlsx']);
+    if (binaryDocExtensions.has(ext)) {
+      try {
+        const { UniversalDocumentExtractionAdapter } = await import(
+          '../../ecosystem/infrastructure/adapters/UniversalDocumentExtractionAdapter.js'
+        );
+        const bytes = fs.readFileSync(resolved.absolute);
+        const extracted = await new UniversalDocumentExtractionAdapter().extract({
+          bytes,
+          fileName: path.basename(resolved.absolute),
+        });
+        const maxChars = boundedNumber(input.maxChars, 4000, 200, 24000);
+        const text = extracted.text || '';
+        return {
+          ok: true,
+          status: 'ok',
+          summary: `Extracted ${Math.min(text.length, maxChars)} character(s) from ${resolved.relative} via ${extracted.metadata?.parserEngine || ext}.`,
+          file: resolved.relative,
+          bytes: bytes.length,
+          textPreview: redactSensitiveText(text).slice(0, maxChars),
+        };
+      } catch (error: unknown) {
+        logger.warn('[ZavorthNativePowerPackService] Binary document extraction failed', { file: resolved.relative, error });
+        return {
+          ok: false,
+          status: 'blocked',
+          summary: `Document extraction failed for ${resolved.relative}.`,
+          file: resolved.relative,
+          bytes: 0,
+          textPreview: '',
+        };
+      }
+    }
+    return this.extractDocument(input);
+  }
+
   public searchWiki(input: { query?: string | null; limit?: number | null }): ZavorthNativePowerPackWikiResult {
     const query = clean(input.query);
     if (!query) {
@@ -258,6 +310,38 @@ export class ZavorthNativePowerPackService {
       '</svg>',
     ].join('');
     return this.writeArtifact('media-artifacts', 'image', 'svg', svg);
+  }
+
+  public async generateImageArtifactAsync(input: { prompt?: string | null; style?: string | null }): Promise<ZavorthNativePowerPackArtifactResult> {
+    const prompt = clean(input.prompt);
+    if (!prompt) return artifactBlocked('Image prompt is required.');
+    try {
+      const { MediaGenerationService } = await import('../../channels/application/MediaGenerationService.js');
+      const service = new MediaGenerationService();
+      const generated = await service.generate({
+        prompt,
+        modality: 'image',
+        count: 1,
+        style: clean(input.style) || undefined,
+      });
+      const first = generated.artifacts?.[0];
+      if (generated.ok && first?.filePath) {
+        const relative = path.isAbsolute(first.filePath)
+          ? path.relative(this.projectRoot, first.filePath).replace(/\\/g, '/')
+          : first.filePath;
+        return {
+          ok: true,
+          status: 'ok',
+          summary: `Generated image artifact via MediaGenerationService (${first.mimeType}).`,
+          artifactPath: relative,
+          bytes: first.byteLength ?? 0,
+          format: first.mimeType?.split('/')[1] || 'png',
+        };
+      }
+    } catch (error: unknown) {
+      logger.debug('[ZavorthNativePowerPackService] MediaGenerationService unavailable, falling back to local SVG artifact', error);
+    }
+    return this.generateImageArtifact(input);
   }
 
   public synthesizeSpeechArtifact(input: { text?: string | null; voice?: string | null }): ZavorthNativePowerPackArtifactResult {
@@ -315,6 +399,35 @@ export class ZavorthNativePowerPackService {
       sha256: createHash('sha256').update(bytes).digest('hex'),
       rawBytesSerialized: false,
     };
+  }
+
+  public async analyzeImageAsync(input: { filePath?: string | null; prompt?: string | null }): Promise<ZavorthNativePowerPackImageAnalysis> {
+    const base = this.analyzeImage(input);
+    if (!base.ok) return base;
+    const resolved = this.resolveWorkspaceFile(input.filePath);
+    if (!resolved.ok) return base;
+    try {
+      const { MediaUnderstandingService } = await import('../../channels/application/MediaUnderstandingService.js');
+      const understanding = new MediaUnderstandingService();
+      const res = await understanding.understand({
+        source: { kind: 'path', path: resolved.absolute },
+        modality: 'image',
+        analysisType: 'describe',
+        prompt: clean(input.prompt) || 'Describe the image content concisely.',
+      });
+      const description = res.analysis?.summary || res.analysis?.caption || res.analysis?.extractedText;
+      if (res.ok && description) {
+        return {
+          ...base,
+          summary: `Image analyzed for ${resolved.relative} via vision adapter.`,
+          description,
+          analysisEngine: res.adapterId || 'media-understanding',
+        };
+      }
+    } catch (error: unknown) {
+      logger.debug('[ZavorthNativePowerPackService] MediaUnderstandingService unavailable, returning metadata only', error);
+    }
+    return base;
   }
 
   public async driveSearch(input: { query?: string | null; pageSize?: number | null }): Promise<Record<string, unknown>> {

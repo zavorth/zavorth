@@ -21,7 +21,7 @@ import {
 import {
   resetDesktopSurfaceRegistryForTests,
 } from '../src/core/plugins/DesktopSurfaceRegistry';
-import { unloadDesktopRuntimePlugins } from '../src/core/plugins/DesktopPluginRuntimeLoader';
+import { unloadDesktopRuntimePlugins } from '../src/presentation/zones/plugins/DesktopPluginRuntimeLoader';
 import { PluginKernelManagerPanel } from '../src/presentation/zones/plugins/PluginKernelManagerPanel';
 
 describe('Phase 4 — Live Hot-Reload Watcher, PluginKernelManagerPanel & ForgeActionCardBridge', () => {

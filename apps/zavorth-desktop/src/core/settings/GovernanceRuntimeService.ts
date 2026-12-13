@@ -1,4 +1,5 @@
 import { gatewayStatusStore } from '@/core/shell/LayoutBus';
+import { sessionSubagentsStore } from '@/core/gateway/GatewayStores';
 import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
 import {
   createGatewayDbBackup,
@@ -6,7 +7,7 @@ import {
   fetchPairedDevices,
   fetchTerminalPoolStatus,
 } from './DomainRuntimeConsumers';
-import { rendererLogger } from '../logging/rendererLogger.js';
+import { getRendererLogRing, rendererLogger } from '../logging/rendererLogger.js';
 
 export type ApprovalRecordStatus = 'pending' | 'approved' | 'denied';
 
@@ -164,10 +165,27 @@ export async function fetchCommandLanesSnapshot(): Promise<readonly CommandLaneS
     {
       laneId: 'subagent-swarm',
       label: 'Subagent Delegation Lane',
-      activeCount: 0,
-      queuedCount: 0,
-      concurrencyLimit: 6,
-      status: 'idle',
+      ...(() => {
+        const allSubagents = Object.values(sessionSubagentsStore.get()).flat();
+        const activeSubagents = allSubagents.filter(
+          (item) =>
+            item.status === 'running' ||
+            item.status === 'spawning' ||
+            item.status === 'waiting_approval',
+        ).length;
+        const limit = 6;
+        return {
+          activeCount: activeSubagents,
+          queuedCount: 0,
+          concurrencyLimit: limit,
+          status:
+            activeSubagents >= limit
+              ? ('saturated' as const)
+              : activeSubagents > 0
+                ? ('busy' as const)
+                : ('idle' as const),
+        };
+      })(),
     },
   ];
   return lanes;
@@ -208,6 +226,18 @@ export async function fetchRuntimeLogsSnapshot(): Promise<readonly RuntimeLogEnt
       level: 'info',
       source: 'storage',
       message: `Operational DB snapshots available: ${backups.backups.length}`,
+    });
+  }
+
+  const ringEntries = getRendererLogRing().slice(-20);
+  for (let i = 0; i < ringEntries.length; i++) {
+    const rec = ringEntries[i];
+    entries.push({
+      id: `ring-${i}-${rec.at}`,
+      timestamp: rec.at,
+      level: rec.level === 'error' ? 'error' : rec.level === 'warn' ? 'warn' : 'info',
+      source: rec.scope || 'renderer',
+      message: rec.message,
     });
   }
 

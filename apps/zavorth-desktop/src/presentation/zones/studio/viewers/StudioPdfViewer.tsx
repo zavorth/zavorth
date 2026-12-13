@@ -104,6 +104,12 @@ export const StudioPdfViewer: React.FC<StudioPdfViewerProps> = ({
     void (async () => {
       try {
         const pdfjs = await import('pdfjs-dist');
+        if (!pdfjs.GlobalWorkerOptions.workerSrc) {
+          pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+            'pdfjs-dist/build/pdf.worker.min.mjs',
+            import.meta.url,
+          ).toString();
+        }
         const loadingTask = pdfjs.getDocument({ data: pdfBytes.slice() });
         const doc = await loadingTask.promise;
         if (cancelled) return;

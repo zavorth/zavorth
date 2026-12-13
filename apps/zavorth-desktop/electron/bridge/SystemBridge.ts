@@ -1582,18 +1582,36 @@ export function registerSystemBridge(
     const relativePath = payload?.rootPath
       ? path.relative(resolvedBase, realTarget).replace(/\\/g, '/')
       : path.basename(realTarget);
-    if (stats.size > 2 * 1024 * 1024) {
+    const ext = path.extname(realTarget).replace(/^\./, '').toLowerCase();
+    const binaryViewerExtensions = new Set([
+      'pdf', 'docx', 'pptx', 'xlsx', 'odt', 'ods', 'odp', 'epub',
+      'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico',
+    ]);
+    const isBinaryViewerFile = binaryViewerExtensions.has(ext);
+    const maxBytes = isBinaryViewerFile ? 25 * 1024 * 1024 : 2 * 1024 * 1024;
+    if (stats.size > maxBytes) {
       return {
         path: realTarget,
         relativePath,
-        content: '// [File exceeds 2MB preview limit]',
+        content: `// [File exceeds ${isBinaryViewerFile ? '25MB' : '2MB'} preview limit]`,
         language: 'plaintext',
         size: stats.size,
         mtimeMs: stats.mtimeMs,
       };
     }
+    if (isBinaryViewerFile) {
+      const binaryBase64 = fs.readFileSync(realTarget).toString('base64');
+      return {
+        path: realTarget,
+        relativePath,
+        content: '',
+        binaryBase64,
+        language: inferLanguage(ext),
+        size: stats.size,
+        mtimeMs: stats.mtimeMs,
+      };
+    }
     const content = fs.readFileSync(realTarget, 'utf-8');
-    const ext = path.extname(realTarget).replace(/^\./, '').toLowerCase();
     return {
       path: realTarget,
       relativePath,

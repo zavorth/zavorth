@@ -22,7 +22,7 @@ import {
 import {
   mountDiscoveredDesktopPlugins,
   unloadDesktopRuntimePlugins,
-} from '../src/core/plugins/DesktopPluginRuntimeLoader';
+} from '../src/presentation/zones/plugins/DesktopPluginRuntimeLoader';
 import { desktopPluginKernel } from '../src/core/plugins/DesktopPluginKernel';
 import {
   $pluginTabs,

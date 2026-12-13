@@ -33,6 +33,7 @@ import {
   gatewayConnectionStateStore,
   sessionUsageTelemetryStore,
 } from '@/core/gateway/GatewayStores';
+import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
 import { openSurface } from '@/core/shell/SurfaceBus';
 import {
   commandPaletteOpenStore,
@@ -202,6 +203,7 @@ export const Statusbar: React.FC = () => {
   const rightRailTab = useStore(rightRailTabStore);
 
   const [cronCount, setCronCount] = useState<number | null>(null);
+  const [webhookCount, setWebhookCount] = useState<number | null>(null);
   useEffect(() => {
     void loadGatewayEndpointsRegistry();
     void loadProfilesRegistry();
@@ -228,11 +230,31 @@ export const Statusbar: React.FC = () => {
   }, [visible]);
 
   useEffect(() => {
-    if (!visible || hiddenIds.includes('cron')) return;
+    if (!visible || (hiddenIds.includes('cron') && hiddenIds.includes('webhooks'))) return;
     let active = true;
-    void listCronJobs().then((jobs) => {
-      if (active) setCronCount(jobs.length);
-    });
+    if (!hiddenIds.includes('cron')) {
+      void listCronJobs().then((jobs) => {
+        if (active) setCronCount(jobs.length);
+      });
+    }
+    if (!hiddenIds.includes('webhooks')) {
+      void fetchGatewayHttpJson<readonly unknown[] | { readonly webhooks?: readonly unknown[] }>(
+        '/api/webhooks',
+      )
+        .then((res) => {
+          if (!active || !res.ok || !res.data) return;
+          const list = Array.isArray(res.data)
+            ? res.data
+            : 'webhooks' in res.data && Array.isArray(res.data.webhooks)
+              ? res.data.webhooks
+              : [];
+          setWebhookCount(list.length);
+        })
+        .catch((err) => {
+          // Best-effort statusbar count; keep null when gateway is offline.
+          void err;
+        });
+    }
     return () => {
       active = false;
     };
@@ -494,7 +516,7 @@ export const Statusbar: React.FC = () => {
             <button
               type="button"
               data-testid="statusbar-item-cron"
-              onClick={() => openSettings('sessions')}
+              onClick={() => openSurface('scheduled')}
               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)]"
               title={t('statusbar.item.cron')}
             >
@@ -506,11 +528,15 @@ export const Statusbar: React.FC = () => {
             <button
               type="button"
               data-testid="statusbar-item-webhooks"
-              onClick={() => openSettings('connections')}
+              onClick={() => openSurface('scheduled')}
               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)]"
               title={t('statusbar.item.webhooks')}
             >
-              <span>{t('statusbar.state.unavailable')}</span>
+              <span>
+                {webhookCount !== null
+                  ? `${t('statusbar.item.webhooks')}: ${webhookCount}`
+                  : t('statusbar.state.unavailable')}
+              </span>
             </button>
           )}
         </div>

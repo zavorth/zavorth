@@ -33,7 +33,7 @@ export class ZavorthTrajectoryExportTool extends BaseTool {
   public readonly name = 'zavorth_trajectory_export';
 
   public readonly description =
-    'Exports Zavorth execution trajectories for model training, research, and analysis. Supports compression, multiple formats (JSON, JSONL, CSV, Parquet, Markdown), filtering, and partitioning. Integrated with BatchTrajectoryTool.';
+    'Exports Zavorth execution trajectories for model training, research, and analysis. Supports compression, multiple formats (JSON, JSONL, CSV, Markdown, Alpaca, ShareGPT), filtering, and partitioning. Integrated with BatchTrajectoryTool.';
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',
@@ -52,7 +52,7 @@ export class ZavorthTrajectoryExportTool extends BaseTool {
       },
       format: {
         type: 'string',
-        description: "Output format: 'json' (default), 'jsonl', 'csv', 'parquet', 'markdown', 'alpaca', 'sharegpt'.",
+        description: "Output format: 'json' (default), 'jsonl', 'csv', 'markdown', 'alpaca', 'sharegpt'.",
       },
       output_path: {
         type: 'string',
@@ -265,9 +265,7 @@ export class ZavorthTrajectoryExportTool extends BaseTool {
         break;
       }
       case 'parquet':
-        output = JSON.stringify(trajectories, null, 2);
-        fileExtension = '.json';
-        break;
+        return 'Error: binary Parquet export is not supported. Use json, jsonl, csv, markdown, alpaca, or sharegpt.';
       case 'json':
       default: {
         const processed = trajectories.map((t) => this.processTrajectory(t, { includeMetadata, includeSystem, includeToolResults, maxTurns }));

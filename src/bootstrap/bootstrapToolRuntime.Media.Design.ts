@@ -7,6 +7,7 @@ import { DesignCritiqueTool } from '../domain/ecosystem/tools/DesignCritiqueTool
 import { DesignShareTool } from '../domain/ecosystem/tools/DesignShareTool.js';
 import { DesignPreviewTool } from '../domain/ecosystem/tools/DesignPreviewTool.js';
 import { DesignTokenTool } from '../domain/ecosystem/tools/DesignTokenTool.js';
+import { StudioProposalTool } from '../domain/ecosystem/tools/StudioProposalTool.js';
 import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { createStudioLlmProvider } from '../domain/surface/design/StudioDesignLlmProvider.js';
 
@@ -23,4 +24,5 @@ export function registerDesignTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new DesignShareTool());
   toolRegistry.register(new DesignPreviewTool());
   toolRegistry.register(new DesignTokenTool());
+  toolRegistry.register(new StudioProposalTool());
 }

@@ -64,7 +64,7 @@ export class OllamaAdapter implements ProtocolAdapter {
   private buildRequestBody(
     config: AdapterConfig,
     messages: ChatMessage[],
-    _tools: ToolDefinition[] | undefined,
+    tools: ToolDefinition[] | undefined,
     options: ProviderChatOptions | undefined,
     stream: boolean
   ): OllamaRequest {
@@ -73,6 +73,16 @@ export class OllamaAdapter implements ProtocolAdapter {
       messages: messages.map((m) => ({ role: m.role, content: m.content ?? '' })),
       stream
     };
+    if (tools && tools.length > 0 && options?.constrainedDecoding?.enabled !== false) {
+      body.tools = tools.map((tool) => ({
+        type: 'function',
+        function: {
+          name: tool.name,
+          description: tool.description ?? '',
+          parameters: tool.parameters ?? { type: 'object', properties: {} },
+        },
+      }));
+    }
     if (options?.temperature !== undefined) {
       body.temperature = options.temperature;
     }

@@ -12,7 +12,7 @@ import {
   resetPluginRegistryForTests,
 } from '../src/core/plugins/PluginSlotRegistry';
 import { desktopPluginKernel } from '../src/core/plugins/DesktopPluginKernel';
-import { unloadDesktopRuntimePlugins } from '../src/core/plugins/DesktopPluginRuntimeLoader';
+import { unloadDesktopRuntimePlugins } from '../src/presentation/zones/plugins/DesktopPluginRuntimeLoader';
 import { resetDesktopSurfaceRegistryForTests } from '../src/core/plugins/DesktopSurfaceRegistry';
 import { ForgeProposalCardDock } from '../src/presentation/zones/composer/ForgeProposalCardDock';
 import { PluginSlot } from '../src/presentation/components/PluginSlot';

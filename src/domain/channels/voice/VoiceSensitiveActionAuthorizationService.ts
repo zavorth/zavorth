@@ -4,6 +4,7 @@ import { getRiskPolicyPostureService } from '../../security/RiskPolicyPostureSer
 import { RiskPolicyAuditLedger } from '../../security/RiskPolicyAuditLedger.js';
 import { resolveChannelApprovalLocale } from '../../../i18n/localization/channelApprovalStrings.js';
 import type { SupportedLocale } from '../../../i18n/localization/localeContracts.js';
+import { ZavorthI18nService } from '../../../i18n/ZavorthI18nService.js';
 
 export const VOICE_SENSITIVE_AUTHORIZATION_VERSION = 'voice-sensitive-authorization/v1' as const;
 
@@ -88,6 +89,7 @@ export class VoiceSensitiveActionAuthorizationService {
   private readonly semanticClassifier?: VoiceConfirmationSemanticClassifier;
   private readonly asyncSemanticClassifier?: VoiceConfirmationAsyncClassifier;
   private readonly llmRuntime?: VoiceAuthorizationLlmPort;
+  private readonly i18n: ZavorthI18nService;
   private readonly pending = new Map<string, PendingChallenge>();
   private readonly issuedTokens = new Map<string, { challengeId: string; actionDigest: string; category: RiskPolicyCategoryId; expiresAt: string }>();
 
@@ -99,6 +101,7 @@ export class VoiceSensitiveActionAuthorizationService {
     semanticClassifier?: VoiceConfirmationSemanticClassifier;
     asyncSemanticClassifier?: VoiceConfirmationAsyncClassifier;
     llmRuntime?: VoiceAuthorizationLlmPort;
+    i18n?: ZavorthI18nService;
   } = {}) {
     this.now = options.now || (() => new Date());
     this.ttlMs = Math.max(10_000, Math.min(options.ttlMs || 120_000, 15 * 60_000));
@@ -107,6 +110,11 @@ export class VoiceSensitiveActionAuthorizationService {
     this.semanticClassifier = options.semanticClassifier;
     this.asyncSemanticClassifier = options.asyncSemanticClassifier;
     this.llmRuntime = options.llmRuntime;
+    this.i18n = options.i18n || new ZavorthI18nService();
+  }
+
+  private localize(key: string, locale: SupportedLocale, fallback: string, vars?: Record<string, string | number>): string {
+    return this.i18n.t(`execution.voiceAuthorization.${key}`, { locale, fallback, vars });
   }
 
   public prepare(input: {
@@ -120,8 +128,16 @@ export class VoiceSensitiveActionAuthorizationService {
   }): VoiceSensitiveAuthorizationResult {
     const actionSummary = String(input.actionSummary || '').trim();
     const target = String(input.target || '').trim();
+    const locale = resolveChannelApprovalLocale(input.locale);
     if (!actionSummary || !target) {
-      return { ok: false, status: 'blocked', summary: 'Sensitive voice authorization requires an action summary and target.', challenge: null, authorizationToken: null, reason: 'missing_action_details' };
+      return {
+        ok: false,
+        status: 'blocked',
+        summary: this.localize('missingDetails', locale, 'Sensitive voice authorization requires an action summary and target.'),
+        challenge: null,
+        authorizationToken: null,
+        reason: 'missing_action_details',
+      };
     }
     const digest = digestAction(input);
     const policy = decideRiskPolicy({
@@ -135,10 +151,23 @@ export class VoiceSensitiveActionAuthorizationService {
     });
     if (policy.action === 'deny') {
       this.audit?.append({ eventType: 'voice.confirmation.rejected', category: input.category, posture: policy.posture, actorId: input.actorId, sourceSurface: input.sourceSurface, reason: policy.reason });
-      return { ok: false, status: 'blocked', summary: 'The current risk posture blocks this action.', challenge: null, authorizationToken: null, reason: policy.reason };
+      return {
+        ok: false,
+        status: 'blocked',
+        summary: this.localize('blockedByPolicy', locale, 'The current risk posture blocks this action.'),
+        challenge: null,
+        authorizationToken: null,
+        reason: policy.reason,
+      };
     }
     const now = this.now();
-    const locale = resolveChannelApprovalLocale(input.locale);
+    const amountSuffix = input.amount ? `, amount ${input.amount}` : '';
+    const prompt = this.localize(
+      'prompt',
+      locale,
+      'I am ready to {actionSummary} for {target}{amountSuffix}. Do you want to authorize this exact action?',
+      { actionSummary, target, amountSuffix },
+    );
     const challenge: PendingChallenge = {
       version: VOICE_SENSITIVE_AUTHORIZATION_VERSION,
       challengeId: `voice-auth-${randomUUID()}`,
@@ -149,7 +178,7 @@ export class VoiceSensitiveActionAuthorizationService {
       amount: input.amount || null,
       posture: policy.posture,
       locale,
-      prompt: `I am ready to ${actionSummary} for ${target}${input.amount ? `, amount ${input.amount}` : ''}. Do you want to authorize this exact action?`,
+      prompt,
       createdAt: now.toISOString(),
       expiresAt: new Date(now.getTime() + this.ttlMs).toISOString(),
       status: 'pending',

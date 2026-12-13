@@ -4,6 +4,10 @@ import {
   MediaAdapterNetworkError,
   MediaAdapterProviderError,
 } from '../infrastructure/adapters/media/AiGatewayImageGenerationAdapter.js';
+import {
+  AsyncMediaJobGenerationLiveAdapter,
+  DirectImageGenerationLiveAdapter,
+} from '../infrastructure/adapters/media/MediaGenerationLiveAdapters.js';
 import { safeFetch } from '../../security/SafeFetchService.js';
 /**
  * MediaGenerationService - Zavorth-native media generation orchestration service.
@@ -61,6 +65,35 @@ const BLOCKED_TERMS = [
 /** Default unit limit per request. */
 const MAX_COUNT_PER_REQUEST = 4;
 
+export function buildDefaultMediaGenerationAdapters(
+  env: NodeJS.ProcessEnv = process.env,
+): IMediaGenerationAdapter[] {
+  const adapters: IMediaGenerationAdapter[] = [];
+  const directImageUrl = (env['ZAVORTH_LOCAL_IMAGE_URL'] || env['ZAVORTH_IMAGE_API_URL'] || '').trim();
+  if (directImageUrl) {
+    adapters.push(
+      new DirectImageGenerationLiveAdapter({
+        adapterId: 'direct-image-live',
+        baseUrl: directImageUrl,
+        apiKey: (env['ZAVORTH_IMAGE_API_KEY'] || '').trim() || undefined,
+      }),
+    );
+  }
+  const asyncSubmitUrl = (env['ZAVORTH_ASYNC_MEDIA_SUBMIT_URL'] || '').trim();
+  if (asyncSubmitUrl) {
+    adapters.push(
+      new AsyncMediaJobGenerationLiveAdapter({
+        adapterId: 'async-media-job-live',
+        submitUrl: asyncSubmitUrl,
+        supportedModalities: ['image', 'video'],
+        apiKey: (env['ZAVORTH_ASYNC_MEDIA_API_KEY'] || env['ZAVORTH_IMAGE_API_KEY'] || '').trim() || undefined,
+      }),
+    );
+  }
+  adapters.push(new AiGatewayImageGenerationAdapter());
+  return adapters;
+}
+
 export class MediaGenerationService {
   private readonly adapters: Map<string, IMediaGenerationAdapter>;
   private readonly artifactDir: string;
@@ -72,8 +105,7 @@ export class MediaGenerationService {
     this.adapters = new Map();
     this.artifactDir = options?.artifactDir || path.join(config.dataDir, 'artifacts', 'media');
 
-    // Registra adapters fornecidos ou cria o default.
-    const adapterList = options?.adapters || [new AiGatewayImageGenerationAdapter()];
+    const adapterList = options?.adapters || buildDefaultMediaGenerationAdapters();
     for (const adapter of adapterList) {
       this.adapters.set(adapter.adapterId, adapter);
     }
