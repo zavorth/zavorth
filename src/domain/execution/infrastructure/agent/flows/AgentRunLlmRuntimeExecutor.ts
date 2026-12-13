@@ -53,6 +53,7 @@ import { SessionModelRouteService } from '../../../../sessions/application/Sessi
 import { resolveUserExecutionSandboxPreference } from '../../../../workspace/isolation/userIsolationPreference.js';
 import { resolveAgentJudgmentOps } from '../../../application/agent-judgment-ports/AgentJudgmentResolver.js';
 import { getSharedZavorthPluginKernel } from '../../../../ecosystem/plugins/ZavorthPluginKernel.js';
+import { SkillSnapshotAssembler } from '../context/SkillSnapshotAssembler.js';
 import { config } from '../../../../../shared/config/index.js';
 /**
  * The agent executor consumes the canonical LLM runtime. `chatDetailed` keeps
@@ -98,6 +99,7 @@ export type AgentRunLlmRuntimeExecutorRuntime = {
     recordMemoryGrounded(key: string): Promise<unknown>;
     recordMemoryUnhelpful(key: string): Promise<unknown>;
   } | null;
+  skillSnapshotAssembler?: Pick<SkillSnapshotAssembler, 'loadSkillBody'> | null;
 };
 
 type InterruptibleLlmCallResult = {
@@ -160,6 +162,7 @@ export class AgentRunLlmRuntimeExecutor {
   private readonly widgetRenderTranscript: WidgetRenderTranscript | null;
   private readonly runtimeEventStreamingEnabled: boolean;
   private readonly memoryPlane: AgentRunLlmRuntimeExecutorRuntime['memoryPlaneService'];
+  private readonly skillSnapshotAssembler: Pick<SkillSnapshotAssembler, 'loadSkillBody'> | null;
 
   constructor(runtime: AgentRunLlmRuntimeExecutorRuntime = {}) {
     this.llmRuntime = runtime.llmRuntime || null;
@@ -188,6 +191,9 @@ export class AgentRunLlmRuntimeExecutor {
     this.widgetRenderTranscript =
       runtime.widgetRenderTranscript === null ? null : runtime.widgetRenderTranscript || new WidgetRenderTranscript();
     this.runtimeEventStreamingEnabled = runtime.runtimeEventStreamingEnabled === true;
+    this.skillSnapshotAssembler = runtime.skillSnapshotAssembler === null
+      ? null
+      : runtime.skillSnapshotAssembler || new SkillSnapshotAssembler();
     this.requestBuilder = new AgentRunLlmRequestBuilder({
       hallucinationInstruction: () => this.hallucinationMitigation.buildInstruction(),
     });
@@ -251,6 +257,34 @@ export class AgentRunLlmRuntimeExecutor {
     return `The model call through provider ${initialResult.providerName} completed with finish reason ${toolLoopResult.response.finishReason || 'stop'}, but returned no visible text.`;
   }
 
+  private async withLoadedSkillBody(run: UniversalAgentRun): Promise<UniversalAgentRun> {
+    if (!this.skillSnapshotAssembler) return run;
+    const autoSkillInvocation = recordOrNull(run.metadata?.autoSkillInvocation);
+    if (!autoSkillInvocation || normalizeText(autoSkillInvocation.status) !== 'selected') return run;
+    const skillName = normalizeText(autoSkillInvocation.selectedSkillName);
+    if (!skillName) return run;
+    try {
+      const view = await this.skillSnapshotAssembler.loadSkillBody(skillName);
+      const bodyText = normalizeText(view?.prompt);
+      if (!bodyText) return run;
+      return {
+        ...run,
+        metadata: {
+          ...run.metadata,
+          autoSkillInvocation: {
+            ...autoSkillInvocation,
+            skillBodyText: bodyText.slice(0, 6000),
+          },
+        },
+      };
+    } catch (error: unknown) {
+      logger.warn('[AgentRunLlmRuntimeExecutor] on-demand skill body load failed; continuing with envelope only', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return run;
+    }
+  }
+
   private async runPluginPreStep(run: UniversalAgentRun, request: UniversalAgentRequest): Promise<string> {
     try {
       const kernel = getSharedZavorthPluginKernel();
@@ -289,7 +323,7 @@ export class AgentRunLlmRuntimeExecutor {
     const pipeline = new AgentRunExecutorPipeline();
     pipeline.start('input', pipeline.describeInput(run, request));
     const preStepInstructions = await this.runPluginPreStep(run, request);
-    const prepared = this.requestBuilder.prepare(run, request);
+    const prepared = this.requestBuilder.prepare(await this.withLoadedSkillBody(run), request);
     // countToolReceipts is captured by AgentRunLlmRequestBuilder and carried into hallucination mitigation.
     const messages = prepared.messages;
     if (preStepInstructions) {

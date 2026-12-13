@@ -504,6 +504,51 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
     }
   });
 
+  it('loads the auto-selected skill body on demand into provider messages', async () => {
+    const loadSkillBody = jest.fn(async () => ({
+      metadata: {},
+      prompt: 'LOADED SKILL BODY MARKER',
+      supportFilesIncluded: false,
+    }));
+    const llmRuntime = {
+      chatDetailed: jest.fn(async () => ({
+        providerName: 'gemini',
+        modelName: 'test-model',
+        route: route(),
+        response: { content: 'With skill body acknowledged.', toolCalls: [], finishReason: 'stop' },
+      })),
+      getPreferredProviderName: jest.fn(() => 'gemini'),
+    };
+    const executor = new AgentRunLlmRuntimeExecutor({
+      llmRuntime: asPartial(llmRuntime),
+      toolRuntime: asPartial({
+        getToolDefinitions: () => [],
+        hasTool: () => false,
+        isAvailable: () => true,
+        executeTool: jest.fn(),
+      }),
+      skillSnapshotAssembler: asPartial({ loadSkillBody }),
+    });
+    const skillRun = {
+      ...run(),
+      metadata: {
+        ...run().metadata,
+        autoSkillInvocation: {
+          status: 'selected',
+          selectedSkillName: 'debugging',
+          mode: 'dry-run',
+        },
+      },
+    };
+
+    const result = await executor.executeIfAvailable(skillRun, request());
+
+    expect(result?.status).toBe('completed');
+    expect(loadSkillBody).toHaveBeenCalledWith('debugging');
+    const messages = llmRuntime.chatDetailed.mock.calls[0][0] as Array<{ role: string; content: unknown }>;
+    expect(messages.map((m) => String(m.content)).join('\n')).toContain('LOADED SKILL BODY MARKER');
+  });
+
   it('blocks untrusted native side-effect tool calls at the effect boundary', async () => {
     const llmRuntime = {
       chatDetailed: jest

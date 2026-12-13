@@ -26,6 +26,7 @@ describe('AgentRunLlmRequestBuilder automatic skill context', () => {
         status: 'selected',
         selectedSkillName: 'debugging',
         promptEnvelopeText: 'Governed debugging skill prompt',
+        skillBodyText: 'SKILL BODY MARKER: reproduce first, then fix.',
         rawSecretsSerialized: false,
       },
     };
@@ -38,6 +39,7 @@ describe('AgentRunLlmRequestBuilder automatic skill context', () => {
     expect(messages[0].content).toContain('Auto-selected governed skill');
     expect(messages[0].content).toContain('debugging');
     expect(messages[0].content).toContain('Governed debugging skill prompt');
+    expect(messages[0].content).toContain('SKILL BODY MARKER');
     expect(messages[0].content).toContain('does not grant tool execution by itself');
   });
 });
