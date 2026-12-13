@@ -206,6 +206,27 @@ describe('CodexSupervisorService', () => {
     expect(result).toContain('not found');
   });
 
+  it('kills a running supervised process for real', async () => {
+    const sleepCommand = process.platform === 'win32' ? 'ping -n 120 127.0.0.1 >NUL' : 'sleep 120';
+    const created = service.execute(sleepCommand, { timeout_ms: 120_000 });
+    const idMatch = /ID:\s*(\S+)/.exec(created);
+    expect(idMatch).toBeTruthy();
+    const taskId = idMatch![1];
+
+    for (let i = 0; i < 50 && !service.getStatus(taskId).includes('Status: running'); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    expect(service.getStatus(taskId)).toContain('Status: running');
+
+    expect(service.kill(taskId)).toContain('killed');
+    expect(service.getStatus(taskId)).toContain('Status: killed');
+
+    for (let i = 0; i < 100 && service.getStatus(taskId).includes('Duration: 0ms'); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    expect(service.getStatus(taskId)).not.toContain('Duration: 0ms');
+  }, 30_000);
+
   it('cleans up old tasks', () => {
     const result = service.cleanup(0);
     expect(result).toContain('removed');
