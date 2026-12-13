@@ -1,6 +1,11 @@
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, screen } from 'electron';
+import fs from 'node:fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { installCrashForensics } from './crash-forensics.js';
+import { describeDevCdpDecision, resolveDevCdpPort } from './dev-cdp.js';
+import { notifyLauncherWindowRevealed } from './linux-launcher-ready.js';
+import { resolveRendererIndex } from './renderer-bundle.js';
 import { readWindowBounds, writeWindowBounds } from './window-bounds.js';
 import { getWindowCloseGuardState, registerSystemBridge } from './bridge/SystemBridge.js';
 import { handleExternalWindowOpen } from './bridge/SystemFileBridge.js';
@@ -43,6 +48,36 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Last-chance main-process forensics: record faults synchronously to a crash
+// log under userData so a Finder/Start-menu launch still leaves a trace.
+installCrashForensics({
+  log: (message) => {
+    console.error(message);
+    try {
+      const crashLogPath = path.join(app.getPath('userData'), 'logs', 'main-crash.log');
+      fs.mkdirSync(path.dirname(crashLogPath), { recursive: true });
+      fs.appendFileSync(crashLogPath, `${new Date().toISOString()} ${message}\n`, 'utf8');
+    } catch (error) {
+      console.error('[main] failed to persist crash record:', error);
+    }
+  },
+  flush: () => undefined,
+});
+
+// Dev-only renderer debugging port. Packaged builds never open it, whatever
+// the environment says; the decision is pure in ./dev-cdp.ts.
+const devCdpDecision = resolveDevCdpPort({
+  env: process.env,
+  isPackaged: app.isPackaged,
+  devServer: process.env.VITE_DEV_SERVER_URL,
+});
+if (devCdpDecision.port !== null) {
+  app.commandLine.appendSwitch('remote-debugging-port', String(devCdpDecision.port));
+} else {
+  const devCdpNote = describeDevCdpDecision(devCdpDecision);
+  if (devCdpNote) console.warn(`[main] ${devCdpNote}`);
+}
 
 let mainWindow: BrowserWindow | null = null;
 let petOverlayWindow: BrowserWindow | null = null;
@@ -118,7 +153,23 @@ async function createMainWindow(): Promise<BrowserWindow> {
   cleanupRegisteredBridges();
 
   const preloadPath = path.join(__dirname, 'preload.cjs');
-  const distHtmlPath = path.join(__dirname, '../dist/index.html');
+  const asarIndexPath = path.join(__dirname, '../dist/index.html');
+  const unpackedIndexPath = asarIndexPath.replace(/app\.asar(?=$|[\\/])/, 'app.asar.unpacked');
+  const rendererResolution = resolveRendererIndex(
+    app.isPackaged ? [unpackedIndexPath, asarIndexPath] : [asarIndexPath],
+    {},
+    (candidate, missing) => {
+      console.warn(
+        `[main] skipping torn renderer bundle at ${candidate}: ${missing.length} module file(s) missing (${missing.slice(0, 3).join(', ')}${missing.length > 3 ? ', …' : ''})`,
+      );
+    },
+  );
+  if (rendererResolution.missing.length > 0) {
+    console.error(
+      '[main] every renderer bundle is incomplete. The last update replaced the app while its files were locked. Repair by reinstalling the desktop app.',
+    );
+  }
+  const distHtmlPath = rendererResolution.index ?? asarIndexPath;
   const windowBoundsPath = path.join(app.getPath('userData'), 'window-bounds.json');
   const initialBounds = readWindowBounds(windowBoundsPath, screen.getAllDisplays());
 
@@ -468,6 +519,7 @@ async function createMainWindow(): Promise<BrowserWindow> {
   });
 
   window.once('ready-to-show', () => {
+    notifyLauncherWindowRevealed();
     if (initialBounds.isMaximized) {
       window.maximize();
     }

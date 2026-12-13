@@ -15,6 +15,7 @@ import {
   type TerminalStartResult,
   type TerminalWritePayload,
 } from '../../src/core/contracts/IpcContracts.js';
+import { ensureSpawnHelperExecutable } from '../spawn-helper-perms.js';
 import {
   createBackendPoolManager,
   LocalBackendQueueFullError,
@@ -142,6 +143,39 @@ interface ManagedPtySession {
 const requireFromHere = createRequire(import.meta.url);
 const OSC7_CWD_PATTERN = /\x1b\]7;file:\/\/[^/\x07\x1b]*(\/[^\x07\x1b]+)(?:\x07|\x1b\\)/g;
 
+let spawnHelperEnsured = false;
+
+function resolveNodePtyRoot(): string | null {
+  try {
+    return path.dirname(requireFromHere.resolve('node-pty/package.json'));
+  } catch {
+    for (const candidate of [
+      path.resolve(process.cwd(), 'node_modules/node-pty'),
+      path.resolve(process.cwd(), '../../node_modules/node-pty'),
+    ]) {
+      if (fs.existsSync(path.join(candidate, 'package.json'))) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+}
+
+function ensureSpawnHelperOnce(): void {
+  if (spawnHelperEnsured) {
+    return;
+  }
+  spawnHelperEnsured = true;
+  const root = resolveNodePtyRoot();
+  if (!root) {
+    return;
+  }
+  const result = ensureSpawnHelperExecutable(root);
+  for (const failure of result.errors) {
+    console.warn(`[terminal] spawn-helper fix failed for ${failure.path}: ${failure.error}`);
+  }
+}
+
 function loadNodePty(): NodePtyModule | null {
   const candidates = [
     'node-pty',
@@ -152,6 +186,7 @@ function loadNodePty(): NodePtyModule | null {
     try {
       const mod = requireFromHere(candidate) as Partial<NodePtyModule>;
       if (mod && typeof mod.spawn === 'function') {
+        ensureSpawnHelperOnce();
         return mod as NodePtyModule;
       }
     } catch {
@@ -701,6 +736,7 @@ export function registerTerminalPtyBridge(options: TerminalPtyBridgeOptions): {
         cwd: effectiveCwd,
         env: env as NodeJS.ProcessEnv,
         stdio: 'pipe',
+        windowsHide: true,
       });
 
       let spawnSettled = false;
