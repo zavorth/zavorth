@@ -55,16 +55,10 @@ const POPUP_STYLES = `
 
   @keyframes zvWelcomeMascotHop {
     0%, 100% {
-      transform: translate3d(0, 0, 0) rotate(0deg);
+      transform: translate3d(0, 0, 0);
     }
-    28% {
-      transform: translate3d(0, -4px, 0) rotate(-3deg);
-    }
-    56% {
-      transform: translate3d(0, 1px, 0) rotate(2.5deg);
-    }
-    78% {
-      transform: translate3d(0, -2px, 0) rotate(-1.5deg);
+    50% {
+      transform: translate3d(0, -3px, 0);
     }
   }
 
@@ -198,22 +192,22 @@ export const OnboardingWelcomePopup: React.FC = () => {
           })}
         </div>
 
-        <div className="zv-welcome-pill-enter group relative flex items-center gap-3 rounded-full border border-zv-line-subtle bg-zv-overlay/95 pl-2.5 pr-3.5 py-2 shadow-zv-xl backdrop-blur-xl ring-1 ring-inset ring-white/5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zv-line">
-          <div className="relative flex size-12 shrink-0 items-center justify-center">
+        <div className="zv-welcome-pill-enter group relative flex items-center gap-3 rounded-full border border-white/10 bg-[#0B0E14]/95 pl-2.5 pr-3.5 py-2 text-white shadow-[0_18px_48px_rgba(0,0,0,0.28)] backdrop-blur-xl ring-1 ring-inset ring-white/5 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/20">
+          <div className="relative flex size-11 shrink-0 items-center justify-center">
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-1 rounded-full bg-zv-success/15 blur-md transition-opacity duration-300 group-hover:opacity-90"
+              className="pointer-events-none absolute inset-1 rounded-full bg-emerald-400/20 blur-md transition-opacity duration-300 group-hover:opacity-90"
             />
-            <div className="zv-welcome-mascot-hop relative z-10 drop-shadow-[0_4px_12px_rgba(3,20,12,0.24)]">
-              <AegisCanvasMascot size={54} mood="happy" />
+            <div className="zv-welcome-mascot-hop relative z-10">
+              <AegisCanvasMascot size={46} mood="happy" />
             </div>
           </div>
 
           <div className="min-w-0 pr-1.5 text-left">
-            <p className="text-[13px] font-semibold tracking-[-0.01em] leading-tight text-zv-primary">
+            <p className="text-[13px] font-semibold tracking-[-0.01em] leading-tight text-white">
               {title}
             </p>
-            <p className="mt-0.5 text-[11.5px] leading-tight text-zv-secondary">
+            <p className="mt-0.5 text-[11.5px] leading-tight text-zinc-400">
               {subtitle}
             </p>
           </div>
@@ -222,7 +216,7 @@ export const OnboardingWelcomePopup: React.FC = () => {
             type="button"
             onClick={dismissOnboardingWelcomePopup}
             aria-label={t('action.close', { defaultValue: 'Close' })}
-            className="flex size-7 shrink-0 items-center justify-center rounded-full text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
+            className="flex size-7 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
           >
             <IconX size={14} aria-hidden={true} />
           </button>

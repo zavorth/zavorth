@@ -41,8 +41,8 @@ export const AegisCanvasMascot: React.FC<AegisCanvasMascotProps> = ({
       engine.setSkinDefinition(readStoredSkinDeck());
       engine.setState('idle', true);
       if (mood === 'happy') {
-        engine.emote('happy', 1900);
-        engine.emit('star', 3);
+        engine.tg.blush = 0.35;
+        engine.blink();
       }
     } catch {
       return;
@@ -51,8 +51,8 @@ export const AegisCanvasMascot: React.FC<AegisCanvasMascotProps> = ({
     const emoteTimer =
       mood === 'happy'
         ? window.setInterval(() => {
-            engine.emote('happy', 1900);
-          }, 1900)
+            engine.blink();
+          }, 2600)
         : null;
 
     let rafId = 0;
@@ -86,9 +86,9 @@ export const AegisCanvasMascot: React.FC<AegisCanvasMascotProps> = ({
         engine.tg.pitch += (pointerPitch - engine.tg.pitch) * 0.14;
         engine.tg.tilt += (-pointerYaw * 0.12 - engine.tg.tilt) * 0.1;
       } else if (mood === 'happy') {
-        engine.tg.yaw = Math.sin(elapsed * 2.4) * 0.36;
-        engine.tg.pitch = Math.cos(elapsed * 2.0) * 0.2;
-        engine.tg.tilt = Math.sin(elapsed * 2.6) * 0.12;
+        engine.tg.yaw = Math.sin(elapsed * 1.6) * 0.24;
+        engine.tg.pitch = Math.cos(elapsed * 1.4) * 0.14 - 0.04;
+        engine.tg.tilt = Math.sin(elapsed * 1.3) * 0.06;
       } else {
         engine.tg.yaw = Math.sin(elapsed * 1.2) * 0.28;
         engine.tg.pitch = Math.cos(elapsed * 0.95) * 0.14;
