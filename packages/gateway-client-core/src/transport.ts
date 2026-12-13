@@ -884,6 +884,12 @@ export interface WsTransportConfig extends TransportConfig {
   readonly token?: string;
   /** HTTP base of the same gateway, used to mint browser upgrade tickets. */
   readonly httpBaseUrl?: string;
+  /**
+   * Extra handshake headers (access-proxy credentials etc.). Node/Electron
+   * sends them on the upgrade request; browsers cannot set handshake
+   * headers, so there they are ignored (ticket minting covers auth).
+   */
+  readonly extraHeaders?: Readonly<Record<string, string>>;
   /** Reconnection policy */
   readonly reconnect?: ReconnectPolicy;
   /** Heartbeat interval (ms) */

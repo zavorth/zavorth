@@ -146,7 +146,11 @@ export function matchingProfileId(
       registry.profiles.find((profile) => profile.id === registry.activeProfileId);
     const primaryRoute = profileRoute(primary);
 
-    return primaryRoute && routeIdentity(primaryRoute) === identity ? primary.id : undefined;
+    if (!primary || !primaryRoute) {
+      return undefined;
+    }
+
+    return routeIdentity(primaryRoute) === identity ? primary.id : undefined;
   }
 
   const matches = registry.profiles.filter((profile) => {

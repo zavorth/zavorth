@@ -147,10 +147,16 @@ export class WsTransport implements Transport {
         // Browsers cannot set WebSocket headers, so the token travels as a
         // single-use upgrade ticket minted over HTTP; Node/Electron sends the
         // Authorization header directly.
+        const extraHeaders = this.#config.extraHeaders ? { ...this.#config.extraHeaders } : {};
         const wsOptions = this.#isBrowser()
           ? undefined
-          : this.#config.token
-            ? { headers: { Authorization: `Bearer ${this.#config.token}` } }
+          : this.#config.token || Object.keys(extraHeaders).length > 0
+            ? {
+                headers: {
+                  ...(this.#config.token ? { Authorization: `Bearer ${this.#config.token}` } : {}),
+                  ...extraHeaders,
+                },
+              }
             : undefined;
         this.#ws = wsOptions ? new WebSocket(connectUrl, wsOptions) : new WebSocket(connectUrl);
         this.#ws.binaryType = 'arraybuffer';

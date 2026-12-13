@@ -1,8 +1,15 @@
-import { ipcMain, IpcMainEvent, IpcMainInvokeEvent, BrowserWindow } from 'electron';
+import { ipcMain, IpcMainEvent, IpcMainInvokeEvent, BrowserWindow, session } from 'electron';
 import {
   DESKTOP_DEVICE_IDENTITY_FILE,
+  normalizeRemoteHeaders,
   resolveGatewayConnectionProfile,
 } from './ConnectionProfile.js';
+import { routeIdentityForProfile } from './ConnectionRouteIdentity.js';
+import {
+  attachRemoteRequestHeaderListener,
+  collectRemoteHeaderSources,
+  resolveRemoteRequestHeaders,
+} from './RemoteWsHeaders.js';
 import {
   loadOrCreateDesktopDeviceIdentity,
   publicKeyRawBase64UrlFromPem,
@@ -320,11 +327,13 @@ export function initializeGatewayIpcBridge(
     profile: DesktopGatewayProfile,
     options?: { readonly connectTimeoutMs?: number; readonly onState?: (state: ConnectionState) => void },
   ) => {
+    const extraHeaders = profile.headers ? normalizeRemoteHeaders(profile.headers) : {};
     const transport = new WsTransport({
       clientId: `zavorth-main-${Date.now()}`,
       url: profile.url,
       ...(typeof options?.connectTimeoutMs === 'number' ? { connectTimeout: options.connectTimeoutMs } : {}),
       ...(profile.token ? { token: profile.token } : {}),
+      ...(Object.keys(extraHeaders).length > 0 ? { extraHeaders } : {}),
       onStateChange: (state: ConnectionState) => {
         options?.onState?.(state);
         if (state === 'connected') {
@@ -379,6 +388,20 @@ export function initializeGatewayIpcBridge(
   const initial = buildTransport(activeConnection);
   gatewayTransport = initial.transport;
   gatewayClient = initial.client;
+
+  // Access-proxy headers for Chromium-held requests (login windows, renderer
+  // fetches) resolved from the live profile registry, longest base first.
+  attachRemoteRequestHeaderListener(session?.defaultSession, (requestUrl) =>
+    resolveRemoteRequestHeaders(requestUrl, {
+      sources: collectRemoteHeaderSources({
+        connections: profileRegistry.profiles.map((profile) => ({
+          kind: profile.kind,
+          url: profile.url,
+          headers: profile.headers ? normalizeRemoteHeaders(profile.headers) : undefined,
+        })),
+      }),
+    }),
+  );
 
   const currentConnectionStatus = (ready?: GatewayReadyPayload): GatewayStatusPayload => {
     const connected = gatewayClient?.state === 'connected';
@@ -739,6 +762,11 @@ export function initializeGatewayIpcBridge(
 
       try {
         const nextConnection: DesktopGatewayProfile = { ...activeConnection, url: targetUrl };
+        const nextIdentity = routeIdentityForProfile(nextConnection);
+        const activeIdentity = routeIdentityForProfile(activeConnection);
+        if (nextIdentity !== null && nextIdentity === activeIdentity) {
+          return { ok: true, status: currentConnectionStatus() };
+        }
         const nextRegistry: DesktopProfileRegistry = {
           activeProfileId,
           profiles: profileRegistry.profiles.map((profile) =>
@@ -782,11 +810,13 @@ export function initializeGatewayIpcBridge(
         return { ok: false, url: targetUrl, errorCode: 'gateway.invalid_endpoint' };
       }
       const startedAt = Date.now();
+      const probeHeaders = normalizeRemoteHeaders((req as { headers?: unknown }).headers);
       let rejectProbe: ((err: Error) => void) | null = null;
       const probeTransport = new WsTransport({
         clientId: `zavorth-probe-${startedAt}`,
         url: targetUrl,
-        connectTimeout: 1200,
+        connectTimeout: 10_000,
+        ...(Object.keys(probeHeaders).length > 0 ? { extraHeaders: probeHeaders } : {}),
         reconnect: { maxAttempts: 1, baseDelay: 5000, maxDelay: 5000, jitter: 0 },
         onStateChange: (state) => {
           if (rejectProbe && (state === 'reconnecting' || state === 'failed')) {
@@ -800,13 +830,19 @@ export function initializeGatewayIpcBridge(
           probeTransport.connect(),
           new Promise<never>((_, reject) => {
             rejectProbe = reject;
-            probeTimer = setTimeout(() => reject(new Error('Probe timed out')), 1200);
+            probeTimer = setTimeout(() => reject(new Error('Probe timed out')), 10_000);
             if (typeof (probeTimer as { unref?: () => void }).unref === 'function') {
               probeTimer.unref();
             }
           }),
         ]);
         if (probeTimer) clearTimeout(probeTimer);
+        // Ready grace: the upgrade opening is not the gateway answering the
+        // hello; a gated gateway that closes right after open must not pass.
+        await new Promise((resolveGrace) => setTimeout(resolveGrace, 750));
+        if (probeTransport.state !== 'connected') {
+          throw new Error('Probe socket did not stay connected');
+        }
         const latencyMs = Math.max(1, Date.now() - startedAt);
         await probeTransport.disconnect();
         return { ok: true, url: targetUrl, latencyMs };
