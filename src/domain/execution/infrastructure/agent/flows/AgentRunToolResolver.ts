@@ -149,14 +149,16 @@ export class AgentRunToolResolver {
       const isIntent = matchesIntentTools(aliases, intentNames);
       const isAlwaysExposed = isProfileAlwaysExpose(exposureProfile, dynamicTool) || isIntrinsicMetaTool(dynamicTool.name);
       const allowListMiss = profileDecision === 'blocked' && profileResult.reason === 'not-in-profile-allow-list';
-      if (profileDecision === 'blocked' && !((isIntent || isAlwaysExposed) && allowListMiss)) {
+      const declaredWriteWithinTrust = declared.requiredTrustLevel === 'workspace_write';
+      if (profileDecision === 'blocked' && !(((isIntent || isAlwaysExposed) && allowListMiss) || (declaredWriteWithinTrust && allowListMiss))) {
         return false;
       }
       if (
         profileDecision === 'requires_approval' &&
         !isApproved &&
         !isIntent &&
-        !isProfileAlwaysExpose(exposureProfile, dynamicTool)
+        !isProfileAlwaysExpose(exposureProfile, dynamicTool) &&
+        declared.requiredTrustLevel !== 'workspace_write'
       ) {
         return false;
       }
@@ -190,12 +192,13 @@ export class AgentRunToolResolver {
       }
 
       // Declared workspace-write tools are exposed whenever the session trust
-      // already satisfies their declaration and the profile does not gate
-      // them behind approval: a collaborator session that can read the
-      // workspace must also be able to write its output without first
-      // discovering the tool through the catalog meta-tools.
+      // already satisfies their declaration: a collaborator session that can
+      // read the workspace must also be able to write its output without
+      // first discovering the tool through the catalog meta-tools. Exposure
+      // is not authorization — profile approval still gates execution in the
+      // effect boundary and approval posture downstream.
       if (declared.requiredTrustLevel === 'workspace_write') {
-        if (profileDecision === 'neutral' || profileDecision === 'allow') {
+        if (profileDecision !== 'blocked' || allowListMiss) {
           dynamicToolResults.push(dynamicTool);
           return true;
         }
