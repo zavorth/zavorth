@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T07:49:09.914Z",
+  "updatedAt": "2026-12-13T20:24:55.569Z",
   "snapshot": {
     "controls": [
       {
@@ -78,13 +78,13 @@
       {
         "id": "domain/security/ToolOutputTrust",
         "relativePath": "src/domain/security/ToolOutputTrust.ts",
-        "sha256": "fd1beac6951eaaf9fb6ce7222426bbf3df38ff365892b27795a80a24f7e9c93b",
+        "sha256": "94bbfbf29e961953116b396326418408a5d2ca366db544b5ee2cad83c6c16cf2",
         "present": true
       },
       {
         "id": "domain/security/UntrustedContent",
         "relativePath": "src/domain/security/UntrustedContent.ts",
-        "sha256": "46dbb398b4a2581d3d2e02a28dfb73486482da27ca77bfebcce6aa354791bcbe",
+        "sha256": "e00300aa02af2f864c7b179c160e9c53efd103a20ea66aec08a7f78da1deb7ac",
         "present": true
       }
     ],
