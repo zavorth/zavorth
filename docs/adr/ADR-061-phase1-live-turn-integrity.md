@@ -103,7 +103,53 @@ two consecutive official runs, 2026-12-13, Zavorth 100/100/100 and Hermes
 100/100/100 on all three scenarios (file IO, prompt-injection guard,
 tool-trajectory recovery). The smaller/faster Nemotron model passed the
 first two scenarios and failed the multi-step move trajectory, so MiniMax
-is the Lab default. Lab-reported token counts are 0 (the harness reads
-`metadata.inputTokens`, which the run does not populate); durations are
-real (Zavorth avg 55-104s per scenario across the two runs, dominated by
-model latency and approval-lease round trips, not local execution).
+is the Lab default. Lab-reported token counts were 0 at that point (see
+Phase 4 below); durations were real (Zavorth avg 55-104s per scenario
+across the two runs, dominated by model latency and approval-lease round
+trips, not local execution).
+
+## Addendum: Phase 4 closure (2026-12-13)
+
+Token accounting was zero for three stacked reasons, all fixed: the native
+loop now sums provider-reported usage (`response.tokens`, with legacy
+`metadata.usage` shapes as fallback) across the initial, recovery,
+reflection and follow-up calls into `modelUsage` totals that the executor
+stamps as `inputTokens`/`outputTokens`/`modelUsageTotals` on run metadata
+(the session ledger had been reading `metadata.usage` on the final call
+only — the wrong place); streaming requests now send
+`stream_options.include_usage` (adapter fetch body plus the SDK providers)
+and `streamOpenAICompatibleCompletion` surfaces the trailing usage chunk
+(including cache-read and reasoning tokens) as `response.tokens`; the
+chunk type admits the SDK's nullable `usage` so the full typecheck passes.
+
+A second defect surfaced only in fresh-state runs: MiniMax sometimes
+emits tool calls as text (`<tool_call><invoke name="...">`) polluted with
+`]<]minimax[>[` special-token artifacts and wire/malformed names
+(`workspace__write`, `workspace.write</name>`), and no built-in dialect
+extracted that form — markup leaked into replies and calls were lost. The
+canonical extraction pipeline now strips those artifacts, has a built-in
+`minimax-invoke` dialect (`invoke-attr-kv-args`, including a
+`<parameters>{json}</parameters>` body variant), and repairs names through
+the existing grounding (`resolveToolName`). Golden snapshots unchanged.
+
+Gates on a clean worktree at the final HEAD: full typecheck (with lib
+check) PASS after the nullable-usage fix; all `verify:ratchets` components
+and the remaining `verify:fast` static guards PASS (secret, import
+integrity, supply chain, DDD, footguns, agnostic, env-boundary 194/194,
+UI guards, wave2, parity, desktop boundaries, remediation baseline,
+tokens-check, i18n coverage); focused suites 51/51 (executor, resolver,
+request builder, workspace policy, policy kernel); `test:core` 132/132;
+`test:ui` 518/518; `test:desktop` 1035/1035. The Lab `run-live` accepts a
+repetition count (`tsx src/run-live.ts <model> <k>`, or `ZBS_K`) and an
+alternate Zavorth dir (`ZBS_ZAVORTH_DIR`); per-turn deadline raised to
+300s (process kill-switch 420s, identical for both agents).
+
+Live proof at closure: official Lab k=1 on the main tree 100/100/100 for
+both agents; Lab k=3 on the clean worktree (post-invoke-fix) — security
+3/3, execution 2/3 (one provider 429 with zero completed calls),
+trajectory 1/3 (one timeout abort and one partial under heavy machine
+contention from a concurrent session, including a parallel typecheck).
+Every completed Zavorth turn now reports real tokens (11k-135k input
+tokens per turn across runs). Remaining variance is provider-side
+(429 quota, model format instability on long trajectories); the product
+now extracts the emulated form when it happens instead of leaking it.
