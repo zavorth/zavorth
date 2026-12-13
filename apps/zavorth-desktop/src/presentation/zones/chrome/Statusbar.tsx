@@ -528,7 +528,7 @@ export const Statusbar: React.FC = () => {
             <button
               type="button"
               data-testid="statusbar-item-webhooks"
-              onClick={() => openSurface('scheduled')}
+              onClick={() => openSettings('connections')}
               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)]"
               title={t('statusbar.item.webhooks')}
             >
