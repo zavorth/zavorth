@@ -6,7 +6,7 @@ import {
 } from '../../../src/domain/studio/infrastructure/PluggableMediaAdapters.js';
 import { runInteractiveTui } from '../../../src/domain/surface/presentation/tui/InteractiveTuiRunner.js';
 
-describe('Wave 4 — Pluggable Media Adapters & Interactive TUI Runner', () => {
+describe('Pluggable Media Adapters & Interactive TUI Runner', () => {
   it('routes image generation local-first when both local and cloud adapters are configured', async () => {
     const calledUrls: string[] = [];
     const fakeFetch: MediaFetchLike = async (url) => {

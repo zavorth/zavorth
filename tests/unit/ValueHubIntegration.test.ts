@@ -10,7 +10,7 @@ import { DisposableVirtualCardService } from '../../src/domain/governance/infras
 import { PixPayloadGenerator } from '../../src/domain/governance/infrastructure/transaction/connectors/pix/PixPayloadGenerator.js';
 import { PixMultiSurfaceNegotiator } from '../../src/domain/value-hub/chat/PixMultiSurfaceNegotiator.js';
 
-describe('Onda F3: Value Hub SQLite Store, Virtual Cards & PIX End-to-End', () => {
+describe('Value Hub SQLite Store, Virtual Cards & PIX End-to-End', () => {
   const tempDirs: string[] = [];
 
   afterEach(async () => {

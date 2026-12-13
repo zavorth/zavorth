@@ -9,7 +9,7 @@ import {
 import { PluginCatalogService } from '../../src/domain/ecosystem/plugins/PluginCatalogService.js';
 import { SkillCatalogService } from '../../src/domain/ecosystem/skills/SkillCatalogService.js';
 
-describe('Onda F5 & F6: YAML Boot Overlay, Browser TUI, Unified Catalog & Legacy Readiness', () => {
+describe('YAML Boot Overlay, Browser TUI, Unified Catalog & Legacy Readiness', () => {
   const tempDirs: string[] = [];
 
   afterEach(() => {

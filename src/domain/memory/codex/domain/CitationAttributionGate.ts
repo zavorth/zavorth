@@ -47,11 +47,21 @@ export interface INliEntailmentEvaluator {
 
 export class DeterministicNliEvaluator implements INliEntailmentEvaluator {
   private static readonly NEGATION_PATTERNS = [
-    /\b(não|nunca|jamais|nenhum|nenhuma|sem|nada)\b/i,
     /\b(not|never|no|none|neither|without|barely|scarcely)\b/i,
-    /\b(contraindicado|proibido|ineficaz|falso|invalido|rejeitado)\b/i,
+    /\b(não|nunca|jamais|nenhum|nenhuma|sem|nada)\b/i,
+    /\b(ni|jamás|ningún|ninguna|sin)\b/i,
+    /\b(ne|pas|aucun|aucune|sans|rien)\b/i,
+    /\b(nicht|nie|niemals|kein|keine|ohne|nichts)\b/i,
+    /\b(non|mai|nessuno|nessuna|senza|niente)\b/i,
     /\b(ineffective|contraindicated|prohibited|false|invalid|rejected)\b/i,
+    /\b(contraindicado|proibido|ineficaz|falso|invalido|rejeitado)\b/i,
   ];
+
+  private readonly polarityDetector?: (text: string) => boolean;
+
+  constructor(options: { polarityDetector?: (text: string) => boolean } = {}) {
+    this.polarityDetector = options.polarityDetector;
+  }
 
   public async evaluate(
     premise: string,
@@ -68,8 +78,12 @@ export class DeterministicNliEvaluator implements INliEntailmentEvaluator {
       };
     }
 
-    const pHasNegation = DeterministicNliEvaluator.NEGATION_PATTERNS.some((r) => r.test(pClean));
-    const hHasNegation = DeterministicNliEvaluator.NEGATION_PATTERNS.some((r) => r.test(hClean));
+    const pHasNegation = this.polarityDetector
+      ? this.polarityDetector(pClean)
+      : DeterministicNliEvaluator.NEGATION_PATTERNS.some((r) => r.test(pClean));
+    const hHasNegation = this.polarityDetector
+      ? this.polarityDetector(hClean)
+      : DeterministicNliEvaluator.NEGATION_PATTERNS.some((r) => r.test(hClean));
 
     const pWords = new Set(pClean.replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter((w) => w.length > 3));
     const hWords = hClean.replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter((w) => w.length > 3);

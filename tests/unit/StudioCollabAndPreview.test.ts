@@ -8,7 +8,7 @@ import * as Y from 'yjs';
 import { YjsSqlitePersistenceAdapter } from '../../src/domain/channels/collab/YjsSqlitePersistenceAdapter.js';
 import { HocuspocusCollabServer } from '../../src/domain/channels/collab/HocuspocusCollabServer.js';
 
-describe('Onda F4: Studio Hocuspocus CRDT Collab & Yjs Persistence', () => {
+describe('Studio Hocuspocus CRDT Collab & Yjs Persistence', () => {
   const tempDirs: string[] = [];
 
   afterEach(() => {

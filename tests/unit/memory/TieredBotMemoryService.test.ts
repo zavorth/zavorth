@@ -4,7 +4,7 @@ import {
   TieredBotMemoryService,
 } from '../../../src/domain/memory/application/TieredBotMemoryService';
 
-describe('TieredBotMemoryService (Wave 2)', () => {
+describe('TieredBotMemoryService', () => {
   it('enforces userControlled lock and optimistic revision checks', async () => {
     const service = new TieredBotMemoryService(new InMemoryTieredBotMemoryRepository(), 1024);
     const saved = await service.upsert({

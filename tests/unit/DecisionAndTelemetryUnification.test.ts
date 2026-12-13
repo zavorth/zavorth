@@ -13,7 +13,7 @@ import { ValueHubApprovalIntegrationService } from '../../src/domain/value-hub/c
 import { TelemetryLedgerService } from '../../src/domain/governance/infrastructure/telemetry/TelemetryLedgerService.js';
 import { DesktopBillingBridgeService } from '../../src/domain/surface/infrastructure/adapters/desktop-bridge/DesktopBillingBridgeService.js';
 
-describe('Onda F1: Canonical DecisionService & Telemetry Ledger Unification', () => {
+describe('Canonical DecisionService & Telemetry Ledger Unification', () => {
   const tempDirs: string[] = [];
   const openStores: SqliteDecisionStore[] = [];
 

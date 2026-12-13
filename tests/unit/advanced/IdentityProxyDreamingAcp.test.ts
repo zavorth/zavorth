@@ -3,7 +3,7 @@ import { LocalProxyCaptureService } from '../../../src/domain/observability/appl
 import { AcpBackendFailoverRouter } from '../../../src/domain/channels/application/AcpBackendFailoverRouter.js';
 import { SemanticApprovalClassifier } from '../../../src/domain/surface/application/surface-projection/interaction/SemanticApprovalClassifier.js';
 
-describe('Wave 7 — Zavorth-ID Protocol, Proxy Capture & ACP Backend Failover', () => {
+describe('Zavorth-ID Protocol, Proxy Capture & ACP Backend Failover', () => {
   test('ZavorthIdProtocolService signs, verifies, enforces single-use & revocation, and registers trusted peers', () => {
     let clock = 1_000_000;
     const protocol = new ZavorthIdProtocolService({

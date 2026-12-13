@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import { ChannelAutoReplyPolicyService } from '../../../src/domain/channels/application/ChannelAutoReplyPolicyService.js';
 import { UnifiedSystemDoctorService } from '../../../src/application/services/UnifiedSystemDoctorService.js';
 
-describe('Wave 5D — Channels Auto-Reply Policy & Unified System Doctor', () => {
+describe('Channels Auto-Reply Policy & Unified System Doctor', () => {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-wave5d-'));
 
   afterAll(() => {

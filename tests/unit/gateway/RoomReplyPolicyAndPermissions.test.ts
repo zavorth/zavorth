@@ -20,7 +20,7 @@ function makeOverride(partial: Partial<PermissionOverride>): PermissionOverride 
   };
 }
 
-describe('Wave 3 Salas permission overrides and multi-agent anti-spam policy', () => {
+describe('Salas permission overrides and multi-agent anti-spam policy', () => {
   it('enforces user > role (allow wins) > everyone precedence', () => {
     const overrides: readonly PermissionOverride[] = [
       makeOverride({ targetType: 'everyone', targetId: 'everyone', deny: ['send_messages'] }),

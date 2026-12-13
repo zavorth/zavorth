@@ -9,7 +9,7 @@ import {
   runWithCompactionWatchdog,
 } from '../../../src/application/services/ContextCompactionService.js';
 
-describe('Wave 5A — Agent Resilience (Tool Repair, Credential Rotation, Compaction Watchdog)', () => {
+describe('Agent Resilience (Tool Repair, Credential Rotation, Compaction Watchdog)', () => {
   test('recovers truncated/malformed JSON tool arguments and coerces schema primitive types', () => {
     const truncated = '```json\n{"path": "src/app.ts", "limit": "25", "dryRun": "true", "tags": ["a", "b",';
     const result = repairMalformedToolArguments(truncated, {

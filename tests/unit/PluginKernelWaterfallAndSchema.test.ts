@@ -8,7 +8,7 @@ import {
   PluginConfigSchemaService,
 } from '../../src/domain/ecosystem/plugins/PluginConfigSchemaService.js';
 
-describe('Onda U3: Kernel Waterfall/Bail Middleware & Schema-Driven Plugin Config', () => {
+describe('Kernel Waterfall/Bail Middleware & Schema-Driven Plugin Config', () => {
   it('chains waterfall interceptors, supports bail short-circuiting, and disposes cleanly on disable', async () => {
     const kernel = new ZavorthPluginKernel();
     kernel.register({

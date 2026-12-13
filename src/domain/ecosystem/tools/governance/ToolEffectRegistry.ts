@@ -25,7 +25,7 @@ const OBSERVATION_TOOLS = new Set([
   'zavorth_design_critique',
   'zavorth_design_preview',
   'zavorth_web_capture',
-  'zavorth_show_widget',
+
 ]);
 
 const DRAFT_TOOLS = new Set([
@@ -37,6 +37,7 @@ const DRAFT_TOOLS = new Set([
 
 const PRESENTATION_TOOLS = new Set([
   'emit_visual_artifact',
+  'zavorth_show_widget',
 ]);
 
 const WORKSPACE_MUTATION_TOOLS = new Set([
@@ -177,7 +178,7 @@ export function buildDefaultToolEffectDescriptors(): ToolEffectDescriptor[] {
     descriptor('zavorth_sandbox_serve', 'workspace_mutation', 'serve sandbox preview', 'process', 'Spin up sandboxed preview server on local loopback.'),
     descriptor(
       'zavorth_show_widget',
-      'observation',
+      'presentation',
       'render interactive widget to the surface',
       'workspace',
       'Renders a generative or native UI widget on the user surface. Presentation-only: never mutates workspace data.',

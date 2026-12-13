@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { OpenAICompatibleProvider } from '../../src/domain/providers/infrastructure/base/OpenAICompatibleProvider.js';
 import { initLogRotation } from '../../src/ai-gateway/lib/logRotation.js';
 
-describe('Waves R0 & R1: Import Stability & Provider Runtime Hardening', () => {
+describe('Import Stability & Provider Runtime Hardening', () => {
   it('initializes logRotation without circular logger recursion', () => {
     expect(() => initLogRotation()).not.toThrow();
   });

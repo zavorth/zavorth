@@ -7,7 +7,7 @@ import {
 import { evaluateTurnVerificationStopGate } from '../../../src/domain/execution/application/TurnVerificationStopGate';
 import { SubagentPrefixCacheGate } from '../../../src/domain/execution/application/SubagentPrefixCacheGate';
 
-describe('Wave 4 Core Runtime Quality & Cache Gates', () => {
+describe('Core Runtime Quality & Cache Gates', () => {
   it('PostEditDiagnosticsGate filters baseline errors inline and settles slow checks later', async () => {
     const baseline: readonly FileDiagnostic[] = [
       { filePath: 'a.ts', line: 1, severity: 'error', message: 'Pre-existing error', code: 'TS100' },

@@ -10,8 +10,8 @@ import {
 } from '../../../src/domain/execution/infrastructure/killswitch/ProcessKillswitchProcessTree.js';
 import { ZavorthResilientUpdateSupervisor } from '../../../src/shared/runtime/updater/ZavorthResilientUpdateSupervisor.js';
 
-describe('Wave 6 — DSH Dev Power (PTC, Full LSP, SessionQuery) + Process Tree & Auto-Update Rollback', () => {
-  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-wave6-'));
+describe('DSH Dev Power (PTC, Full LSP, SessionQuery) + Process Tree & Auto-Update Rollback', () => {
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-dev-infra-'));
 
   afterAll(() => {
     fs.rmSync(tempRoot, { recursive: true, force: true });

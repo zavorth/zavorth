@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, it, expect } from '@jest/globals';
 import { AgentProfilesAndCliService } from '../../src/domain/ecosystem/AgentProfilesAndCliService.js';
 
-describe('Onda U4: Isolated Agent Profiles, SKILL.md Editor, DM Pairing, CLI Probe & Backtest', () => {
+describe('Isolated Agent Profiles, SKILL.md Editor, DM Pairing, CLI Probe & Backtest', () => {
   it('creates, clones, and lists isolated agent profiles with SOUL.md and edits SKILL.md on disk', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zv-onda-u4-'));
     try {

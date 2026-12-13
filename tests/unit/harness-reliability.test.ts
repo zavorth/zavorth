@@ -18,7 +18,7 @@ import {
   boundHandoffText,
 } from '../../src/domain/execution/orchestrator/BoundedFreshLoopRunner.ts';
 
-describe('Wave 5 — Agent Harness & Engineering Reliability', () => {
+describe('Agent Harness & Engineering Reliability', () => {
   const tempDirs: string[] = [];
 
   afterEach(() => {

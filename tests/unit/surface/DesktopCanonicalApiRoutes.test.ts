@@ -29,7 +29,7 @@ function createInvokeHelper(tmpDir: string) {
   };
 }
 
-describe('DesktopCanonicalApiRoutes (Wave 0A — all 15 Desktop API endpoints)', () => {
+describe('DesktopCanonicalApiRoutes (all 15 Desktop API endpoints)', () => {
   it('handles kanban, vault policies/hosts, marketplace toggles, analytics, schedule, artifacts, and side-question end-to-end', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-wave0-api-'));
     try {
@@ -37,7 +37,7 @@ describe('DesktopCanonicalApiRoutes (Wave 0A — all 15 Desktop API endpoints)',
 
       // Kanban POST -> GET persistence
       const created = await invoke('POST', '/api/kanban/tasks', {
-        title: 'Verify Wave 0 routes',
+        title: 'Verify canonical routes',
         priority: 'high',
       });
       expect(created.handled).toBe(true);

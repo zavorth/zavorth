@@ -9,7 +9,7 @@ import {
   UserCredentialVaultService,
 } from '../../src/domain/security/vault/UserCredentialVaultService.ts';
 
-describe('Wave F — SQLite Host Room Sync & Runtime Vault Per-Agent Policy Enforcement', () => {
+describe('SQLite Host Room Sync & Runtime Vault Per-Agent Policy Enforcement', () => {
   const tempDirs: string[] = [];
 
   afterEach(() => {
@@ -27,7 +27,7 @@ describe('Wave F — SQLite Host Room Sync & Runtime Vault Per-Agent Policy Enfo
         id: 'tbl-1',
         name: 'Sprint Q3',
         columns: [{ id: 'c1', label: 'Task' }],
-        rows: [{ id: 'r1', cells: { c1: 'Ship Wave F' } }],
+        rows: [{ id: 'r1', cells: { c1: 'Ship collaboration sync' } }],
         updatedAt: 1700000000000,
       },
     ]);

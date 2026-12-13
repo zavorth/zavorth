@@ -31,7 +31,7 @@ import { SkillMutationLedger } from '../../src/domain/ecosystem/skills/skills/Sk
 import { ActionAuditTool } from '../../src/domain/agent-control/tools/ActionAuditTool.ts';
 import type { SqliteEventJournal } from '../../src/domain/agent-control/SqliteEventJournal.ts';
 
-describe('Wave 4 — Active Governance, Security & Multi-OS Sandboxing', () => {
+describe('Active Governance, Security & Multi-OS Sandboxing', () => {
   describe('PolicySimulationService (What-If & Backtest)', () => {
     const svc = new PolicySimulationService();
 

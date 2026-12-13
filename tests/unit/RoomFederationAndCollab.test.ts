@@ -8,7 +8,7 @@ import {
 } from '../../src/domain/gateway/application/RoomCollaborationService.js';
 import { GatewayRoomFederationService } from '../../src/domain/gateway/application/GatewayRoomFederationService.js';
 
-describe('Onda U1: Unified Salas, Multi-Machine Federation, Threads, Feedback & LAN Share', () => {
+describe('Unified Salas, Multi-Machine Federation, Threads, Feedback & LAN Share', () => {
   it('persists thread lifecycle states, private agent corrections, and credential-stripped LAN shares', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zv-onda-u1-'));
     try {

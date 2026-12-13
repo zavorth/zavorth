@@ -14,7 +14,7 @@ import { CronBlueprintSuggestionService } from '../../src/domain/execution/infra
 import { OtlpHttpLiveExporterAdapter } from '../../src/domain/observability/infrastructure/adapters/DiagnosticsQaMigrationLiveAdapters.ts';
 import { KanbanBoardTool } from '../../src/domain/ecosystem/tools/KanbanBoardTool.ts';
 
-describe('Wave 6 — Remote SSH Seams, /moa, Cron Blueprints, OTLP Live & Agentic Kanban', () => {
+describe('Remote SSH Seams, /moa, Cron Blueprints, OTLP Live & Agentic Kanban', () => {
   const tempDirs: string[] = [];
 
   afterEach(() => {

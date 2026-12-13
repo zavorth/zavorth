@@ -6,7 +6,7 @@ import { PluginScopedBlobStore } from '../../../src/domain/ecosystem/application
 import { BackupService } from '../../../src/domain/workspace/BackupService.js';
 import { ExtensionCodeSafetyAuditor } from '../../../src/domain/security/application/ExtensionCodeSafetyAuditor.js';
 
-describe('Wave 5B — Security & Infrastructure (URL Redaction, Plugin Blob Store, Verified Snapshots, Safety Auditor)', () => {
+describe('Security & Infrastructure (URL Redaction, Plugin Blob Store, Verified Snapshots, Safety Auditor)', () => {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-wave5b-'));
 
   afterAll(() => {

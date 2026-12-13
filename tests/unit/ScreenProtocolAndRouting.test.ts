@@ -43,7 +43,7 @@ function createStubScreenService(sessionTag: string): IScreenService & {
   };
 }
 
-describe('Onda F2: Bot Screen Protocol, Registry Routing & DesktopScreenService', () => {
+describe('Bot Screen Protocol, Registry Routing & DesktopScreenService', () => {
   it('accepts numeric frame timestamps on both backend and desktop wire validators', () => {
     const wireFrame = {
       type: 'frame' as const,

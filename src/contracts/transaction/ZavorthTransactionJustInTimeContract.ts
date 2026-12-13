@@ -138,7 +138,7 @@ export type ZavorthTransactionJustInTimeResolveInput = {
   readonly decisionId: string;
   /** One-click structured choice from the card controls. */
   readonly choice?: ZavorthTransactionConsentChoice;
-  /** Natural-language confirmation ("sim", "pode mandar", "aprova" — any language). */
+  /** Natural-language confirmation ("yes, send it", "approve" — any language). */
   readonly confirmationText?: string;
   readonly locale?: string;
   readonly actorId?: string;

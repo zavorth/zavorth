@@ -6,7 +6,7 @@ import {
 import { McpToolBridgeAdapter } from '../../src/shared/infrastructure/external-agents/harness/McpToolBridgeAdapter.js';
 import { ProgressiveDisclosureService } from '../../src/domain/sessions/application/ProgressiveDisclosureService.js';
 
-describe('Wave R3: ToolEffectRegistry, MCP Probe & ProgressiveDisclosure', () => {
+describe('ToolEffectRegistry, MCP Probe & ProgressiveDisclosure', () => {
   it('classifies zavorth_show_widget as safe presentation observation tool', () => {
     const registry = new ToolEffectRegistry();
     const widgetDescriptor = registry.resolve('zavorth_show_widget');
