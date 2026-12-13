@@ -2,6 +2,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { decideRiskPolicy, type RiskPolicyCategoryId, type RiskPolicyPostureSource } from '../../security/RiskPolicyEngine.js';
 import { getRiskPolicyPostureService } from '../../security/RiskPolicyPostureService.js';
 import { RiskPolicyAuditLedger } from '../../security/RiskPolicyAuditLedger.js';
+import { resolveChannelApprovalLocale } from '../../../i18n/localization/channelApprovalStrings.js';
+import type { SupportedLocale } from '../../../i18n/localization/localeContracts.js';
 
 export const VOICE_SENSITIVE_AUTHORIZATION_VERSION = 'voice-sensitive-authorization/v1' as const;
 
@@ -14,6 +16,7 @@ export type VoiceSensitiveAuthorizationChallenge = {
   target: string;
   amount?: string | null;
   posture: string;
+  locale: SupportedLocale;
   prompt: string;
   createdAt: string;
   expiresAt: string;
@@ -48,6 +51,10 @@ export type VoiceConfirmationAsyncClassifier = (input: {
   challenge: VoiceSensitiveAuthorizationChallenge;
 }) => Promise<VoiceConfirmationDecision>;
 
+export type VoiceAuthorizationLlmPort = {
+  chat(messages: Array<{ role: 'system' | 'user'; content: string }>): Promise<{ content: string }>;
+};
+
 type PendingChallenge = VoiceSensitiveAuthorizationChallenge & {
   audit: RiskPolicyAuditLedger | null;
 };
@@ -80,6 +87,7 @@ export class VoiceSensitiveActionAuthorizationService {
   private readonly audit: RiskPolicyAuditLedger | null;
   private readonly semanticClassifier?: VoiceConfirmationSemanticClassifier;
   private readonly asyncSemanticClassifier?: VoiceConfirmationAsyncClassifier;
+  private readonly llmRuntime?: VoiceAuthorizationLlmPort;
   private readonly pending = new Map<string, PendingChallenge>();
   private readonly issuedTokens = new Map<string, { challengeId: string; actionDigest: string; category: RiskPolicyCategoryId; expiresAt: string }>();
 
@@ -90,6 +98,7 @@ export class VoiceSensitiveActionAuthorizationService {
     audit?: RiskPolicyAuditLedger | null;
     semanticClassifier?: VoiceConfirmationSemanticClassifier;
     asyncSemanticClassifier?: VoiceConfirmationAsyncClassifier;
+    llmRuntime?: VoiceAuthorizationLlmPort;
   } = {}) {
     this.now = options.now || (() => new Date());
     this.ttlMs = Math.max(10_000, Math.min(options.ttlMs || 120_000, 15 * 60_000));
@@ -97,6 +106,7 @@ export class VoiceSensitiveActionAuthorizationService {
     this.audit = options.audit === undefined ? new RiskPolicyAuditLedger() : options.audit;
     this.semanticClassifier = options.semanticClassifier;
     this.asyncSemanticClassifier = options.asyncSemanticClassifier;
+    this.llmRuntime = options.llmRuntime;
   }
 
   public prepare(input: {
@@ -106,6 +116,7 @@ export class VoiceSensitiveActionAuthorizationService {
     amount?: string | null;
     actorId?: string | null;
     sourceSurface?: string | null;
+    locale?: string | null;
   }): VoiceSensitiveAuthorizationResult {
     const actionSummary = String(input.actionSummary || '').trim();
     const target = String(input.target || '').trim();
@@ -127,6 +138,7 @@ export class VoiceSensitiveActionAuthorizationService {
       return { ok: false, status: 'blocked', summary: 'The current risk posture blocks this action.', challenge: null, authorizationToken: null, reason: policy.reason };
     }
     const now = this.now();
+    const locale = resolveChannelApprovalLocale(input.locale);
     const challenge: PendingChallenge = {
       version: VOICE_SENSITIVE_AUTHORIZATION_VERSION,
       challengeId: `voice-auth-${randomUUID()}`,
@@ -136,6 +148,7 @@ export class VoiceSensitiveActionAuthorizationService {
       target,
       amount: input.amount || null,
       posture: policy.posture,
+      locale,
       prompt: `I am ready to ${actionSummary} for ${target}${input.amount ? `, amount ${input.amount}` : ''}. Do you want to authorize this exact action?`,
       createdAt: now.toISOString(),
       expiresAt: new Date(now.getTime() + this.ttlMs).toISOString(),
@@ -180,7 +193,7 @@ export class VoiceSensitiveActionAuthorizationService {
     actorId?: string | null;
     sourceSurface?: string | null;
   }): Promise<VoiceSensitiveAuthorizationResult> {
-    if (input.decision || !this.asyncSemanticClassifier) {
+    if (input.decision || (!this.asyncSemanticClassifier && !this.llmRuntime)) {
       return this.confirm(input);
     }
     const challenge = this.pending.get(String(input.challengeId || '').trim());
@@ -195,8 +208,39 @@ export class VoiceSensitiveActionAuthorizationService {
     const structured = classifyStructuredToken(text);
     const resolvedDecision: VoiceConfirmationDecision = structured !== 'ambiguous'
       ? structured
-      : await this.asyncSemanticClassifier({ confirmationText: text, challenge });
+      : this.asyncSemanticClassifier
+        ? await this.asyncSemanticClassifier({ confirmationText: text, challenge })
+        : await this.classifyViaLlm(text, challenge);
     return this.applyDecision(challenge, resolvedDecision, input.actorId, input.sourceSurface);
+  }
+
+  private async classifyViaLlm(
+    confirmationText: string,
+    challenge: PendingChallenge,
+  ): Promise<VoiceConfirmationDecision> {
+    if (!this.llmRuntime || !confirmationText) return 'ambiguous';
+    try {
+      const response = await this.llmRuntime.chat([
+        {
+          role: 'system',
+          content: 'Classify operator voice confirmation for a sensitive action in any language. Reply with exactly one word: accepted, rejected, or ambiguous.',
+        },
+        {
+          role: 'user',
+          content: JSON.stringify({
+            locale: challenge.locale,
+            actionSummary: challenge.actionSummary,
+            target: challenge.target,
+            confirmationText,
+          }),
+        },
+      ]);
+      const normalized = String(response.content || '').trim().toLowerCase();
+      if (normalized === 'accepted' || normalized === 'rejected') return normalized;
+      return 'ambiguous';
+    } catch {
+      return 'ambiguous';
+    }
   }
 
   private applyDecision(

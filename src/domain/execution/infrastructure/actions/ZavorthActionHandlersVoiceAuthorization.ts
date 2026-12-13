@@ -1,8 +1,17 @@
 import { RiskPolicyPostureService } from '../../../../domain/security/RiskPolicyPostureService.js';
-import { VoiceSensitiveActionAuthorizationService } from '../../../../domain/channels/voice/VoiceSensitiveActionAuthorizationService.js';
+import { VoiceSensitiveActionAuthorizationService, type VoiceAuthorizationLlmPort } from '../../../../domain/channels/voice/VoiceSensitiveActionAuthorizationService.js';
+import { getRuntimeCompositionRoot } from '../agent/RuntimeCompositionRoot.js';
 import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';
 
 const servicesByRoot = new Map<string, VoiceSensitiveActionAuthorizationService>();
+
+function resolveVoiceLlmPort(): VoiceAuthorizationLlmPort | undefined {
+  try {
+    return getRuntimeCompositionRoot().llmRuntime;
+  } catch {
+    return undefined;
+  }
+}
 
 function result(input: Omit<ZavorthActionResult, 'actionId' | 'operation'> & { actionId: string; operation: ZavorthActionResult['operation'] }): ZavorthActionResult {
   return input;
@@ -16,6 +25,7 @@ export async function voiceSensitiveAuthorizationHandler(input: ZavorthActionHan
     service = new VoiceSensitiveActionAuthorizationService({
       postureSource: posture,
       audit: posture.getAuditLedger(),
+      llmRuntime: resolveVoiceLlmPort(),
     });
     servicesByRoot.set(root, service);
   }
@@ -42,6 +52,7 @@ export async function voiceSensitiveAuthorizationHandler(input: ZavorthActionHan
       amount: input.args.amount ? String(input.args.amount) : null,
       actorId: input.actorId || null,
       sourceSurface: input.sourceSurface || 'voice',
+      locale: input.args.locale ? String(input.args.locale) : null,
     });
     return result({
       ok: prepared.ok,
@@ -60,7 +71,7 @@ export async function voiceSensitiveAuthorizationHandler(input: ZavorthActionHan
 
   const rawDecision = String(input.args.decision || '').trim().toLowerCase();
   const decision = rawDecision === 'accept' || rawDecision === 'reject' ? rawDecision : undefined;
-  const confirmation = service.confirm({
+  const confirmation = await service.confirmAsync({
     challengeId: String(input.args.challengeId || '').trim(),
     confirmationText: String(input.args.confirmationText || input.args.text || '').trim(),
     decision,

@@ -28,7 +28,7 @@ export const SideQueryCard: React.FC = () => {
         </div>
         <button
           type="button"
-          aria-label="Dismiss side question"
+          aria-label={t('common.dismiss')}
           data-testid="side-query-dismiss"
           className="shrink-0 rounded-md p-1 text-zv-muted hover:text-zv-primary"
           onClick={() => clearActiveSideQuery()}
