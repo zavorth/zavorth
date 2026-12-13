@@ -386,10 +386,13 @@ export async function runBuiltinGovernanceLauncher(command: string, restArgs: st
   }
 
   if (command === 'serve' || command === 'server' || command === 'api') {
-    if (runningFromDist) {
-      return spawnInherited(process.execPath, [path.join(entryDir, 'gateways', 'index.js')], projectRoot);
+    if (/(?:^|[\\/])zavorth-bundle\.cjs$/i.test(process.argv[1] || '')) {
+      return spawnInherited(process.execPath, [path.resolve(process.argv[1] || ''), '--zavorth-gateway-daemon'], projectRoot);
     }
-    return npmInherited(['exec', 'tsx', '--', 'src/gateways/index.ts'], projectRoot);
+    if (runningFromDist) {
+      return spawnInherited(process.execPath, [path.join(entryDir, 'index.js')], projectRoot);
+    }
+    return npmInherited(['exec', 'tsx', '--', 'src/index.ts'], projectRoot);
   }
 
   if (command === 'ui') {

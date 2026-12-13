@@ -33,6 +33,39 @@ const REGISTER_FILENAMES = [
   'registerChannelGateways',
 ] as const;
 
+/**
+ * Static fallbacks for the legacy registrars, used when the filesystem scan
+ * cannot find them — notably inside the standalone bundle, where __dirname is
+ * the bundle directory and no plugin folders exist on disk. Literal dynamic
+ * imports let the bundler include every registrar in the standalone bundle.
+ */
+const BUNDLED_LEGACY_REGISTRARS: Readonly<Record<string, () => Promise<unknown>>> = {
+  telegram: () => import('../plugins/telegram/registerChannelGateway.js'),
+  discord: () => import('../plugins/discord/registerChannelGateway.js'),
+  whatsapp: () => import('../plugins/whatsapp/registerChannelGateway.js'),
+  instagram: () => import('../plugins/instagram/registerChannelGateway.js'),
+  slack: () => import('../plugins/slack/registerChannelGateway.js'),
+  signal: () => import('../plugins/signal/registerChannelGateway.js'),
+  imessage: () => import('../plugins/imessage/registerChannelGateway.js'),
+  teams: () => import('../plugins/teams/registerChannelGateway.js'),
+  email: () => import('../plugins/email/registerChannelGateway.js'),
+  twilio: () => import('../plugins/twilio/registerChannelGateway.js'),
+  x: () => import('../plugins/x/registerChannelGateway.js'),
+  a2a: () => import('../plugins/a2a/registerChannelGateway.js'),
+};
+
+async function loadBundledLegacyRegistrar(id: string): Promise<boolean> {
+  const loader = BUNDLED_LEGACY_REGISTRARS[id];
+  if (!loader) return false;
+  try {
+    await loader();
+    return true;
+  } catch (error: unknown) {
+    logger.warn(`[ChannelGatewayModules] Failed to load bundled legacy registrar for channel "${id}"`, error);
+    return false;
+  }
+}
+
 let loadedOnce = false;
 
 function resolveRegisterModule(dir: string): string | null {
@@ -63,6 +96,14 @@ export async function loadChannelGatewayModules(
 
   const discoveryService = getChannelPluginAutoDiscoveryService();
   await discoveryService.discoverAll({ force: options.force });
+
+  // Standalone bundle: no plugin folders exist on disk for the scan, so load
+  // the statically bundled legacy registrars instead.
+  if (!existsSync(LEGACY_PLUGINS_DIR)) {
+    for (const id of Object.keys(BUNDLED_LEGACY_REGISTRARS)) {
+      await loadBundledLegacyRegistrar(id);
+    }
+  }
 }
 
 export function isChannelGatewayModuleLoadingRequired(): boolean {
@@ -86,7 +127,7 @@ export async function loadChannelGatewayModuleUntilRegistered(id: string): Promi
   // Fall back to legacy plugins directory
   const legacyDir = join(LEGACY_PLUGINS_DIR, id);
   const moduleFile = resolveRegisterModule(legacyDir);
-  if (!moduleFile) return false;
+  if (!moduleFile) return loadBundledLegacyRegistrar(id);
   try {
     await import(pathToFileURL(moduleFile).href);
     return true;

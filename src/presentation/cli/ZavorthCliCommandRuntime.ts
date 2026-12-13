@@ -62,7 +62,7 @@ export async function printCliPanel(title: string, lines: string[], type: 'defau
 }
 
 export const entryDir = path.dirname(path.resolve(process.argv[1] || process.cwd()));
-const runningStandaloneBundle =
+export const runningStandaloneBundle =
   envBoolean('ZAVORTH_STANDALONE') || /(?:^|[\\/])zavorth-bundle\.cjs$/i.test(process.argv[1] || '');
 // Compiled output mirrors the tsconfig rootDirs layout at dist/src/**.
 export const runningFromDist =

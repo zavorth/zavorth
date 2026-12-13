@@ -29,6 +29,7 @@ import { SkillRollback } from '../../../../ecosystem/skills/marketplace/SkillRol
 import { handleBackendKernelHttpRequest } from '../../../../ecosystem/plugins/BackendKernelHttpHandler.js';
 import { validatePluginBundleDirectory } from '../../../../ecosystem/plugins/PluginBundleValidator.js';
 import { assertPublicHttpTargetAllowed } from '../../../../security/EgressGuard.js';
+import { safeFetch } from '../../../../security/SafeFetchService.js';
 import { ZavorthCapabilityImportService } from '../../../../ecosystem/application/ZavorthCapabilityImportService.js';
 import { McpTransportProbe } from '../../../../../shared/infrastructure/external-agents/McpTransportProbe.js';
 import { DEFAULT_EXTERNAL_AGENT_PROFILES } from '../../../../../application/external-agents/DefaultExternalAgentProfiles.js';
@@ -73,6 +74,57 @@ export async function handleRuntimeRoutes(
   deps: WebAppRuntimeRouteDeps,
   _helpers: WebAppRuntimeStateRouteHelpers,
 ): Promise<boolean> {
+      if (pathname === '/api/domain/surface/web/media-proxy' && req.method === 'GET') {
+        const targetUrl = String(url.searchParams.get('url') ?? '').trim();
+        if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
+          deps.writeJson(res, { error: 'Invalid media URL' }, 400);
+          return true;
+        }
+        try {
+          await assertPublicHttpTargetAllowed(targetUrl);
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 6000);
+          try {
+            const upstream = await safeFetch(
+              targetUrl,
+              {
+                method: 'GET',
+                headers: {
+                  Accept: 'image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8',
+                  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+                },
+                signal: controller.signal,
+              },
+              { serviceName: 'web media proxy' },
+            );
+            const contentType = String(upstream.headers.get('content-type') ?? '').toLowerCase();
+            if (!upstream.ok || !contentType.startsWith('image/') || contentType.includes('svg')) {
+              deps.writeJson(res, { error: 'Upstream image unavailable' }, 502);
+              return true;
+            }
+            const bytes = Buffer.from(await upstream.arrayBuffer());
+            if (bytes.byteLength === 0 || bytes.byteLength > 8 * 1024 * 1024) {
+              deps.writeJson(res, { error: 'Image size out of bounds' }, 502);
+              return true;
+            }
+            res.writeHead(200, {
+              'Content-Type': contentType.split(';')[0] || 'image/jpeg',
+              'Content-Length': String(bytes.byteLength),
+              'Cache-Control': 'public, max-age=300',
+              'X-Content-Type-Options': 'nosniff',
+            });
+            res.end(bytes);
+            return true;
+          } finally {
+            clearTimeout(timer);
+          }
+        } catch (error: unknown) {
+          logger.debug('[WebMediaProxy] failed to proxy image', error);
+          deps.writeJson(res, { error: 'Media proxy error' }, 502);
+          return true;
+        }
+      }
+
       if (
         pathname === '/api/plugins/kernel' ||
         pathname === '/api/plugins/kernel/health' ||

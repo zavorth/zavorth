@@ -107,4 +107,49 @@ describe('TemplatesService', () => {
       fs.rmSync(root, { recursive: true, force: true });
     }
   });
+
+  it('applies only the selected items: skipped automation is not scheduled', async () => {
+    const { root, scheduled, service } = makeService();
+    try {
+      const result = await service.apply({
+        id: 'suporte-24h',
+        selection: { skills: ['triagem-suporte'], automations: [] },
+        userId: 'tester',
+      });
+      expect(result.status).toBe('applied');
+      expect(scheduled).toHaveLength(0);
+      expect(result.receipts.some((r) => r.kind === 'automation')).toBe(false);
+      expect(fs.existsSync(path.join(root, 'data', 'skills', 'triagem-suporte', 'SKILL.md'))).toBe(true);
+      expect(fs.existsSync(path.join(root, 'data', 'skills', 'resposta-suporte', 'SKILL.md'))).toBe(false);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('builds a selection-scoped plan without excluded requirements', async () => {
+    const { root, service } = makeService({});
+    try {
+      const plan = await service.buildPlan('dev-autonomo', { integrations: [] });
+      expect(plan?.creates.some((c) => c.kind === 'mcp')).toBe(false);
+      expect(plan?.requirements).toHaveLength(0);
+      expect(plan?.risks).toHaveLength(0);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses a selection referencing items outside the template', async () => {
+    const { root, service } = makeService();
+    try {
+      const result = await service.apply({
+        id: 'suporte-24h',
+        selection: { automations: ['weekly-report-that-does-not-exist'] },
+      });
+      expect(result.ok).toBe(false);
+      expect(result.status).toBe('blocked');
+      expect(result.error).toContain('do not belong');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
 });

@@ -26,6 +26,7 @@ import {
   readNumberFlag,
   readStringFlag,
   runningFromDist,
+  runningStandaloneBundle,
   spawnInherited,
   entryDir,
 } from '../ZavorthCliCommandRuntime.js';
@@ -198,10 +199,13 @@ export async function runZavorthCliLauncherOpsCommands(
   }
 
   if (command === 'serve' || command === 'server' || command === 'api') {
-    if (runningFromDist) {
-      return spawnInherited(process.execPath, [path.join(entryDir, 'gateways', 'index.js')], projectRoot);
+    if (runningStandaloneBundle) {
+      return spawnInherited(process.execPath, [path.resolve(process.argv[1] || ''), '--zavorth-gateway-daemon'], projectRoot);
     }
-    return npmInherited(['exec', 'tsx', '--', 'src/gateways/index.ts'], projectRoot);
+    if (runningFromDist) {
+      return spawnInherited(process.execPath, [path.join(entryDir, 'index.js')], projectRoot);
+    }
+    return npmInherited(['exec', 'tsx', '--', 'src/index.ts'], projectRoot);
   }
 
   if (command === 'ui') {

@@ -2720,15 +2720,16 @@ export function registerSystemBridge(
     try {
       const method = payload.enable ? 'capability.enable' : 'capability.disable';
       const rpcResult = await callGatewayRpc<{ ok?: boolean }>(method, {
+        capabilityId: payload.id,
         id: payload.id,
         name: payload.id,
       });
       if (rpcResult !== null) {
         return { success: true };
       }
-      await gatewayFetch('/api/runtime/capabilities', {
+      await gatewayFetch('/api/marketplace/plugins/toggle', {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ id: payload.id, enabled: Boolean(payload.enable) }),
       });
       return { success: true };
     } catch (err: unknown) {
@@ -3597,6 +3598,17 @@ export function registerSystemBridge(
   );
   registerHandler(IPC_CHANNELS.WORKSPACE_GET_DIFF, handleWorkspaceGetDiff);
   registerHandler(IPC_CHANNELS.WORKSPACE_GIT_OP, handleWorkspaceGitOp);
+  registerHandler('zavorth:files:create-folder', async (_event, payload: { readonly path?: string }) => {
+    const relPath = typeof payload?.path === 'string' ? payload.path.trim() : '';
+    if (!relPath) return { ok: false, error: 'Folder path is required.' };
+    const root = path.resolve(workspaceRoot);
+    const target = path.resolve(root, relPath);
+    if (target !== root && !target.startsWith(root + path.sep)) {
+      return { ok: false, error: 'Folder path must stay inside the active workspace.' };
+    }
+    fs.mkdirSync(target, { recursive: true });
+    return { ok: true, path: target };
+  });
   registerHandler(IPC_CHANNELS.STUDIO_ROLLBACK, handleStudioRollback);
   registerHandler(IPC_CHANNELS.RUNTIME_GET_STATE, handleGetRuntimeState);
   registerHandler(IPC_CHANNELS.RUNTIME_SET_MODEL, handleSetModel);
