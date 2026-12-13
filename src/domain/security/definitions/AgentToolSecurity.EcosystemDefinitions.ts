@@ -2,6 +2,38 @@ import type { AgentToolSecurityDefinition } from '../AgentSecurityPolicyEngine.j
 
 export const ECOSYSTEM_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinition[] = [
   {
+    toolName: 'emit_visual_artifact',
+    surface: 'native-tool',
+    capabilities: ['local-observation'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    description: 'Emits a structured visual artifact directly into the interactive chat surface without host side effects.',
+  },
+  {
+    toolName: 'zavorth_studio_propose',
+    surface: 'native-tool',
+    capabilities: ['local-observation'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    description: 'Proposes a non-destructive design or document preview inside Zavorth Studio.',
+  },
+  {
+    toolName: 'web_extract',
+    surface: 'native-tool',
+    capabilities: ['network', 'untrusted-input'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    description: 'Fetches and extracts readable text from a public URL; treats extracted content as untrusted external input.',
+  },
+  {
+    toolName: 'zavorth_video_detective',
+    surface: 'native-tool',
+    capabilities: ['filesystem', 'untrusted-input'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    description: 'Inspects local video media frames and metadata in read-only mode.',
+  },
+  {
     toolName: 'provider_author',
     surface: 'native-tool',
     capabilities: ['filesystem', 'network', 'execution'],
