@@ -1,5 +1,11 @@
 import type { LlmResponse, LlmStreamEvent, ToolCall } from '../../domain/ports/ILanguageModelProvider.js';
 import { logger } from '../../../../logger.js';export type OpenAICompatibleStreamChunk = {
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    prompt_tokens_details?: { cached_tokens?: number };
+    completion_tokens_details?: { reasoning_tokens?: number };
+  };
   choices?: Array<{
     delta?: {
       content?: unknown;
@@ -37,6 +43,9 @@ export async function* streamOpenAICompatibleCompletion(
   let accumulated = '';
   let chunkIndex = 0;
   let finishReason = 'stop';
+  // Providers send usage only on a trailing chunk when the request sets
+  // stream_options.include_usage; keep the last reported usage.
+  let streamUsage: OpenAICompatibleStreamChunk['usage'];
 
   yield {
     type: 'start',
@@ -46,6 +55,9 @@ export async function* streamOpenAICompatibleCompletion(
   };
 
   for await (const chunk of stream) {
+    if (chunk.usage) {
+      streamUsage = chunk.usage;
+    }
     for (const choice of chunk.choices || []) {
       if (choice.finish_reason) {
         finishReason = choice.finish_reason;
@@ -103,10 +115,24 @@ export async function* streamOpenAICompatibleCompletion(
     }
   }
 
+  const tokens = streamUsage
+    ? {
+        input: streamUsage.prompt_tokens ?? 0,
+        output: streamUsage.completion_tokens ?? 0,
+        ...(streamUsage.prompt_tokens_details?.cached_tokens !== undefined
+          ? { cacheRead: streamUsage.prompt_tokens_details.cached_tokens }
+          : {}),
+        ...(streamUsage.completion_tokens_details?.reasoning_tokens !== undefined
+          ? { reasoning: streamUsage.completion_tokens_details.reasoning_tokens }
+          : {}),
+      }
+    : undefined;
+
   const response: LlmResponse = {
     content: accumulated || null,
     toolCalls: buildToolCalls(toolCalls, wireToOriginalToolNames),
     finishReason,
+    ...(tokens ? { tokens } : {}),
     metadata: streamMetadata,
   };
 

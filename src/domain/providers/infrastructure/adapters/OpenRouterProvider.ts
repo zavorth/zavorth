@@ -107,6 +107,7 @@ export class OpenRouterProvider implements ILlmProvider {
           : {}),
         ...nativeToolPayload.extraBody,
         stream: true,
+        stream_options: { include_usage: true },
       } as OpenAI.ChatCompletionCreateParamsStreaming, buildProviderRequestOptions(options) as OpenAI.RequestOptions);
 
       yield* streamOpenAICompatibleCompletion(stream, nativeToolPayload.metadata);

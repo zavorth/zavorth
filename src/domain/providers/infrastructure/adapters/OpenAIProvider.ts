@@ -118,6 +118,7 @@ export class OpenAIProvider implements ILlmProvider {
           ...nativeToolPayload.extraBody,
           ...buildOpenAiReasoningEffortBody(options),
           stream: true,
+          stream_options: { include_usage: true },
         } as OpenAI.ChatCompletionCreateParamsStreaming, buildProviderRequestOptions(options) as OpenAI.RequestOptions);
 
         if (attempt > 0) {

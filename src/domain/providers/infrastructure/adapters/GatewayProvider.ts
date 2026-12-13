@@ -93,6 +93,7 @@ export class GatewayProvider implements ILlmProvider {
         ...nativeToolPayload.extraBody,
         ...buildOpenAiReasoningEffortBody(options),
         stream: true,
+        stream_options: { include_usage: true },
       } as OpenAI.ChatCompletionCreateParamsStreaming, buildProviderRequestOptions(options) as OpenAI.RequestOptions);
 
       yield* streamOpenAICompatibleCompletion(stream, nativeToolPayload.metadata);

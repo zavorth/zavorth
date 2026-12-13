@@ -105,6 +105,12 @@ export abstract class OpenAICompatibleProvider implements ILlmProvider {
           ? {
               input: response.usage.prompt_tokens,
               output: response.usage.completion_tokens,
+              ...(response.usage.prompt_tokens_details?.cached_tokens !== undefined
+                ? { cacheRead: response.usage.prompt_tokens_details.cached_tokens }
+                : {}),
+              ...(response.usage.completion_tokens_details?.reasoning_tokens !== undefined
+                ? { reasoning: response.usage.completion_tokens_details.reasoning_tokens }
+                : {}),
             }
           : undefined;
 
@@ -180,6 +186,7 @@ export abstract class OpenAICompatibleProvider implements ILlmProvider {
           ...this.extraBody,
           ...buildOpenAiReasoningEffortBody(options),
           stream: true,
+          stream_options: { include_usage: true },
         } as unknown as OpenAI.ChatCompletionCreateParamsStreaming, buildProviderRequestOptions(options) as unknown as OpenAI.RequestOptions | undefined);
 
         yield* streamOpenAICompatibleCompletion(stream, {

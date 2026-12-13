@@ -81,4 +81,28 @@ describe('streamOpenAICompatibleCompletion (adapter stream mapping)', () => {
     ]);
     expect(done.response?.finishReason).toBe('tool_calls');
   });
+
+  it('surfaces provide-reported usage from the final chunk onto response.tokens', async () => {
+    const events = await collect(
+      streamOpenAICompatibleCompletion(
+        payloadStream([
+          { choices: [{ delta: { content: 'hi' }, finish_reason: null }] },
+          {
+            choices: [{ delta: {}, finish_reason: 'stop' }],
+            usage: {
+              prompt_tokens: 1234,
+              completion_tokens: 56,
+              prompt_tokens_details: { cached_tokens: 1000 },
+              completion_tokens_details: { reasoning_tokens: 20 },
+            },
+          },
+        ])
+      )
+    );
+
+    const done = events[events.length - 1];
+    expect(done.response?.tokens).toEqual(
+      expect.objectContaining({ input: 1234, output: 56, cacheRead: 1000, reasoning: 20 }),
+    );
+  });
 });

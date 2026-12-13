@@ -158,7 +158,10 @@ export class OpenAICompatibleAdapter implements ProtocolAdapter {
         }
         return mapped;
       }),
-      stream
+      stream,
+      // Ask the provider to report token usage on a trailing stream chunk;
+      // without it usage accounting (and Lab token reporting) sees zeros.
+      ...(stream ? { stream_options: { include_usage: true } } : {}),
     };
     if (options?.temperature !== undefined) {
       body.temperature = options.temperature;
