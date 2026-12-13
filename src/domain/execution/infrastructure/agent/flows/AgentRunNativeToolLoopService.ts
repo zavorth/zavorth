@@ -660,6 +660,8 @@ export class AgentRunNativeToolLoopService {
             'workspace.apply_patch',
             'hashline_edit_file',
             'edit',
+            'workspace.move',
+            'move_file',
           ]).has(toolCall.name.toLowerCase());
           const responseContentHaveUntrustedMarker = containsUntrustedContentMarker(result.response.content);
           const influencedByUntrustedContent =

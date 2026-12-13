@@ -98,6 +98,14 @@ export const CORE_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinition[]
     description: 'Writes a file inside the governed workspace.',
   },
   {
+    toolName: 'workspace.move',
+    surface: 'native-tool',
+    capabilities: ['filesystem'],
+    defaultRisk: 'review',
+    requiresConfirmation: true,
+    description: 'Moves or renames a file or directory inside the governed workspace.',
+  },
+  {
     toolName: 'workspace.edit',
     surface: 'native-tool',
     capabilities: ['filesystem'],

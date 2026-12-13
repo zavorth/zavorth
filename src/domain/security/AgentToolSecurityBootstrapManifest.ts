@@ -13,6 +13,7 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'WorkspaceReadTool', toolName: 'workspace.read' },
   { className: 'WorkspaceListTool', toolName: 'workspace.list' },
   { className: 'WorkspaceWriteTool', toolName: 'workspace.write' },
+  { className: 'WorkspaceMoveTool', toolName: 'workspace.move' },
   { className: 'WorkspaceEditTool', toolName: 'workspace.edit' },
   { className: 'WorkspaceApplyPatchTool', toolName: 'workspace.apply_patch' },
   { className: 'HashlineFileEditorTool', toolName: 'hashline_edit_file' },
