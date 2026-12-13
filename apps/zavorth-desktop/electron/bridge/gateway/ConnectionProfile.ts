@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import type { SshProfileConfig } from '../../../src/core/contracts/IpcContracts.js';
 
 /** Where the desktop reaches the Gateway and with which credential. */
 export interface GatewayConnectionProfile {
@@ -84,15 +85,7 @@ export function gatewayHttpBaseUrl(profile: GatewayConnectionProfile): string {
   return url.replace(/\/+$/, '');
 }
 
-/** SSH endpoint facts for a remote profile reached through a tunnel. */
-export interface SshProfileConfig {
-  readonly host: string;
-  readonly user?: string;
-  readonly port?: number;
-  readonly identityFile?: string;
-  readonly remotePath?: string;
-  readonly remoteProfile?: string;
-}
+export type { SshProfileConfig };
 
 const REMOTE_HEADER_NAME_RE = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
 

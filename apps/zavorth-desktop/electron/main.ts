@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import { installCrashForensics } from './crash-forensics.js';
 import { describeDevCdpDecision, resolveDevCdpPort } from './dev-cdp.js';
 import { notifyLauncherWindowRevealed } from './linux-launcher-ready.js';
+import { isWslEnvironment, readWslWindowsClipboardImage } from './services/WslClipboardImage.js';
 import { resolveRendererIndex } from './renderer-bundle.js';
 import { readWindowBounds, writeWindowBounds } from './window-bounds.js';
 import { getWindowCloseGuardState, registerSystemBridge } from './bridge/SystemBridge.js';
@@ -337,6 +338,29 @@ async function createMainWindow(): Promise<BrowserWindow> {
       }
     },
   });
+  // Clipboard port for browser-selection capture. Inside WSL2 the host
+  // clipboard image is invisible to Electron, so an empty read falls back
+  // to pulling the PNG from the Windows host via PowerShell.
+  const selectionClipboard: ClipboardPort = {
+    availableFormats: () => clipboard.availableFormats(),
+    readBuffer: (format) => clipboard.readBuffer(format),
+    readText: () => clipboard.readText(),
+    readHTML: () => clipboard.readHTML(),
+    readRTF: () => clipboard.readRTF(),
+    readBookmark: () => clipboard.readBookmark(),
+    readImage: () => {
+      const image = clipboard.readImage();
+      if (!image.isEmpty() || !isWslEnvironment()) {
+        return image;
+      }
+      const png = readWslWindowsClipboardImage();
+      return png ? { isEmpty: () => false, toPNG: () => png } : image;
+    },
+    write: (data) => clipboard.write(data as Parameters<typeof clipboard.write>[0]),
+    writeBuffer: (format, buffer) => clipboard.writeBuffer(format, buffer),
+    clear: () => clipboard.clear(),
+  };
+
   let companionSummonInFlight = false;
   const summonCompanionFromShortcut = async () => {
     if (!companionController) return;
@@ -350,7 +374,7 @@ async function createMainWindow(): Promise<BrowserWindow> {
       let selectedText: string | null = null;
       try {
         selectedText = await captureBrowserSelection({
-          clipboard: clipboard as unknown as ClipboardPort,
+          clipboard: selectionClipboard,
           log: (message) => console.warn(`[companion-selection] ${message}`),
         });
       } catch (error) {

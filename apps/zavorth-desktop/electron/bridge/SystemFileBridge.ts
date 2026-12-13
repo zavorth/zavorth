@@ -7,6 +7,7 @@ import {
   type OpenFilesRequest,
   type OpenFilesResult,
 } from '../../src/core/contracts/IpcContracts.js';
+import { resolvePickerDefaultPath } from '../services/WslPathBridgeService.js';
 
 /**
  * Dialog paths keep the separator of the host that produced them, so a
@@ -81,8 +82,10 @@ export function registerSystemFileBridge(
   ): Promise<OpenFilesResult> => {
     try {
       const title = request?.title?.trim();
+      const defaultPath = resolvePickerDefaultPath(request?.defaultPath);
       const result = await dialog.showOpenDialog(mainWindow, {
         ...(title ? { title } : {}),
+        ...(defaultPath ? { defaultPath } : {}),
         properties: ['openFile', 'multiSelections'],
       });
       if (result.canceled || result.filePaths.length === 0) return { status: 'canceled' };

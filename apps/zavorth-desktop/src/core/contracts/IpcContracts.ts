@@ -1014,6 +1014,7 @@ export const CRON_IPC_CHANNELS = {
 // Merged convergence contracts from parallel branches
 export interface OpenFilesRequest {
   readonly title?: string;
+  readonly defaultPath?: string;
 }
 
 export interface NativePickedFile {
@@ -1157,12 +1158,26 @@ export interface GatewayEndpointProbeResult {
   readonly errorCode?: string;
 }
 
+/** SSH endpoint facts for a profile reached through an OpenSSH tunnel. */
+export interface SshProfileConfig {
+  readonly host: string;
+  readonly user?: string;
+  readonly port?: number;
+  readonly identityFile?: string;
+  readonly remotePath?: string;
+  readonly remoteProfile?: string;
+}
+
 export interface ProfileUpsertRequest {
   readonly id: string;
   readonly label: string;
   readonly url: string;
   readonly kind?: 'local' | 'remote' | 'cloud' | 'ssh';
   readonly managedLocal?: boolean;
+  readonly ssh?: SshProfileConfig;
+  readonly headers?: Readonly<Record<string, string>>;
+  readonly org?: string;
+  readonly authMode?: 'token' | 'oauth';
 }
 
 export interface ComputerUseHostStatus {

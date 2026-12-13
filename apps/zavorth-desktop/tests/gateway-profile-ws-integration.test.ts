@@ -42,6 +42,7 @@ const testState = vi.hoisted(() => {
 vi.mock('electron', () => ({
   BrowserWindow: class {},
   session: { defaultSession: { webRequest: { onBeforeSendHeaders: vi.fn() } } },
+  powerMonitor: { on: vi.fn(), removeListener: vi.fn() },
   ipcMain: {
     handle: (channel: string, handler: IpcHandler) => testState.handlers.set(channel, handler),
     removeHandler: (channel: string) => {

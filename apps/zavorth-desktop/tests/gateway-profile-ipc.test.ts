@@ -73,6 +73,7 @@ const bridge = vi.hoisted(() => {
 vi.mock('electron', () => ({
   BrowserWindow: class {},
   session: { defaultSession: { webRequest: { onBeforeSendHeaders: () => undefined } } },
+  powerMonitor: { on: () => undefined, removeListener: () => undefined },
   ipcMain: {
     handle: (channel: string, handler: IpcHandler) => bridge.handlers.set(channel, handler),
     removeHandler: (channel: string) => { bridge.handlers.delete(channel); },

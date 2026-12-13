@@ -1,9 +1,18 @@
-import { ipcMain, IpcMainEvent, IpcMainInvokeEvent, BrowserWindow, session } from 'electron';
+import { ipcMain, IpcMainEvent, IpcMainInvokeEvent, BrowserWindow, powerMonitor, session } from 'electron';
 import {
   DESKTOP_DEVICE_IDENTITY_FILE,
+  gatewayHttpBaseUrl,
   normalizeRemoteHeaders,
+  normalizeSshConfig,
   resolveGatewayConnectionProfile,
 } from './ConnectionProfile.js';
+import {
+  RemoteLivenessTracker,
+  attachPowerResumeRemoteRevalidation,
+  revalidateSuspectPooledRemoteBackends,
+  type PooledRemoteEntry,
+} from './RemoteLiveness.js';
+import { setActiveGatewayProfile } from '../../services/WslPathBridgeService.js';
 import { routeIdentityForProfile } from './ConnectionRouteIdentity.js';
 import {
   attachRemoteRequestHeaderListener,
@@ -403,6 +412,61 @@ export function initializeGatewayIpcBridge(
     }),
   );
 
+  // Post-sleep/network-restore sweep: pooled remote descriptors whose
+  // tunnel died with the network fail one bounded probe, then retire and
+  // rebuild eagerly instead of serving a dead endpoint until next click.
+  const livenessTracker = new RemoteLivenessTracker();
+  attachPowerResumeRemoteRevalidation({
+    log: (message) => console.warn(`[GatewayIpcBridge] ${message}`),
+    powerMonitor,
+    revalidate: async () => {
+      const status = backendPool.getStatus();
+      const entries = new Map<string, PooledRemoteEntry>();
+      for (const entry of status.entries) {
+        if (entry.kind !== 'remote-descriptor') {
+          continue;
+        }
+        const profile = entry.profileId
+          ? profileRegistry.profiles.find((candidate) => candidate.id === entry.profileId)
+          : undefined;
+        const baseUrl = profile ? gatewayHttpBaseUrl(profile) : '';
+        entries.set(entry.key, {
+          remoteBaseUrl: baseUrl || null,
+          connectionPromise: Promise.resolve({ baseUrl, mode: 'remote' }),
+        });
+      }
+
+      await revalidateSuspectPooledRemoteBackends({
+        entries,
+        log: (message) => console.warn(`[GatewayIpcBridge] ${message}`),
+        tracker: livenessTracker,
+        probe: async (connection, path, { timeoutMs }) => {
+          const profile = profileRegistry.profiles.find(
+            (candidate) => gatewayHttpBaseUrl(candidate) === String(connection.baseUrl || '').replace(/\/+$/, ''),
+          );
+          const response = await fetch(`${String(connection.baseUrl || '').replace(/\/+$/, '')}${path}`, {
+            ...(profile?.token ? { headers: { Authorization: `Bearer ${profile.token}` } } : {}),
+            signal: AbortSignal.timeout(timeoutMs),
+          });
+          if (!response.ok) {
+            throw new Error(`${response.status}: ${await response.text()}`);
+          }
+        },
+        retire: async (poolKey) => {
+          const profileId = poolKey.replace(/^conn:remote::/, '');
+          await profileBackendManager.stopProfile(profileId);
+        },
+        rebuild: async (poolKey) => {
+          const profileId = poolKey.replace(/^conn:remote::/, '');
+          const profile = profileRegistry.profiles.find((candidate) => candidate.id === profileId);
+          if (profile) {
+            await profileBackendManager.ensureBackend(profile);
+          }
+        },
+      });
+    },
+  });
+
   const currentConnectionStatus = (ready?: GatewayReadyPayload): GatewayStatusPayload => {
     const connected = gatewayClient?.state === 'connected';
     let activePort = 0;
@@ -470,6 +534,7 @@ export function initializeGatewayIpcBridge(
       if (!ready) throw new Error('Gateway readiness was not announced');
       if (operation !== connectionMutationSequence) throw new Error('Connection switch was superseded');
       saveDesktopProfileRegistry(nextRegistry);
+      setActiveGatewayProfile(nextConnection.id);
 
       const previousClient = gatewayClient;
       gatewayTransport = candidate.transport;
@@ -878,9 +943,17 @@ export function initializeGatewayIpcBridge(
         return { ok: false, errorCode: 'gateway.invalid_endpoint' };
       }
       const existing = profileRegistry.profiles.find((p) => p.id === id);
-      const nextKind = req.kind ?? existing?.kind;
+      const nextSsh = req.ssh ? normalizeSshConfig(req.ssh) : existing?.ssh;
+      if (req.ssh && !nextSsh) {
+        return { ok: false, errorCode: 'profile.invalid_ssh' };
+      }
+      const nextKind = req.kind ?? existing?.kind ?? (nextSsh ? 'ssh' : undefined);
       const nextManagedLocal =
         typeof req.managedLocal === 'boolean' ? req.managedLocal : existing?.managedLocal;
+      const nextHeaders = req.headers ? normalizeRemoteHeaders(req.headers) : existing?.headers;
+      const nextOrg = typeof req.org === 'string' && req.org.trim() ? req.org.trim() : existing?.org;
+      const nextAuthMode =
+        req.authMode === 'oauth' || req.authMode === 'token' ? req.authMode : existing?.authMode;
       const nextProfile: DesktopGatewayProfile = {
         ...(existing ?? {}),
         id,
@@ -888,6 +961,10 @@ export function initializeGatewayIpcBridge(
         url,
         ...(nextKind ? { kind: nextKind } : {}),
         ...(nextManagedLocal ? { managedLocal: true } : {}),
+        ...(nextSsh ? { ssh: nextSsh } : {}),
+        ...(nextHeaders && Object.keys(nextHeaders).length > 0 ? { headers: nextHeaders } : {}),
+        ...(nextOrg ? { org: nextOrg } : {}),
+        ...(nextAuthMode ? { authMode: nextAuthMode } : {}),
       };
       const nextProfiles = existing
         ? profileRegistry.profiles.map((p) => (p.id === id ? nextProfile : p))
@@ -949,7 +1026,8 @@ export function initializeGatewayIpcBridge(
         priority: payload.priority === 'background' ? 'background' : 'foreground',
         timeoutMs: payload.timeoutMs,
       });
-      if (ensured.ok && ensured.url && ensured.url !== profile.url) {
+      // SSH tunnel endpoints are ephemeral per-dial; never persist them.
+      if (ensured.ok && ensured.url && ensured.url !== profile.url && profile.kind !== 'ssh') {
         const updatedProfile: DesktopGatewayProfile = { ...profile, url: ensured.url };
         profileRegistry = {
           activeProfileId,
@@ -1024,7 +1102,11 @@ export function initializeGatewayIpcBridge(
       try {
         const ready = await activateConnection(nextConnection, {
           activeProfileId: nextId,
-          profiles: profileRegistry.profiles.map((p) => (p.id === nextId ? nextConnection : p)),
+          // Keep the stored SSH profile pointing at its endpoint facts, not
+          // at this dial's ephemeral tunnel port.
+          profiles: profileRegistry.profiles.map((p) =>
+            p.id === nextId ? (foundConnection.kind === 'ssh' ? foundConnection : nextConnection) : p,
+          ),
         });
         profileBackendManager.touchProfile(nextConnection);
         return {
