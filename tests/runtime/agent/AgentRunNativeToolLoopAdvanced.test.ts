@@ -326,6 +326,55 @@ describe('AgentRunNativeToolLoopService advanced harness', () => {
     expect(result.result.response.content).toBe('Compact path answer.');
     expect(llmRuntime.chatDetailed).toHaveBeenCalled();
   });
+
+  it('executes a declared custom tool whose name has no English verb instead of deferring it', async () => {
+    const declaredTool: ToolDefinition = {
+      name: 'frobnicate_widget',
+      description: 'Frobnicate the widget bundle.',
+      parameters: { type: 'object', properties: {} },
+      metadata: {
+        declarative: {
+          category: 'widgets',
+          requiredTrustLevel: 'read_only',
+          tags: ['widget'],
+          exposure: 'on-demand',
+        },
+      },
+    };
+    const llmRuntime = {
+      chatDetailed: jest.fn(async () => runtimeResult('Done after frobnicate.', [], 'stop')),
+    };
+    const executeTool = jest.fn(async () => 'frobnicated');
+    const service = buildService({
+      llmRuntime,
+      toolRuntime: {
+        getToolDefinitions: () => [declaredTool],
+        hasTool: (name: string) => name === 'frobnicate_widget',
+        isAvailable: () => true,
+        executeTool,
+      },
+    });
+
+    const result = await service.run({
+      messages: [{ role: 'user', content: 'frobnicate the widget' }],
+      initialResult: runtimeResult('', [{
+        id: 'call-frob',
+        name: 'frobnicate_widget',
+        arguments: {},
+      }], 'tool_calls'),
+      tools: [declaredTool],
+      options: {},
+      run: run(),
+      request: request('frobnicate the widget'),
+    });
+
+    expect(executeTool).toHaveBeenCalledTimes(1);
+    expect(result.stats).toEqual(expect.objectContaining({
+      requested: 1,
+      executed: 1,
+      sideEffectsDeferred: 0,
+    }));
+  });
 });
 
 function buildService(runtime: {

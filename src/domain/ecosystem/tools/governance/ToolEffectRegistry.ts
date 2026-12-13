@@ -2,6 +2,7 @@ import type { ToolDefinition } from '../../../../domain/providers/domain/ports/I
 import type { ToolEffectDescriptor, ToolEffectLevel } from './ToolEffectDescriptor.js';
 import { descriptorToIntentKind, normalizeToolName } from './ToolEffectDescriptor.js';
 import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
+import { resolveToolDeclarativeMetadata, type ToolTrustLevel } from '../ToolDeclarativeMetadata.js';
 
 const OBSERVATION_TOOLS = new Set([
   'get_datetime',
@@ -193,77 +194,53 @@ export function buildDefaultToolEffectDescriptors(): ToolEffectDescriptor[] {
   ];
 }
 
-export function inferToolEffectDescriptor(definition: Pick<ToolDefinition, 'name' | 'description' | 'dangerLevel' | 'requiresPermission'>): ToolEffectDescriptor {
+export function inferToolEffectDescriptor(definition: Pick<ToolDefinition, 'name' | 'description' | 'dangerLevel' | 'requiresPermission' | 'metadata'>): ToolEffectDescriptor {
   const name = normalizeToolName(definition.name);
-  const level = inferToolEffectLevel(name, definition);
+  const declared = resolveToolDeclarativeMetadata(definition.metadata);
+  const level = declared
+    ? effectLevelForDeclaredTrustLevel(declared.requiredTrustLevel)
+    : inferToolEffectLevel(name, definition);
+  const declaredResourceKind = declared?.category;
+  const knownResourceKinds: readonly string[] = ['workspace', 'network', 'channel', 'process', 'secret', 'time'];
   return descriptor(
     name,
     level,
     definition.description || `${name} tool call.`,
-    inferDefaultResourceKind(level, name),
+    declaredResourceKind && knownResourceKinds.includes(declaredResourceKind)
+      ? declaredResourceKind as ToolEffectDescriptor['defaultResourceKind']
+      : inferDefaultResourceKind(level, name),
     definition.description || `${name} tool call.`,
     level === 'credential_or_config' ? 'secret' : undefined,
     {
       dangerLevel: definition.dangerLevel,
       requiresPermission: definition.requiresPermission,
       inferred: true,
+      ...(declared ? { declaredTrustLevel: declared.requiredTrustLevel, declaredCategory: declared.category } : {}),
     },
   );
+}
+
+function effectLevelForDeclaredTrustLevel(trustLevel: ToolTrustLevel): ToolEffectLevel {
+  if (trustLevel === 'read_only') return 'observation';
+  if (trustLevel === 'workspace_write') return 'workspace_mutation';
+  return 'credential_or_config';
 }
 
 function inferToolEffectLevel(
   toolName: string,
   definition: Pick<ToolDefinition, 'dangerLevel' | 'requiresPermission'>,
 ): ToolEffectLevel {
-  const nameParts = splitToolNameParts(toolName);
-  if (OBSERVATION_TOOLS.has(toolName) || hasAnyToolNamePart(nameParts, ['read', 'list', 'ls', 'grep', 'glob', 'datetime', 'time', 'history'])) {
-    return 'observation';
-  }
-  if (DRAFT_TOOLS.has(toolName) || toolName.includes('preview') || toolName.includes('draft')) {
-    return 'draft';
-  }
-  if (PRESENTATION_TOOLS.has(toolName) || hasAnyToolNamePart(nameParts, ['emit', 'render', 'artifact'])) {
-    return 'presentation';
-  }
-  if (DESTRUCTIVE_TOOLS.has(toolName) || toolName.includes('delete') || toolName.includes('shell') || toolName.includes('bash') || toolName.includes('powershell')) {
-    return 'irreversible_or_destructive';
-  }
-  if (CREDENTIAL_TOOLS.has(toolName) || toolName.includes('secret') || toolName.includes('credential') || toolName.includes('provider.configure')) {
-    return 'credential_or_config';
-  }
-  if (WORKSPACE_MUTATION_TOOLS.has(toolName) || toolName.includes('write') || toolName.includes('edit') || toolName.includes('patch')) {
-    return 'workspace_mutation';
-  }
-  if (EXTERNAL_EGRESS_TOOLS.has(toolName) || toolName.includes('send') || toolName.includes('publish') || toolName.includes('network') || toolName.includes('web')) {
-    return 'external_egress';
-  }
+  if (OBSERVATION_TOOLS.has(toolName)) return 'observation';
+  if (DRAFT_TOOLS.has(toolName)) return 'draft';
+  if (PRESENTATION_TOOLS.has(toolName)) return 'presentation';
+  if (DESTRUCTIVE_TOOLS.has(toolName)) return 'irreversible_or_destructive';
+  if (CREDENTIAL_TOOLS.has(toolName)) return 'credential_or_config';
+  if (WORKSPACE_MUTATION_TOOLS.has(toolName)) return 'workspace_mutation';
+  if (EXTERNAL_EGRESS_TOOLS.has(toolName)) return 'external_egress';
   if (definition.requiresPermission || String(definition.dangerLevel || '').toLowerCase() === 'danger') {
     return 'irreversible_or_destructive';
   }
   return 'unknown';
-}
-
-function splitToolNameParts(toolName: string): Set<string> {
-  const parts = new Set<string>();
-  let current = '';
-  for (const char of toolName.toLowerCase()) {
-    if (char === '.' || char === '_' || char === '-') {
-      if (current) {
-        parts.add(current);
-        current = '';
-      }
-      continue;
-    }
-    current += char;
-  }
-  if (current) {
-    parts.add(current);
-  }
-  return parts;
-}
-
-function hasAnyToolNamePart(parts: Set<string>, candidates: string[]): boolean {
-  return candidates.some((candidate) => parts.has(candidate));
 }
 
 function descriptor(

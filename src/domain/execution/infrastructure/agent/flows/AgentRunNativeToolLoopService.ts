@@ -367,6 +367,7 @@ export class AgentRunNativeToolLoopService {
       emulatedReflectionNudges: 0,
     };
     const evidenceTexts: string[] = [];
+    const effectRegistry = new ToolEffectRegistry({ toolDefinitions: input.tools });
     const events: NativeToolLoopResult['events'] = [];
     const roundReceipts: AgentRoundReceipt[] = [];
     let result = input.initialResult;
@@ -664,7 +665,7 @@ export class AgentRunNativeToolLoopService {
           const sourceTrust = influencedByUntrustedContent ? 'untrusted-content' : 'trusted-user';
           const effectMapping = mapToolCallToEffectDecision({
             toolCall,
-            registry: TOOL_EFFECT_REGISTRY,
+            registry: effectRegistry,
             sourceTrust,
             policyContext: {
               surface: 'agent-native-tool-loop',
@@ -687,7 +688,7 @@ export class AgentRunNativeToolLoopService {
           const safeObservation =
             effectMapping.decision.action === 'allow' &&
             effectMapping.analysis.readOnly &&
-            isSafeObservationTool(toolCall.name, TOOL_EFFECT_REGISTRY);
+            isSafeObservationTool(toolCall.name, effectRegistry);
           const sessionTrustMode = String(
             input.run.metadata?.trustSlider ?? input.run.metadata?.trustMode ?? '',
           ).toLowerCase();

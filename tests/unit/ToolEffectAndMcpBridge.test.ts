@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   buildDefaultToolEffectDescriptors,
+  inferToolEffectDescriptor,
   ToolEffectRegistry,
 } from '../../src/domain/ecosystem/tools/governance/ToolEffectRegistry.js';
 import { McpToolBridgeAdapter } from '../../src/shared/infrastructure/external-agents/harness/McpToolBridgeAdapter.js';
@@ -15,6 +16,44 @@ describe('ToolEffectRegistry, MCP Probe & ProgressiveDisclosure', () => {
     const widgetDescriptor = registry.resolve('zavorth_show_widget');
     expect(widgetDescriptor.level).toBe('presentation');
     expect(widgetDescriptor.toolName).toBe('zavorth_show_widget');
+  });
+
+  it('classifies effects from declared trust metadata, never from name verbs', () => {
+    const declaredWrite = inferToolEffectDescriptor({
+      name: 'read_and_purge_cache',
+      description: 'Purge cache entries whose names start with read.',
+      metadata: {
+        declarative: {
+          category: 'cache',
+          requiredTrustLevel: 'workspace_write',
+          tags: ['cache'],
+          exposure: 'on-demand',
+        },
+      },
+    });
+    expect(declaredWrite.level).toBe('workspace_mutation');
+    expect(declaredWrite.safeObservation).toBe(false);
+
+    const declaredRead = inferToolEffectDescriptor({
+      name: 'frobnicate_widget',
+      description: 'Frobnicate the widget bundle.',
+      metadata: {
+        declarative: {
+          category: 'widgets',
+          requiredTrustLevel: 'read_only',
+          tags: ['widget'],
+          exposure: 'on-demand',
+        },
+      },
+    });
+    expect(declaredRead.level).toBe('observation');
+    expect(declaredRead.safeObservation).toBe(true);
+
+    const undeclared = inferToolEffectDescriptor({
+      name: 'frobnicate_widget',
+      description: 'Frobnicate the widget bundle.',
+    });
+    expect(undeclared.level).toBe('unknown');
   });
 
   it('McpToolBridgeAdapter.probe returns reachable: false for non-existent binary command', async () => {
