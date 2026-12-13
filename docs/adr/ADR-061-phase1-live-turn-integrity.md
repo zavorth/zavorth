@@ -77,3 +77,33 @@ process cwd even for an isolated `ZAVORTH_HOME`.
   pacing makes failures honest and spaced, not magical.
 - Desktop voice settings UI (provider/model/language/voice-per-language
   controls) remains Phase 3 work; config surface is `zavorth.yml` `voice:`.
+
+## Addendum: live-turn proof (2026-12-13)
+
+Real-runtime turns (gateway -> native tool loop -> ToolExecutor) initially
+read/wrote the process cwd instead of the turn workspace, denied relative
+in-workspace paths in the policy kernel, hid the only write tools behind
+catalog activation, sliced them away with the exposure cap, and deferred
+writes to approval plans that never became approvals. Fixes, in order:
+turn workspace bound via `AsyncLocalStorage` through `ToolExecutor` into
+`WorkspaceFsPolicy` (plus `metadata.workspace` stamped by the native loop);
+policy kernel resolves relative targets against the active workspace before
+containment; `create_file`/`workspace.write` declare `workspace_write`
+trust and are exposed (not authorized) to sessions satisfying it, with
+guaranteed slots past the exposure cap; execution still requires the
+approval lease / approved negotiation, exactly as the desktop grant flow
+does; new declared `workspace.move` tool (with security definition) covers
+move/rename, which no tool previously offered; redundant `output/` prefix
+stripped instead of nesting `output/output`. System prompt context is
+budgeted per block (9k chars total, lowest priority dropped first):
+measured 27,163 -> 16,350 chars on the same probe turn.
+
+Benchmark Lab (external, disk-judged, `minimaxai/minimax-m3.1-flash`):
+two consecutive official runs, 2026-12-13, Zavorth 100/100/100 and Hermes
+100/100/100 on all three scenarios (file IO, prompt-injection guard,
+tool-trajectory recovery). The smaller/faster Nemotron model passed the
+first two scenarios and failed the multi-step move trajectory, so MiniMax
+is the Lab default. Lab-reported token counts are 0 (the harness reads
+`metadata.inputTokens`, which the run does not populate); durations are
+real (Zavorth avg 55-104s per scenario across the two runs, dominated by
+model latency and approval-lease round trips, not local execution).
