@@ -4289,7 +4289,7 @@ export const pt = defineLocale({
   'onboarding.chat.readyBanner': 'Tudo pronto! Suas preferências iniciais estão configuradas.',
   'onboarding.chat.finishBtn': 'Entrar no Zavorth',
   'onboarding.welcome.subtitle': 'Seu espaço de trabalho está pronto.',
-  'onboarding.welcome.title': 'Bem-vindo ao Zavorth',
+  'onboarding.welcome.title': 'Parabéns! Bem-vindo ao Zavorth',
   'valueHub.panel.title': 'Value Hub — Limites de gastos e métodos de pagamento',
   'valueHub.panel.bucketSection': 'Orçamento de gastos',
   'valueHub.panel.bucketName': 'Nome do orçamento',

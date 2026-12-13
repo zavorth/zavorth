@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { IconCheck, IconChevronRight, IconMinus, IconX } from '@tabler/icons-react';
+import { IconCheck, IconChevronRight, IconCircleCheck, IconMinus, IconX } from '@tabler/icons-react';
 import { ReasoningWheelIcon } from './ReasoningWheelIcon';
 import { useTranslator } from '@zavorth/ui';
 import { ThinkingStepNode, ThinkingStep } from './ThinkingStepNode';
@@ -173,20 +173,36 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
           <button
             type="button"
             onClick={handleToggleSteps}
-            className="flex items-center gap-1.5 py-0.5 text-[12px] text-zv-muted hover:text-zv-primary transition-colors cursor-pointer border-none bg-transparent p-0"
+            className="inline-flex items-center gap-1.5 py-0.5 text-[12px] text-zv-muted hover:text-zv-primary transition-colors cursor-pointer border-none bg-transparent p-0 group/steps"
             aria-expanded={isStepsOpen}
             title={t('chat.steps.toggleDetails')}
             data-testid="live-steps-toggle"
           >
-            <span
-              className={`inline-block w-2.5 h-2.5 rounded-full border shrink-0 transition-colors ${
-                hasActiveLiveStep
-                  ? 'border-zv-primary/70 bg-zv-primary/25 animate-pulse'
-                  : 'border-zv-muted/60 bg-transparent'
+            <IconChevronRight
+              size={12}
+              stroke={1.6}
+              className={`shrink-0 text-zv-muted group-hover/steps:text-zv-primary transition-transform duration-150 ${
+                isStepsOpen ? 'rotate-90 text-zv-secondary' : ''
               }`}
-              aria-hidden="true"
             />
-            <span>
+            {totalLiveCount > 0 && completedLiveCount >= totalLiveCount ? (
+              <IconCircleCheck
+                size={13}
+                stroke={1.8}
+                className="shrink-0 text-zv-accent"
+                aria-hidden="true"
+              />
+            ) : (
+              <span
+                className={`inline-block w-2.5 h-2.5 rounded-full border-2 shrink-0 transition-colors ${
+                  hasActiveLiveStep
+                    ? 'border-zv-primary/70 bg-zv-primary/25 animate-pulse'
+                    : 'border-zv-muted/60 bg-transparent'
+                }`}
+                aria-hidden="true"
+              />
+            )}
+            <span className="tabular-nums">
               {t('chat.steps.progressCount', {
                 completed: completedLiveCount,
                 total: totalLiveCount,
@@ -196,18 +212,21 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
         )}
       </div>
 
-      {/* Inline Minimalist Live Steps List with fluid grid-rows + min-h-0 collapse */}
+      {/* Clean bordered checklist card matching refined minimal design */}
       {hasLiveSteps && liveSteps && (
         <div
           className={`grid transition-all duration-200 ease-out ${
             isStepsOpen
-              ? 'grid-rows-[1fr] opacity-100 mt-1.5 mb-1'
+              ? 'grid-rows-[1fr] opacity-100 mt-2 mb-1.5'
               : 'grid-rows-[0fr] opacity-0 m-0 pointer-events-none'
           }`}
           aria-hidden={!isStepsOpen}
         >
           <div className="overflow-hidden min-h-0">
-            <div className="flex flex-col gap-1.5 py-0.5 select-none" data-testid="live-steps-list">
+            <div
+              className="rounded-xl border border-zv-line-subtle/85 bg-zv-raised/35 px-3.5 py-2.5 flex flex-col gap-2 select-none max-w-[640px]"
+              data-testid="live-steps-list"
+            >
               {liveSteps.steps.map((step) => (
                 <div
                   key={step.id}

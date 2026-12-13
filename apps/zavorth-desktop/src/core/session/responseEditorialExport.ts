@@ -2,8 +2,6 @@ import { slugifyFilename, triggerFileDownload } from './sessionExportFormatter';
 import { openFileInStudio } from '../studio/StudioStore';
 import { openRightPaneTab } from '../workspace/workspaceLayoutStorage';
 
-export type ResponseDensityMode = 'shorter' | 'simpler' | 'steps';
-
 /** Exports a single assistant response as a clean Markdown file. */
 export function exportResponseAsMarkdown(content: string, titleHint?: string): void {
   const slug = slugifyFilename(titleHint || 'zavorth-response');
@@ -49,22 +47,6 @@ export function exportResponseAsPrintPdf(content: string, titleHint?: string): v
   printWin.document.open();
   printWin.document.write(html);
   printWin.document.close();
-}
-
-/** Builds a focused, language-neutral re-reading prompt for a specific assistant response. */
-export function buildResponseDensityPrompt(
-  mode: ResponseDensityMode,
-  sourceContent: string,
-): string {
-  const excerpt =
-    sourceContent.length > 1800 ? `${sourceContent.slice(0, 1800)}…` : sourceContent;
-  if (mode === 'shorter') {
-    return `Rewrite your previous answer in the same language, much more concisely (3–5 crisp bullet points):\n\n${excerpt}`;
-  }
-  if (mode === 'simpler') {
-    return `Explain your previous answer in the same language in much simpler, everyday terms without jargon:\n\n${excerpt}`;
-  }
-  return `Turn your previous answer in the same language into a clear, actionable step-by-step guide:\n\n${excerpt}`;
 }
 
 function escapeHtml(raw: string): string {

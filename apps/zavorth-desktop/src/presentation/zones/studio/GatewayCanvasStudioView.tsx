@@ -935,7 +935,7 @@ export const GatewayCanvasStudioView: React.FC = () => {
             data-testid="studio-swarm-telemetry"
             className="inline-flex items-center gap-1.5 text-zv-primary"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="h-1.5 w-1.5 rounded-full bg-zv-success animate-pulse" />
             <span>
               {swarmTelemetry.activeAgents > 0 ? `${swarmTelemetry.activeAgents} active` : 'Syncing'}
               {swarmTelemetry.total > 0 ? ` · ${swarmTelemetry.completed}/${swarmTelemetry.total}` : ''}

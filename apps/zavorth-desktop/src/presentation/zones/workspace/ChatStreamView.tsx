@@ -146,6 +146,7 @@ import {
   openMediaLightbox,
   openUrlExternally,
   openUrlInEmbeddedBrowser,
+  injectComposerAttachment,
   openSourcesInRightRail,
   resolveFaviconDataUrl,
   setComposerQuote,
@@ -531,6 +532,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     return {};
   });
   const [isTranscriptSearchOpen, setIsTranscriptSearchOpen] = useState(false);
+  const [isChatDragOver, setIsChatDragOver] = useState(false);
   const [activeTimelineTurnId, setActiveTimelineTurnId] = useState<string | null>(null);
   const [transcriptQuery, setTranscriptQuery] = useState('');
   const [transcriptFilter, setTranscriptFilter] = useState<TranscriptContentFilter>('all');
@@ -1919,7 +1921,62 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
       )}
 
       {/* Message stream canvas + ConversationTimelineRail */}
-      <div className="relative flex-1 min-h-0 flex flex-col">
+      <div
+        className="relative flex-1 min-h-0 flex flex-col"
+        onDragOver={(event) => {
+          if (event.dataTransfer?.types?.includes('Files')) {
+            event.preventDefault();
+            if (!isChatDragOver) setIsChatDragOver(true);
+          }
+        }}
+        onDragLeave={(event) => {
+          if (event.currentTarget === event.target) {
+            setIsChatDragOver(false);
+          }
+        }}
+        onDrop={(event) => {
+          const files = Array.from(event.dataTransfer?.files ?? []);
+          if (files.length === 0) return;
+          event.preventDefault();
+          setIsChatDragOver(false);
+          for (const file of files) {
+            const reader = new FileReader();
+            const isImage = file.type.startsWith('image/');
+            reader.onload = () => {
+              const result = typeof reader.result === 'string' ? reader.result : '';
+              injectComposerAttachment({
+                attachment: {
+                  id: `drop-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                  name: file.name,
+                  kind: isImage ? 'image' : 'file',
+                  mimeType: file.type || 'application/octet-stream',
+                  sizeBytes: file.size,
+                  dataUrl: isImage ? result : undefined,
+                  previewText: !isImage ? result.slice(0, 240) : undefined,
+                },
+                rawText: isImage ? '' : result,
+                lineCount: isImage ? 1 : Math.max(1, result.split('\n').length),
+              });
+            };
+            if (isImage) {
+              reader.readAsDataURL(file);
+            } else {
+              reader.readAsText(file);
+            }
+          }
+        }}
+      >
+      {isChatDragOver && (
+        <div
+          data-testid="chat-stream-drop-overlay"
+          className="pointer-events-none absolute inset-3 z-40 rounded-2xl border-2 border-dashed border-zv-accent/70 bg-zv-surface/85 backdrop-blur-sm flex items-center justify-center"
+        >
+          <div className="flex items-center gap-2 rounded-full border border-zv-line bg-zv-raised px-4 py-2 text-[12.5px] font-medium text-zv-primary shadow-zv-md">
+            <IconUpload size={15} className="text-zv-accent" />
+            <span>{t('composer.attachHint')}</span>
+          </div>
+        </div>
+      )}
       {isTranscriptSearchOpen && (
         <div
           data-testid="chat-transcript-search-bar"
@@ -2602,8 +2659,6 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                               content={msg.content}
                               sessionTitle={activeSession?.title}
                               onRewind={() => setRewindTarget({ isOpen: true, messageIndex: idx })}
-                              onSecondOpinion={() => void handleOpenSecondOpinion(idx)}
-                              onApplyDensity={onReplyText ? (densityPrompt) => onReplyText(densityPrompt) : undefined}
                             />
                             <span className="w-px h-3 bg-zv-line mx-0.5" aria-hidden="true" />
                             <button

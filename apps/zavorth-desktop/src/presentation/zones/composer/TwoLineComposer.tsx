@@ -86,8 +86,13 @@ import {
   type MentionCandidate,
   type MentionQuery,
 } from '../../../core/session/mentions';
-import { applyDeepResearchPrefix } from '../../../core/session/turnMemoryExtractor';
 import { $desktopWidgets } from '../../../core/prism/widgetsStore';
+import { toggleZenFocusMode } from '../../../core/workspace/workspaceLayoutStorage';
+import {
+  $responseTonePreset,
+  buildResponseToneDirective,
+} from '../../../core/personalization/responseToneStore';
+import { buildRoundtablePrompt } from '../../../core/session/roundtablePrompt';
 import {
   activeGroupIdStore,
   activeGroupMembersStore,
@@ -751,7 +756,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     } catch (error) { rendererLogger.debug('ignore storage errors', error); }
     return {};
   });
-  const [deepResearchSessions, setDeepResearchSessions] = useState<Readonly<Record<string, boolean>>>({});
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
 
   const commandRef = useRef<HTMLDivElement>(null);
@@ -1366,10 +1370,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         : '';
 
     setIsAnnotationHoverOpen(false);
-    const rawUserPayload = applyDeepResearchPrefix(
-      trimmed || (element ? 'Inspect and refactor attached element' : ''),
-      Boolean(activeSessionId && deepResearchSessions[activeSessionId]),
-    );
+    const rawUserPayload = trimmed || (element ? 'Inspect and refactor attached element' : '');
     const mentionContextPreamble = buildMentionContextPreamble(rawUserPayload, {
       widgets: Object.values($desktopWidgets.get()).map((w) => ({
         id: w.id ?? w.title,
@@ -1384,6 +1385,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         messages: s.messages,
       })),
     });
+    const toneDirective = buildResponseToneDirective($responseTonePreset.get());
     const routedPayload = formatHarnessPromptPrefix(activeExecutionHarness, rawUserPayload);
     // Clear-on-landing, like the room branch: the draft (text, attachments,
     // element, quotes) stays put until the send is accepted — or until a
@@ -1398,7 +1400,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       clearComposerQuotes();
     };
     void dispatchThroughConversation(
-      `${quotePrefix}${mentionContextPreamble}${routedPayload}`,
+      `${quotePrefix}${mentionContextPreamble}${toneDirective}${routedPayload}`,
       element
         ? {
             selector: element.selector,
@@ -1556,6 +1558,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   const slashCandidates = useMemo<readonly ComposerSlashCandidate[]>(
     () => [
+      { id: '/deepresearch', argsHint: '[topic]', description: t('composer.webSearch.title') },
+      { id: '/roundtable', argsHint: '[topic]', description: t('commandPalette.action.toggleSplitDesc') },
+      { id: '/focus', description: t('island.mode.compact') },
       { id: '/split', description: t('commandPalette.action.toggleSplit') },
       { id: '/usage', description: t('blocoC.usage.title') },
       { id: '/connectors', argsHint: '[name]', description: t('composer.commandMenu.mcpTools') },
@@ -1710,7 +1715,29 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       const args = rawArgs.trim();
       setPrompt('');
       setSlashDismissed(false);
-      if (cmdId === '/split') {
+      if (cmdId === '/deepresearch') {
+        if (args) {
+          void dispatchThroughConversation(`/deepresearch ${args}`).catch(reportDirectDispatchFailure);
+        } else {
+          setPrompt('/deepresearch ');
+        }
+      } else if (cmdId === '/roundtable') {
+        if (args) {
+          const participants = openRoomId
+            ? roomMembers.members.map((m) => ({
+                name: m.displayName ?? m.sessionId,
+              }))
+            : [];
+          const formatted = buildRoundtablePrompt(args, participants);
+          if (formatted) {
+            void dispatchThroughConversation(formatted).catch(reportDirectDispatchFailure);
+          }
+        } else {
+          setPrompt('/roundtable ');
+        }
+      } else if (cmdId === '/focus') {
+        toggleZenFocusMode();
+      } else if (cmdId === '/split') {
         setSplitSession(splitSessionIdStore.get() ? null : activeSessionId);
       } else if (cmdId === '/usage') {
         openSettings('usage');
@@ -3190,28 +3217,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                     <span>{t('composer.webSearch.active')}</span>
                   </button>
                 )}
-
-                <button
-                  type="button"
-                  data-testid="composer-deep-research-toggle"
-                  onClick={() => {
-                    if (!activeSessionId) return;
-                    setDeepResearchSessions((prev) => ({
-                      ...prev,
-                      [activeSessionId]: !prev[activeSessionId],
-                    }));
-                  }}
-                  aria-pressed={Boolean(activeSessionId && deepResearchSessions[activeSessionId])}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-                    activeSessionId && deepResearchSessions[activeSessionId]
-                      ? 'bg-zv-accent-soft text-zv-accent'
-                      : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover/70'
-                  }`}
-                  title="/deepresearch"
-                >
-                  <IconWorld size={12} />
-                  <span>Deep Research</span>
-                </button>
 
                 {isConnectorsOpen && (
                   <div ref={connectorsRef} className="absolute bottom-full left-0 mb-2 z-50">

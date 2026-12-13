@@ -218,6 +218,10 @@ const SANDBOX_STYLES = `
       font-family: inherit;
       cursor: pointer;
     }
+    input[type="range"] {
+      accent-color: var(--accent, #2563eb);
+      cursor: pointer;
+    }
     html, body {
       margin: 0;
       padding: 0;

@@ -222,13 +222,12 @@ describe('ChatStreamView authoritative runtime records', () => {
     expect(renderedText()).not.toMatch(/\bUsage\b/i);
 
     const thoughtButton = Array.from(view.container.querySelectorAll('button')).find((button) =>
-      button.textContent?.includes('Thought for'),
+      button.textContent?.includes('Thinking Process'),
     );
     expect(thoughtButton).toBeDefined();
     act(() => thoughtButton?.click());
 
     expect(renderedText()).toContain('Supplied runtime reasoning trace.');
-    expect(renderedText()).toContain('Read 1 file');
     expect(renderedText()).toContain('controlled.txt');
     expect(renderedText()).not.toMatch(/duck|higgsfield|simulator/i);
 
@@ -245,7 +244,7 @@ describe('ChatStreamView authoritative runtime records', () => {
     const renderedText = () => view.container.textContent ?? '';
 
     const thoughtButton = Array.from(view.container.querySelectorAll('button')).find((button) =>
-      button.textContent?.includes('Thought for'),
+      button.textContent?.includes('Thinking Process'),
     );
     expect(thoughtButton).toBeDefined();
     act(() => thoughtButton?.click());
@@ -340,7 +339,7 @@ describe('ChatStreamView authoritative runtime records', () => {
       );
       const renderedText = view.container.textContent ?? '';
 
-      expect(renderedText).toContain('Thinking Process');
+      expect(renderedText).toContain(streaming ? 'Processing...' : 'Thinking Process');
       expect(renderedText).not.toContain('Thought for');
       expect(renderedText).not.toMatch(/\d+(?:\.\d+)?s/);
       expect(renderedText).not.toContain('1.2s');

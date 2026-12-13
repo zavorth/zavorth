@@ -1,18 +1,21 @@
 import React, { useEffect, useRef } from 'react';
 import { AegisOrbBot } from '../../../../../../packages/mascot-engine/src/index';
+import { readStoredSkinDeck } from '@/app/island/domain/DockStateStore';
 
 export interface AegisCanvasMascotProps {
   readonly className?: string;
   readonly size?: number;
+  readonly mood?: 'idle' | 'happy';
 }
 
 /**
  * Live 3D Aegis Sentinel mascot rendered on canvas with natural gaze tracking
- * and gentle zero-G levitation for the conversational onboarding experience.
+ * and gentle zero-G levitation for onboarding and celebratory surfaces.
  */
 export const AegisCanvasMascot: React.FC<AegisCanvasMascotProps> = ({
   className = '',
   size = 56,
+  mood = 'idle',
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -34,11 +37,23 @@ export const AegisCanvasMascot: React.FC<AegisCanvasMascotProps> = ({
     let engine: AegisOrbBot;
     try {
       engine = new AegisOrbBot(canvas);
-      engine.isMini = true;
+      engine.isMini = mood !== 'happy';
+      engine.setSkinDefinition(readStoredSkinDeck());
       engine.setState('idle', true);
+      if (mood === 'happy') {
+        engine.emote('happy', 1900);
+        engine.emit('star', 3);
+      }
     } catch {
       return;
     }
+
+    const emoteTimer =
+      mood === 'happy'
+        ? window.setInterval(() => {
+            engine.emote('happy', 1900);
+          }, 1900)
+        : null;
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -70,6 +85,10 @@ export const AegisCanvasMascot: React.FC<AegisCanvasMascotProps> = ({
         engine.tg.yaw += (pointerYaw - engine.tg.yaw) * 0.14;
         engine.tg.pitch += (pointerPitch - engine.tg.pitch) * 0.14;
         engine.tg.tilt += (-pointerYaw * 0.12 - engine.tg.tilt) * 0.1;
+      } else if (mood === 'happy') {
+        engine.tg.yaw = Math.sin(elapsed * 2.4) * 0.36;
+        engine.tg.pitch = Math.cos(elapsed * 2.0) * 0.2;
+        engine.tg.tilt = Math.sin(elapsed * 2.6) * 0.12;
       } else {
         engine.tg.yaw = Math.sin(elapsed * 1.2) * 0.28;
         engine.tg.pitch = Math.cos(elapsed * 0.95) * 0.14;
@@ -91,9 +110,12 @@ export const AegisCanvasMascot: React.FC<AegisCanvasMascotProps> = ({
     rafId = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(rafId);
+      if (emoteTimer !== null) {
+        window.clearInterval(emoteTimer);
+      }
       window.removeEventListener('pointermove', handlePointerMove);
     };
-  }, [size]);
+  }, [size, mood]);
 
   return (
     <canvas

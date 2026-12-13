@@ -154,6 +154,15 @@ export function initializePluginRuntime(
   const zavorthVision = createZavorthVisionService();
   const zavorthAudioAnalyzer = createZavorthAudioAnalyzerService();
   const zavorthVideoAnalyzer = createZavorthVideoAnalyzerService();
+  if (!toolRegistry.getTool(zavorthVision.name)) {
+    toolRegistry.register(zavorthVision);
+  }
+  if (!toolRegistry.getTool(zavorthAudioAnalyzer.name)) {
+    toolRegistry.register(zavorthAudioAnalyzer);
+  }
+  if (!toolRegistry.getTool(zavorthVideoAnalyzer.name)) {
+    toolRegistry.register(zavorthVideoAnalyzer);
+  }
   const usageAnalytics = createUsageAnalyticsService();
   const costAnalytics = createCostAnalyticsService();
   const qualityMetrics = createQualityMetricsService();

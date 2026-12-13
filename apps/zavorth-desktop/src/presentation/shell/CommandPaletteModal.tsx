@@ -58,6 +58,7 @@ import {
   openRightPaneTab,
   adjustUiScaleAction,
   resetUiScaleAction,
+  toggleZenFocusMode,
 } from '@/core/workspace/workspaceLayoutStorage';
 import { setDisplayPreference } from '@/core/theme/CustomThemeBus';
 
@@ -345,6 +346,49 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
   });
 
   items.push({
+    id: 'action-toggle-zen-focus',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('island.mode.compact'),
+    subtitle: 'Zen / Focus Mode',
+    icon: <IconSparkles size={15} stroke={1.4} aria-hidden="true" />,
+    shortcut: 'Ctrl+Shift+Z',
+    onSelect: () => {
+      openSurface('workspace');
+      toggleZenFocusMode();
+    },
+    keywords: ['zen', 'focus', 'modo foco', 'distraction free', 'minimal', 'reading'],
+  });
+
+  items.push({
+    id: 'action-open-codex',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: 'Codex',
+    subtitle: t('sidebar.codex'),
+    icon: <IconFile size={15} stroke={1.4} aria-hidden="true" />,
+    onSelect: () => {
+      openSurface('codex');
+    },
+    keywords: ['codex', 'study', 'estudo', 'knowledge', 'notes', 'library'],
+  });
+
+  const settingsCategoryLabel = t('commandPalette.settings') || 'Settings';
+
+  items.push({
+    id: 'action-open-memory-settings',
+    category: 'settings',
+    categoryLabel: settingsCategoryLabel,
+    title: t('settings.panel.memory.title'),
+    subtitle: t('settings.panel.memory.description'),
+    icon: <IconSettings size={15} stroke={1.4} aria-hidden="true" />,
+    onSelect: () => {
+      openSettings('memory');
+    },
+    keywords: ['memory', 'recall', 'context'],
+  });
+
+  items.push({
     id: 'action-import-conversation',
     category: 'actions',
     categoryLabel: actionCategoryLabel,
@@ -441,7 +485,6 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
   });
 
   // 2. Settings Tabs
-  const settingsCategoryLabel = t('commandPalette.settings') || 'Settings';
   const settingsTabs: readonly { readonly id: DesktopSettingsTabId; readonly title: string; readonly icon: React.ReactNode }[] = [
     { id: 'general', title: t('commandPalette.settingsTab.general'), icon: <IconSettings size={15} stroke={1.4} aria-hidden="true" /> },
     { id: 'appearance', title: t('commandPalette.settingsTab.appearance'), icon: <IconPalette size={15} stroke={1.4} aria-hidden="true" /> },

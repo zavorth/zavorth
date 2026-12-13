@@ -3,7 +3,7 @@ import {
   resolveDynamicThinkingLabel,
   summarizeActivitySteps,
 } from '../src/presentation/zones/workspace/thinking/thinkingSummary';
-import { buildResponseDensityPrompt } from '../src/core/session/responseEditorialExport';
+import { buildResponseToneDirective } from '../src/core/personalization/responseToneStore';
 
 describe('Wave E1 dynamic thinking and editorial export', () => {
   it('prefers the active in_progress live step title over static fallbacks', () => {
@@ -65,9 +65,9 @@ describe('Wave E1 dynamic thinking and editorial export', () => {
     ).toBe('2 etapas');
   });
 
-  it('builds focused response density prompts for shorter, simpler, and step-by-step modes', () => {
-    expect(buildResponseDensityPrompt('shorter', 'Long text')).toContain('concisely');
-    expect(buildResponseDensityPrompt('simpler', 'Complex text')).toContain('simpler');
-    expect(buildResponseDensityPrompt('steps', 'Paragraph')).toContain('step-by-step');
+  it('builds optional provider-agnostic tone directives and returns empty for balanced default', () => {
+    expect(buildResponseToneDirective('balanced')).toBe('');
+    expect(buildResponseToneDirective('direct')).toContain('concise');
+    expect(buildResponseToneDirective('didactic')).toContain('step-by-step');
   });
 });

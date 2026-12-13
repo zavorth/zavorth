@@ -111,7 +111,7 @@ describe('Chat reasoning display preference', () => {
     act(() => thoughtButtons().forEach((button) => button.click()));
     expect(view.container.textContent).toContain('Private reasoning trace');
     expect(view.container.textContent).toContain('Tool reasoning trace');
-    expect(view.container.textContent).toContain('Read 1 file');
+    expect(view.container.textContent).toContain('example.ts');
 
     const preference = view.container.querySelector(
       '[data-testid="setting-input-chat.show_reasoning"]',
@@ -127,7 +127,7 @@ describe('Chat reasoning display preference', () => {
     expect(thoughtButtons()).toHaveLength(1);
     expect(view.container.textContent).not.toContain('Private reasoning trace');
     expect(view.container.textContent).not.toContain('Tool reasoning trace');
-    expect(view.container.textContent).toContain('Read 1 file');
+    expect(view.container.textContent).toContain('example.ts');
     expect(view.container.textContent).toContain('Visible reasoning answer');
     expect(view.container.textContent).toContain('Visible tool answer');
     expect(localStorage.getItem('zavorth.profile.default.settings.chat.show_reasoning')).toBe('false');

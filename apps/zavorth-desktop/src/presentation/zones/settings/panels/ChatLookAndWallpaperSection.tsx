@@ -13,6 +13,11 @@ import {
   type ChatWallpaperPreset,
   type LayoutSkinId,
 } from '@/core/theme/ChatLookSettingsBus';
+import {
+  $responseTonePreset,
+  setResponseTonePreset,
+  type ResponseTonePreset,
+} from '@/core/personalization/responseToneStore';
 
 interface WatchedThemeEntry {
   readonly id: string;
@@ -23,6 +28,7 @@ interface WatchedThemeEntry {
 export const ChatLookAndWallpaperSection: React.FC = () => {
   const t = useTranslator();
   const prefs = useStore(chatLookStore);
+  const responseTone = useStore($responseTonePreset);
   const [watchedCount, setWatchedCount] = useState<number | null>(null);
   const [reloadingThemes, setReloadingThemes] = useState(false);
 
@@ -135,6 +141,22 @@ export const ChatLookAndWallpaperSection: React.FC = () => {
             <option value="sky">Sky Gradient</option>
             <option value="warm-paper">Warm Paper</option>
             <option value="midnight-mesh">Midnight Mesh</option>
+          </select>
+        </label>
+
+        <label className="flex flex-col gap-1 text-[11px] text-zv-secondary">
+          <span>Response Tone</span>
+          <select
+            data-testid="chat-look-response-tone"
+            value={responseTone}
+            onChange={(e) => setResponseTonePreset(e.target.value as ResponseTonePreset)}
+            className="h-8 rounded-lg border border-zv-line bg-zv-sunken px-2 text-[11.5px] text-zv-primary outline-none"
+          >
+            <option value="balanced">{t('common.default')}</option>
+            <option value="direct">Direct</option>
+            <option value="didactic">Didactic</option>
+            <option value="analytical">Analytical</option>
+            <option value="creative">{t('conversations.ui.creative')}</option>
           </select>
         </label>
       </div>

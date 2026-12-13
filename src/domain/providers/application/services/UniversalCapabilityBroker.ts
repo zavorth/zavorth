@@ -464,7 +464,13 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     // When tools are present and the route declares native tool support,
     // synthesize the request here — the single negotiation owner — instead
     // of silently downgrading every turn to textual emulation.
-    if (tools && tools.length > 0 && inspection.supportsNativeTools === true) {
+    const observedTrack = this.tracker.getTrack(this.name, modelDef?.id || null);
+    if (
+      tools &&
+      tools.length > 0 &&
+      inspection.supportsNativeTools !== false &&
+      observedTrack !== 'emulated'
+    ) {
       return negotiateConstrainedDecoding({ request: { enabled: true }, tools, inspection });
     }
     return null;
@@ -769,7 +775,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     return this.attachToolCallQuality(
       {
         ...response,
-        content: parsed.cleanConversationalText || content,
+        content: typeof parsed.cleanConversationalText === 'string' ? parsed.cleanConversationalText : content,
         toolCalls: parsed.toolCalls.map((invocation) => ({
           id: invocation.id,
           name: invocation.name,
