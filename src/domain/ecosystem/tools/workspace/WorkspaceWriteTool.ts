@@ -5,9 +5,18 @@ import { executionContextScope } from '../../../execution/infrastructure/context
 import { ZavorthGitLockTool } from '../ZavorthGitLockTool.js';
 import { WorkspaceFsPolicy } from './WorkspaceFsPolicy.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from '../ToolDeclarativeMetadata.js';
 
 export class WorkspaceWriteTool extends BaseTool {
   public readonly name = 'workspace.write';
+  public readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'filesystem',
+      requiredTrustLevel: 'workspace_write',
+      tags: ['file', 'write'],
+      exposure: 'on-demand',
+    } satisfies ToolDeclarativeMetadata,
+  };
   public readonly description = 'Creates a file inside the workspace write scope using the canonical policy.';
   public readonly parameters: ToolDefinition['parameters'];
   private readonly delegate: CreateFileTool;

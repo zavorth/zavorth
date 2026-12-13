@@ -1320,3 +1320,8 @@
     animation: none !important;
   }
 }
+
+/* Zen / Focus mode (Ctrl+Shift+Z): hide peripheral chrome and center editorial reading column */
+html[data-zen-focus="true"] aside {
+  display: none !important;
+}

@@ -6,6 +6,7 @@ import { logger } from '../../../logger.js';
 import { executionContextScope } from '../../execution/infrastructure/context/ExecutionContextScope.js';
 import { ZavorthGitLockTool } from './ZavorthGitLockTool.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 export function isValidUtf8(buffer: Buffer): boolean {
   try {
@@ -35,6 +36,14 @@ export function isBinaryBuffer(buffer: Buffer): boolean {
  */
 export class CreateFileTool extends BaseTool {
   readonly name = 'create_file';
+  readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'filesystem',
+      requiredTrustLevel: 'workspace_write',
+      tags: ['file', 'write'],
+      exposure: 'on-demand',
+    } satisfies ToolDeclarativeMetadata,
+  };
   readonly description =
     'Creates a file on the local filesystem with the specified content. Use it to generate documents, specs, code, or any text file.';
   readonly parameters = {

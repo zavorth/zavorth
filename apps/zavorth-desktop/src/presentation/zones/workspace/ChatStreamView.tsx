@@ -54,7 +54,10 @@ import {
   retryFailedTurn,
   selectedModelStore,
 } from '../../../core/session/SessionBus';
-import { openRightPaneTab } from '../../../core/workspace/workspaceLayoutStorage';
+import {
+  openRightPaneTab,
+  toggleZenFocusMode,
+} from '../../../core/workspace/workspaceLayoutStorage';
 import {
   ActionApprovalCard,
   TurnTokenomicsBadge,
@@ -89,6 +92,7 @@ import {
 } from '../../../core/session/transcriptSearchFilter';
 import { extractTurnMemories } from '../../../core/session/turnMemoryExtractor';
 import { MemoryUsagePill } from './MemoryUsagePill';
+import { MessageMoreMenu } from './MessageMoreMenu';
 import {
   activeGroupIdStore,
   gatewayGroupsStore,
@@ -802,6 +806,11 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 
   useEffect(() => {
     const onGlobalKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'z') {
+        event.preventDefault();
+        toggleZenFocusMode();
+        return;
+      }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
         if (isOpenRoom || isLegacyGroup) return;
         event.preventDefault();
@@ -2572,53 +2581,30 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                                     onReplyText?.(precedingUserMsg.content);
                                   }
                                 }}
-                                className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1"
+                                className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
                                 title={t('chat.action.regenerate')}
                                 aria-label={t('chat.action.regenerate')}
                               >
                                 <IconRefresh size={11} />
-                                <span className="text-[10px]">{t('chat.action.regenerate')}</span>
                               </button>
                             )}
                             <button
                               type="button"
-                              onClick={() => setRewindTarget({ isOpen: true, messageIndex: idx })}
-                              className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1"
-                              title={t('rewind.openButton')}
-                              aria-label={t('rewind.openButton')}
-                            >
-                              <IconHistory size={11} />
-                              <span className="text-[10px]">{t('rewind.openButton')}</span>
-                            </button>
-                            <button
-                              type="button"
+                              data-testid="chat-msg-branch"
                               onClick={() => void handleForkSession(idx)}
-                              className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1"
+                              className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
                               title={t('chat.action.branchTitle')}
                               aria-label={t('chat.action.branchTitle')}
                             >
                               <IconGitBranch size={11} />
-                              <span className="text-[10px]">{t('chat.action.branch')}</span>
                             </button>
-                            <button
-                              type="button"
-                              data-testid="chat-action-second-opinion"
-                              onClick={() => void handleOpenSecondOpinion(idx)}
-                              className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
-                              title={t('commandPalette.action.toggleSplitDesc')}
-                              aria-label={t('commandPalette.action.toggleSplitDesc')}
-                            >
-                              <IconLayoutColumns size={11} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void navigator.clipboard.writeText(msg.content)}
-                              className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
-                              title={t('chat.bubble.share')}
-                              aria-label={t('chat.bubble.share')}
-                            >
-                              <IconShare size={11} />
-                            </button>
+                            <MessageMoreMenu
+                              content={msg.content}
+                              sessionTitle={activeSession?.title}
+                              onRewind={() => setRewindTarget({ isOpen: true, messageIndex: idx })}
+                              onSecondOpinion={() => void handleOpenSecondOpinion(idx)}
+                              onApplyDensity={onReplyText ? (densityPrompt) => onReplyText(densityPrompt) : undefined}
+                            />
                             <span className="w-px h-3 bg-zv-line mx-0.5" aria-hidden="true" />
                             <button
                               type="button"

@@ -205,7 +205,7 @@ export const MessageMoreMenu: React.FC<MessageMoreMenuProps> = ({
                     className="flex-1 inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-1 text-[10.5px] text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
                   >
                     <IconSparkles size={11} />
-                    <span>Simple</span>
+                    <span>{t('settings.general.interfaceMode.simple')}</span>
                   </button>
                   <button
                     type="button"

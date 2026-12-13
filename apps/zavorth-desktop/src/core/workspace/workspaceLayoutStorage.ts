@@ -341,3 +341,21 @@ export function startVerticalDrag(
   window.addEventListener('blur', cleanup);
   return cleanup;
 }
+
+/** Distraction-free Zen / Focus mode toggle (`Ctrl+Shift+Z`). */
+export const $isZenFocusMode = atom<boolean>(false);
+
+export function setZenFocusMode(enabled: boolean): void {
+  $isZenFocusMode.set(enabled);
+  if (typeof document !== 'undefined') {
+    if (enabled) {
+      document.documentElement.dataset.zenFocus = 'true';
+    } else {
+      delete document.documentElement.dataset.zenFocus;
+    }
+  }
+}
+
+export function toggleZenFocusMode(): void {
+  setZenFocusMode(!$isZenFocusMode.get());
+}

@@ -267,6 +267,25 @@ describe('AgentRunToolResolver declarative crossing (F3)', () => {
     expect(exposed.map((tool) => tool.name)).toContain('pseudo_purge');
   });
 
+  it('declared workspace_write tool is exposed in a collaborator session without explicit intent', () => {
+    const writeTool = declarative('pseudo_create_file', {
+      category: 'filesystem',
+      tags: ['file', 'write'],
+      requiredTrustLevel: 'workspace_write',
+      exposure: 'on-demand',
+    });
+    const { resolver } = buildResolver([writeTool]);
+
+    const collaboratorNames = resolver.resolveNativeTools(
+      run({ metadata: { trustMode: 'collaborator' } }),
+      request(),
+    ).map((tool) => tool.name);
+    expect(collaboratorNames).toContain('pseudo_create_file');
+
+    const readOnlyNames = resolver.resolveNativeTools(run(), request()).map((tool) => tool.name);
+    expect(readOnlyNames).not.toContain('pseudo_create_file');
+  });
+
   it('surface preference: disabling PrismUI removes zavorth_show_widget even though it is always exposed', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-prism-pref-'));
     setSurfacePreferencesFileOverride(path.join(dir, 'surface-preferences.json'));

@@ -39,6 +39,7 @@ import { FloatingSurfacesHost } from '@/presentation/surfaces';
 import { AppContextMenu } from '@/presentation/shell/AppContextMenu';
 import { AmbientTipsHost } from '@/presentation/zones/chrome/AmbientTipsHost';
 import { GuidedTourOverlay } from '@/presentation/zones/chrome/GuidedTourOverlay';
+import { OnboardingWelcomePopup } from './OnboardingWelcomePopup';
 import {
   $workspaceSurfaceMode,
   setWorkspaceSurfaceMode,
@@ -691,6 +692,7 @@ export const WorkspaceShell: React.FC = () => {
       <AppContextMenu />
       {hasChrome('overlays') && <AmbientTipsHost />}
       {hasChrome('overlays') && <GuidedTourOverlay />}
+      <OnboardingWelcomePopup />
       <ZavorthLoadingScreen visible={bootSplashVisible} />
     </div>
   );

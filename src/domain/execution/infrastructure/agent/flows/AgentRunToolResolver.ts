@@ -189,6 +189,20 @@ export class AgentRunToolResolver {
         return true;
       }
 
+      // Declared workspace-write tools are exposed whenever the session trust
+      // already satisfies their declaration and the profile does not gate
+      // them behind approval: a collaborator session that can read the
+      // workspace must also be able to write its output without first
+      // discovering the tool through the catalog meta-tools.
+      if (declared.requiredTrustLevel === 'workspace_write') {
+        if (profileDecision === 'neutral' || profileDecision === 'allow') {
+          dynamicToolResults.push(dynamicTool);
+          return true;
+        }
+        onDemandCatalogTools.push(dynamicTool);
+        return false;
+      }
+
       if (isProfileAlwaysExpose(exposureProfile, dynamicTool)) {
         if (isWriteLikeExposureTool(dynamicTool.name)) {
           if (isApproved || this.securityAllowsWriteLikeExposure(dynamicTool.name)) {
