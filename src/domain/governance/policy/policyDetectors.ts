@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { DangerousCommandBlocker } from '../../security/DangerousCommandBlocker.js';
 import type { ExplicitIntent, IPolicyDetector, PolicyContext, PolicySignal } from './policyTypes.js';
 
@@ -72,12 +73,13 @@ function normalizePath(value: string): string {
 }
 
 function isOutsideWorkspace(target: string, workspace: string | null | undefined): boolean {
-  const cleanTarget = normalizePath(target).trim();
-  const cleanWorkspace = normalizePath(workspace || '').trim();
-  if (!cleanTarget || !cleanWorkspace) return false;
-  if (cleanTarget.startsWith('http://') || cleanTarget.startsWith('https://')) return true;
-  if (!cleanTarget.includes('/')) return false;
-  return !(cleanTarget === cleanWorkspace || cleanTarget.startsWith(`${cleanWorkspace}/`));
+  const rawTarget = String(target || '').trim();
+  const rawWorkspace = String(workspace || '').trim();
+  if (!rawTarget || !rawWorkspace) return false;
+  if (rawTarget.startsWith('http://') || rawTarget.startsWith('https://')) return true;
+  const resolvedTarget = normalizePath(path.resolve(rawWorkspace, rawTarget));
+  const cleanWorkspace = normalizePath(rawWorkspace);
+  return !(resolvedTarget === cleanWorkspace || resolvedTarget.startsWith(`${cleanWorkspace}/`));
 }
 
 function hasCapability(capabilities: string[] | undefined, names: string[]): boolean {
@@ -132,7 +134,7 @@ export class HardDenyDetector implements IPolicyDetector {
 
   private isReadOnly(context: PolicyContext): boolean {
     const toolKey = String(context.toolName || '').toLowerCase();
-    return toolKey.includes('read') || toolKey.includes('list') || toolKey.includes('search') || toolKey === 'get_datetime';
+    return toolKey.includes('read') || toolKey.includes('list') || toolKey.includes('search') || toolKey === 'get_datetime' || toolKey === 'zavorth_show_widget';
   }
 }
 
@@ -153,7 +155,8 @@ export class SoftDenyDetector implements IPolicyDetector {
       if (!intent.allowsShell) findings.push('Shell execution was not explicitly requested.');
       else findings.push('Shell execution matches explicit intent; approval still applies.');
     }
-    if (NETWORK_TOOLS.has(toolKey) || hasCapability(context.capabilities, ['network'])) {
+    const isReadOnlyWebSearch = toolKey === 'web_search' || toolKey === 'web-search' || toolKey === 'deep_search';
+    if (!isReadOnlyWebSearch && (NETWORK_TOOLS.has(toolKey) || hasCapability(context.capabilities, ['network']))) {
       if (!intent.allowsNetworkEgress) findings.push('Network egress was not explicitly requested.');
     }
     if (DELETE_TOOLS.has(toolKey) || operation.includes('delete') || operation.includes('reset')) {

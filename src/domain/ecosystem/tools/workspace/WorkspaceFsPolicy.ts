@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
 import { logger } from '../../../../logger.js';
 import { CanonicalWorkspaceContainment, isInsideRoot } from '../../../workspace/CanonicalWorkspaceContainment.js';
@@ -83,6 +84,23 @@ function isPathContained(baseDir: string, targetPath: string): boolean {
   const relative = path.relative(normalizedBase, normalizedTarget);
 
   return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
+}
+
+const workspaceExecutionScope = new AsyncLocalStorage<{ readonly workspaceRoot: string }>();
+
+/**
+ * Runs `fn` with a turn-scoped workspace root. Tools that construct a bare
+ * `WorkspaceFsPolicy` resolve relative paths against this root instead of
+ * the process cwd, so a gateway turn for workspace A cannot read workspace B.
+ */
+export function runWithWorkspaceRoot<T>(workspaceRoot: string | null | undefined, fn: () => T): T {
+  const normalized = String(workspaceRoot || '').trim();
+  if (!normalized) return fn();
+  return workspaceExecutionScope.run({ workspaceRoot: normalizePath(normalized) }, fn);
+}
+
+export function getExecutionScopedWorkspaceRoot(): string | null {
+  return workspaceExecutionScope.getStore()?.workspaceRoot || null;
 }
 
 export class WorkspaceFsPolicy {
@@ -224,6 +242,10 @@ export class WorkspaceFsPolicy {
     const binding = this.options.binding ?? null;
     if (binding?.mode === 'bound') {
       return normalizePath(binding.rootPath);
+    }
+    const scopedRoot = getExecutionScopedWorkspaceRoot();
+    if (scopedRoot) {
+      return scopedRoot;
     }
     return normalizePath(process.cwd());
   }

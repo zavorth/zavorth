@@ -2,7 +2,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { WorkspaceFsPolicy } from '../../../../src/domain/ecosystem/tools/workspace/WorkspaceFsPolicy.js';
+import { runWithWorkspaceRoot, WorkspaceFsPolicy } from '../../../../src/domain/ecosystem/tools/workspace/WorkspaceFsPolicy.js';
 
 function normalize(target: string): string {
   return path.resolve(target).replace(/\\/g, '/').toLowerCase();
@@ -21,6 +21,12 @@ describe('WorkspaceFsPolicy', () => {
     if (tempDir) {
       fs.rmSync(tempDir, { recursive: true, force: true });
     }
+  });
+
+  it('resolves reads inside the execution-scoped workspace root', () => {
+    const resolved = runWithWorkspaceRoot(tempDir, () => new WorkspaceFsPolicy().resolveReadPath('README.md'));
+    expect(normalize(resolved.absolutePath)).toBe(normalize(path.join(tempDir, 'README.md')));
+    expect(normalize(resolved.workspaceRoot)).toBe(normalize(tempDir));
   });
 
   it('resolves reads inside the workspace root', () => {

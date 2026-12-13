@@ -25,6 +25,25 @@ describe('UnifiedPolicyKernel', () => {
     expect(evaluation.receipt.receiptId).toHaveLength(16);
   });
 
+  it('treats relative targets as inside the active workspace', () => {
+    const kernel = makeKernel();
+    const inside = kernel.evaluate({
+      toolName: 'read_file',
+      target: 'contracts/c3.json',
+      workspace: 'C:/repo',
+      sourceTrust: 'trusted-user',
+    });
+    expect(inside.decision.decision).not.toBe('soft_deny');
+
+    const outside = makeKernel().evaluate({
+      toolName: 'read_file',
+      target: '../outside.txt',
+      workspace: 'C:/repo',
+      sourceTrust: 'trusted-user',
+    });
+    expect(outside.decision.decision).toBe('soft_deny');
+  });
+
   it('hard denies blocked secret paths', () => {
     const kernel = makeKernel();
     const evaluation = kernel.evaluate({

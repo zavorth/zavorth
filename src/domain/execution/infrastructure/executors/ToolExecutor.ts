@@ -4,6 +4,8 @@ import { ToolHookPipelineService } from '../../../workspace/application/ToolHook
 import { TelemetryRuntimeService } from '../../../governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import { ToolRegistry } from '../../../../domain/ecosystem/tools/ToolRegistry.js';
 import { PluginSdkRegistry } from '../../../../domain/ecosystem/plugin-sdk/registry.js';
+import { getSharedZavorthPluginKernel } from '../../../../domain/ecosystem/plugins/ZavorthPluginKernel.js';
+import { runWithWorkspaceRoot } from '../../../../domain/ecosystem/tools/workspace/WorkspaceFsPolicy.js';
 import { type AgentSecurityPolicyEngine } from '../../../../domain/security/AgentSecurityPolicyEngine.js';
 import { AutoClassifier } from '../../../../domain/governance/policy/autoClassifier.js';
 import { HandoffAuditor } from '../../../../domain/governance/policy/handoffAuditor.js';
@@ -21,6 +23,7 @@ import type { PolicyContext, PolicySignal } from '../../../../domain/governance/
 import { InnerLoopGate } from '../../../../domain/execution/loop/innerLoopGate.js';
 import { ToolExecutionCircuitBreaker } from '../agent/ToolExecutionCircuitBreaker.js';
 import { redactSensitiveText } from '../../../../domain/security/SensitiveDataGuard.js';
+import { formatBoundedToolError } from '../../application/services/ToolErrorRedactionService.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import {
   OperatorContinuityKernel,
@@ -892,6 +895,48 @@ export class ToolExecutor {
       effectiveInput = beforeTool.context.input as Record<string, unknown>;
     }
 
+    const pluginKernel = getSharedZavorthPluginKernel();
+    try {
+      const kernelBail = await pluginKernel.runBail<
+        { tool: string; input: Record<string, unknown>; workspace: string | null },
+        { allowed?: boolean; reason?: string }
+      >('tools/pre-execute', { tool: toolName, input: effectiveInput, workspace });
+      if (kernelBail?.allowed === false) {
+        const vetoReason = kernelBail.reason || 'Blocked by plugin kernel hook.';
+        await this.recordTelemetry(traceId, 'tool.failed', 'vetoed', {
+          toolName,
+          operatorContinuity: this.continuityKernel.toPublicView(continuity),
+        });
+        continuity = this.continuityKernel.attachResult(continuity, resultFromToolOutcome({
+          ok: false,
+          status: 'vetoed',
+          summary: `[VETOED BY PLUGIN KERNEL]: ${vetoReason}`,
+          data: {
+            policyBrokerReceiptId: securityBrokerDecision.receipt.receiptId,
+            vetoReason,
+            vetoedByKernel: true,
+          },
+        }));
+        continuity = this.continuityKernel.finalizeReceipt(continuity, {
+          receiptId: securityBrokerDecision.receipt.receiptId,
+        });
+        this.lastContinuityEnvelope = continuity;
+        return `[VETOED BY PLUGIN KERNEL]: ${vetoReason}`;
+      }
+
+      const kernelPre = await pluginKernel.runWaterfall<{ tool: string; input: Record<string, unknown> }>(
+        'tools/pre-execute',
+        { tool: toolName, input: effectiveInput },
+      );
+      if (kernelPre?.input && typeof kernelPre.input === 'object') {
+        effectiveInput = kernelPre.input;
+      }
+    } catch (kernelPreErr: unknown) {
+      logger.warn(`[ToolExecutor] Plugin kernel pre-execute hook error on tool "${toolName}"`, {
+        error: kernelPreErr instanceof Error ? kernelPreErr.message : String(kernelPreErr),
+      });
+    }
+
     // Trusted execution context: the acting identity comes from invocation
     // metadata ONLY — never from `input.actorId`, which a model can spoof.
     // A blank or non-string metadata.actorId is the operator path (null).
@@ -903,7 +948,7 @@ export class ToolExecutor {
     };
 
     try {
-      const execution = tool.execute(effectiveInput, trustedExecutionContext);
+      const execution = runWithWorkspaceRoot(workspace, () => tool.execute(effectiveInput, trustedExecutionContext));
       const result = await raceToolAbort(execution, signal, toolName);
       let finalResult = result;
       try {
@@ -916,6 +961,13 @@ export class ToolExecutor {
           },
           result,
         );
+        const kernelPost = await pluginKernel.runWaterfall<{ tool: string; output: string }>(
+          'tools/post-execute',
+          { tool: toolName, output: finalResult },
+        );
+        if (typeof kernelPost?.output === 'string') {
+          finalResult = kernelPost.output;
+        }
       } catch (waterfallErr: unknown) {
         logger.warn(`[ToolExecutor] Plugin waterfall hook error on tool "${toolName}"`, {
           error: waterfallErr instanceof Error ? waterfallErr.message : String(waterfallErr),
@@ -1002,7 +1054,7 @@ export class ToolExecutor {
       }
 
       const failureRecord = this.toolCircuitBreaker.recordFailure(toolName, error);
-      const rawErrorMessage = redactSensitiveText(err.message || String(error));
+      const rawErrorMessage = formatBoundedToolError(redactSensitiveText(err.message || String(error)));
       const message = [
         failureRecord.tripped
           ? `[CIRCUIT BREAKER TRIPPED] Tool "${toolName}" failed ${failureRecord.consecutiveCount} consecutive times with identical error: "${rawErrorMessage}". Task paused to prevent token burn.`

@@ -242,6 +242,7 @@ export function enrichNativeToolArgs(input: {
   args: Record<string, unknown>;
   providerName: string;
   modelName: string | null;
+  workspace?: string | null;
   continuity?: {
     continuityId: string;
     runId: string;
@@ -252,15 +253,21 @@ export function enrichNativeToolArgs(input: {
   const existingMetadata = input.args.metadata && typeof input.args.metadata === 'object' && !Array.isArray(input.args.metadata)
     ? input.args.metadata as Record<string, unknown>
     : {};
-  const withContinuity = input.continuity
+  const workspace = normalizeText(input.workspace);
+  const withContinuity = input.continuity || workspace
     ? {
         ...input.args,
         metadata: {
           ...existingMetadata,
-          continuityId: input.continuity.continuityId,
-          runId: input.continuity.runId,
-          toolCallId: input.continuity.toolCallId,
-          sourceSurface: input.continuity.sourceSurface,
+          ...(input.continuity
+            ? {
+                continuityId: input.continuity.continuityId,
+                runId: input.continuity.runId,
+                toolCallId: input.continuity.toolCallId,
+                sourceSurface: input.continuity.sourceSurface,
+              }
+            : {}),
+          ...(workspace ? { workspace } : {}),
         },
       }
     : input.args;
