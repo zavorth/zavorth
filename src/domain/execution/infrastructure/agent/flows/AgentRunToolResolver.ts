@@ -271,13 +271,15 @@ export class AgentRunToolResolver {
     // just because always-exposed declarations already filled the budget.
     const isIntentTool = (tool: ToolDefinition): boolean =>
       matchesIntentTools(resolveToolAliases(tool.name), intentNames);
-    const intentTailTools = rankedTail.filter(isIntentTool);
-    const otherTailTools = rankedTail.filter((tool) => !isIntentTool(tool));
+    const isDeclaredWriteTool = (tool: ToolDefinition): boolean =>
+      resolveToolDeclarativeMetadata(tool.metadata)?.requiredTrustLevel === 'workspace_write';
+    const guaranteedTailTools = rankedTail.filter((tool) => isIntentTool(tool) || isDeclaredWriteTool(tool));
+    const otherTailTools = rankedTail.filter((tool) => !isIntentTool(tool) && !isDeclaredWriteTool(tool));
     const maxRealTools = Math.max(1, maxExposedTools - syntheticTools.length);
-    const remainingSlots = Math.max(0, maxRealTools - pinnedTools.length - intentTailTools.length);
+    const remainingSlots = Math.max(0, maxRealTools - pinnedTools.length - guaranteedTailTools.length);
     const exposedTools = [
       ...pinnedTools,
-      ...intentTailTools,
+      ...guaranteedTailTools,
       ...otherTailTools.slice(0, remainingSlots),
       ...syntheticTools,
     ];
