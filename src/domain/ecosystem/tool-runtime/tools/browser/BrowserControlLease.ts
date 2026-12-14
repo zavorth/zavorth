@@ -195,7 +195,7 @@ export class BrowserControlLease {
         const leasePath = this.resolveLeasePath();
 
         const read = this.readLease(leasePath);
-        if (read.kind === 'held' && read.state.holder !== target) {
+        if (read.kind === 'held' && read.state.holder !== null && read.state.holder !== target) {
             logger.warn(
                 `[BrowserControlLease] acquisition by '${target}' refused: lease is held by '${read.state.holder}' (epoch ${read.state.epoch}) at ${leasePath}`,
             );
@@ -230,7 +230,7 @@ export class BrowserControlLease {
                 // Another process won the free→held transition between our read and
                 // the exclusive create. Re-evaluate exactly once against fresh state.
                 const concurrent = this.readLease(leasePath);
-                if (concurrent.kind !== 'held' || concurrent.state.holder !== target) {
+                if (concurrent.kind !== 'held' || (concurrent.state.holder !== null && concurrent.state.holder !== target)) {
                     const currentHolder = concurrent.kind === 'held' ? concurrent.state.holder : null;
                     logger.warn(
                         `[BrowserControlLease] acquisition by '${target}' lost the exclusive create race; current holder: ${currentHolder ?? 'unknown'} at ${leasePath}`,
@@ -248,7 +248,7 @@ export class BrowserControlLease {
             // acquisition over corruption was already refused above).
             // Pre-rename re-check: refuse if a different holder established a valid lease meanwhile.
             const recheck = this.readLease(leasePath);
-            if (recheck.kind === 'held' && recheck.state.holder !== target) {
+            if (recheck.kind === 'held' && recheck.state.holder !== null && recheck.state.holder !== target) {
                 logger.warn(
                     `[BrowserControlLease] acquisition by '${target}' refused after re-check: lease is held by '${recheck.state.holder}' (epoch ${recheck.state.epoch}) at ${leasePath}`,
                 );

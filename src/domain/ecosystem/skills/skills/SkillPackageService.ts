@@ -373,18 +373,56 @@ export class SkillPackageService {
       version: '0.0.0',
     };
     const frontmatterMatch = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-    if (!frontmatterMatch) {
-      return metadata;
+    if (frontmatterMatch) {
+      const lines = frontmatterMatch[1].split(/\r?\n/);
+      let activeMultilineKey: 'description' | null = null;
+      const multilineBuffer: string[] = [];
+
+      const flushMultiline = (): void => {
+        if (activeMultilineKey === 'description' && multilineBuffer.length > 0) {
+          metadata.description = multilineBuffer.join(' ').trim();
+        }
+        activeMultilineKey = null;
+        multilineBuffer.length = 0;
+      };
+
+      for (const line of lines) {
+        if (activeMultilineKey && (/^\s+/.test(line) || line.trim() === '')) {
+          if (line.trim()) {
+            multilineBuffer.push(line.trim());
+          }
+          continue;
+        }
+        flushMultiline();
+        const separator = line.indexOf(':');
+        if (separator <= 0) continue;
+        const key = line.slice(0, separator).trim().toLowerCase();
+        const rawValue = line.slice(separator + 1).trim();
+        const unquoted = rawValue.replace(/^['"]|['"]$/g, '').trim();
+        if (key === 'name' && unquoted) metadata.name = unquoted;
+        if (key === 'version' && unquoted) metadata.version = unquoted;
+        if (key === 'description') {
+          if (rawValue === '|' || rawValue === '>' || rawValue === '|-' || rawValue === '>-') {
+            activeMultilineKey = 'description';
+          } else {
+            metadata.description = unquoted;
+          }
+        }
+      }
+      flushMultiline();
     }
-    for (const line of frontmatterMatch[1].split(/\r?\n/)) {
-      const separator = line.indexOf(':');
-      if (separator <= 0) continue;
-      const key = line.slice(0, separator).trim().toLowerCase();
-      const value = line.slice(separator + 1).trim();
-      if (key === 'name') metadata.name = value;
-      if (key === 'description') metadata.description = value;
-      if (key === 'version') metadata.version = value;
+
+    if (!metadata.description) {
+      const body = frontmatterMatch ? content.slice(frontmatterMatch[0].length) : content;
+      const fallbackLine = body
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .find((line) => line.length > 0 && !line.startsWith('#') && !line.startsWith('```') && !line.startsWith('---'));
+      if (fallbackLine) {
+        metadata.description = fallbackLine.slice(0, 240);
+      }
     }
+
     return metadata;
   }
 
