@@ -198,6 +198,7 @@ export class CanonicalToolExtractionPipeline {
      * case-insensitive, separator-normalized or single-edit unique); anything
      * unresolved is dropped and exposed for the reflection policy.
      */
+    const droppedSeen = new Set<string>();
     const resolveAcceptedName = (name: string, trusted: boolean, snippet: string): string | null => {
       if (!offeredSet) {
         return trusted ? name : null;
@@ -206,6 +207,14 @@ export class CanonicalToolExtractionPipeline {
       if (resolved !== null) {
         return resolved;
       }
+      // The same invocation can be seen by more than one dialect pass (for
+      // example the gated inline scan and a key-based pack); a rejection is
+      // counted once per distinct candidate, never once per pass.
+      const key = `${name}\u0000${snippet}`;
+      if (droppedSeen.has(key)) {
+        return null;
+      }
+      droppedSeen.add(key);
       droppedByGrounding += 1;
       droppedCandidates.push({
         name,
