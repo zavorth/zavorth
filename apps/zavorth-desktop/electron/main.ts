@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, screen } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, powerMonitor, screen } from 'electron';
 import fs from 'node:fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -8,7 +8,42 @@ import { notifyLauncherWindowRevealed } from './linux-launcher-ready.js';
 import { isWslEnvironment, readWslWindowsClipboardImage } from './services/WslClipboardImage.js';
 import { resolveRendererIndex } from './renderer-bundle.js';
 import { readWindowBounds, writeWindowBounds } from './window-bounds.js';
-import { getWindowCloseGuardState, registerSystemBridge } from './bridge/SystemBridge.js';
+import {
+  getWindowCloseGuardState,
+  registerSystemBridge,
+  setWindowActiveTasks,
+} from './bridge/SystemBridge.js';
+import { registerVoiceDictationBridge } from './bridge/VoiceDictationBridge.js';
+import { createPowerActivityRefcount } from './power-activity.js';
+import { desktopBackendSpawnEnv, guestOnboardingEnabled } from './guest-onboarding.js';
+import { createQuitTeardownCoordinator, type QuitTeardownCoordinator } from './quit-teardown.js';
+import { createWindowRevealController } from './window-reveal.js';
+import { installWindowRendererLifecycle } from './window-renderer-lifecycle.js';
+import {
+  decideWindowsSandboxLaunch,
+  markerAfterSuccessfulBoot,
+  readSandboxMarker,
+  shouldRelaunchForGpuSandboxCrash,
+  buildNoSandboxRelaunchArgs,
+  writeSandboxMarker,
+  type SandboxMarker,
+} from './windows-sandbox-fallback.js';
+import { browserWindowMaterialOptions, readPersistedWindowMaterial } from './window-material.js';
+import {
+  applyZoomLevel,
+  clampZoomLevel,
+  DEFAULT_ZOOM_LEVEL,
+  installZoomReassertOnNavigation,
+  installZoomReassertOnWindowEvents,
+  percentToZoomLevel,
+  restorePersistedZoomLevel,
+  zoomLevelToPercent,
+} from './zoom.js';
+import { waitForUpdateClearance } from './updater/update-gate.js';
+import { readLiveUpdateMarker } from './updater/update-marker.js';
+import { resolveZavorthHome } from './updater/update-service.js';
+import { decideBootstrapRepair } from './updater/bootstrap-repair-guard.js';
+import { describeBootstrapFailure } from './updater/bootstrap-failure-copy.js';
 import { handleExternalWindowOpen } from './bridge/SystemFileBridge.js';
 import { IPC_CHANNELS, SURFACE_IPC_CHANNELS } from '../src/core/contracts/IpcContracts.js';
 import { APP_LIFECYCLE_IPC_CHANNELS } from '../src/core/contracts/AppLifecycleIpc.js';
@@ -101,6 +136,87 @@ let cleanupSecretsVault: (() => void) | null = null;
 let cleanupConversationBridge: (() => void) | null = null;
 let trayHandle: TrayHandle | null = null;
 let cleanupUpdateIpc: (() => void) | null = null;
+let cleanupVoiceBridge: (() => void) | null = null;
+let cleanupZoomIpc: (() => void) | null = null;
+let disposeRendererLifecycle: (() => void) | null = null;
+let cleanupPowerListeners: (() => void) | null = null;
+/** Set when the window-close dialog already confirmed this quit, so the
+ *  async before-quit guard does not prompt a second time. */
+let closeQuitConfirmed = false;
+
+// One launch-time guest decision, stamped onto this process env so every
+// backend spawned later inherits the explicit '1'/'0' (never a leak).
+process.env = desktopBackendSpawnEnv(process.env, guestOnboardingEnabled());
+
+const zavorthHome = resolveZavorthHome();
+const updateInFlightRef = { current: false };
+const powerActivity = createPowerActivityRefcount();
+
+// Windows sandbox recovery: decide once at startup, before any window.
+// The marker advances on every launch; a clean ready-to-show marks `ok`.
+let sandboxFallbackActive = false;
+let sandboxFallbackReason: SandboxMarker['reason'];
+let sandboxRelaunchAttempted = false;
+
+function applyWindowsSandboxDecision(): void {
+  if (process.platform !== 'win32') {
+    return;
+  }
+
+  const userDataDir = app.getPath('userData');
+  const marker = readSandboxMarker(userDataDir);
+  const decision = decideWindowsSandboxLaunch({
+    platform: process.platform,
+    argv: process.argv,
+    env: process.env,
+    marker,
+    appVersion: app.getVersion(),
+  });
+
+  writeSandboxMarker(userDataDir, decision.nextMarker);
+  sandboxFallbackActive = decision.enable && decision.reason !== 'already-enabled';
+  sandboxFallbackReason = decision.nextMarker.reason;
+
+  if (decision.enable) {
+    if (!process.argv.includes('--no-sandbox')) {
+      app.commandLine.appendSwitch('no-sandbox');
+    }
+    process.env.ELECTRON_DISABLE_SANDBOX = '1';
+    console.warn(`[main] Windows sandbox fallback engaged (${decision.reason}); relaunching is not required this boot.`);
+  }
+
+  app.on('child-process-gone', (_event, details) => {
+    if (sandboxRelaunchAttempted) {
+      return;
+    }
+    const alreadyNoSandbox = process.argv.includes('--no-sandbox') || process.env.ELECTRON_DISABLE_SANDBOX === '1';
+    if (
+      shouldRelaunchForGpuSandboxCrash({
+        platform: process.platform,
+        details: details as { type?: string; exitCode?: number | string },
+        alreadyNoSandbox,
+        relaunchAttempted: sandboxRelaunchAttempted,
+      })
+    ) {
+      sandboxRelaunchAttempted = true;
+      console.warn('[main] GPU sandbox breakpoint death detected; relaunching with --no-sandbox.');
+      app.relaunch({ args: buildNoSandboxRelaunchArgs(process.argv.slice(1)) });
+      app.exit(0);
+    }
+  });
+}
+
+applyWindowsSandboxDecision();
+
+function resolveZavorthCliPath(): string {
+  const fromEnv = process.env.ZAVORTH_CLI_PATH?.trim();
+  if (fromEnv) {
+    return fromEnv;
+  }
+  return process.platform === 'win32'
+    ? path.join(zavorthHome, 'venv', 'Scripts', 'zavorth.exe')
+    : path.join(zavorthHome, 'venv', 'bin', 'zavorth');
+}
 
 const isDev =
   process.env.ZAVORTH_FORCE_DIST !== '1' &&
@@ -119,7 +235,18 @@ const appLifecycle = installAppLifecycle(app, {
 });
 
 ipcMain.on(APP_LIFECYCLE_IPC_CHANNELS.DEEP_LINK_READY, () => appLifecycle.markRendererReady());
-cleanupUpdateIpc = registerUpdateIpc({ ipcMain, app });
+cleanupUpdateIpc = registerUpdateIpc({
+  ipcMain,
+  app,
+  zavorthHome,
+  zavorthCliPath: resolveZavorthCliPath(),
+  updateInFlightRef,
+  onHandedOff: () => {
+    // The updater was spawned and observed alive; dwell briefly, then quit
+    // so it owns the tree (the quit path runs the async teardown).
+    setTimeout(() => app.quit(), 500);
+  },
+});
 
 function cleanupRegisteredBridges(): void {
   if (cleanupBridge) {
@@ -152,6 +279,12 @@ function registerSurfaceUrlLoader(
 
 async function createMainWindow(): Promise<BrowserWindow> {
   cleanupRegisteredBridges();
+  cleanupZoomIpc?.();
+  cleanupZoomIpc = null;
+  disposeRendererLifecycle?.();
+  disposeRendererLifecycle = null;
+  cleanupVoiceBridge?.();
+  cleanupVoiceBridge = null;
 
   const preloadPath = path.join(__dirname, 'preload.cjs');
   const asarIndexPath = path.join(__dirname, '../dist/index.html');
@@ -189,6 +322,10 @@ async function createMainWindow(): Promise<BrowserWindow> {
           height: WINDOW_CONTROLS_OVERLAY_HEIGHT,
         }
       : false,
+    // Born-with-material: the persisted translucency choice applies at
+    // creation (Windows `backgroundMaterial`); runtime swaps stay in
+    // SystemBridge's WINDOW_SET_MATERIAL handler.
+    ...browserWindowMaterialOptions(readPersistedWindowMaterial(app.getPath('userData')), process.platform),
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,
@@ -242,6 +379,102 @@ async function createMainWindow(): Promise<BrowserWindow> {
   });
   cleanupLocalizationBridge = registerLocalizationBridge();
   cleanupGatewayIpc = initializeGatewayIpcBridge(window);
+
+  // Voice dictation: the island surface owns the microphone. While a
+  // session is live the close guard also counts it as active work (the
+  // voice bridge owns the flag; the renderer keeps its confirm pref).
+  let voiceOwnsGuard = false;
+  cleanupVoiceBridge = registerVoiceDictationBridge({
+    getVoiceWindow: () => {
+      const islandWindow = islandController?.getWindow();
+      if (islandWindow && !islandWindow.isDestroyed()) {
+        return islandWindow;
+      }
+      return window.isDestroyed() ? null : window;
+    },
+    setDictationActive: (active) => {
+      if (window.isDestroyed()) return;
+      if (active) {
+        voiceOwnsGuard = true;
+        setWindowActiveTasks(window, true);
+      } else if (voiceOwnsGuard) {
+        voiceOwnsGuard = false;
+        setWindowActiveTasks(window, false);
+      }
+    },
+    powerActivity,
+    log: (message) => console.warn(`[voice] ${message}`),
+  }).cleanup;
+
+  // Native zoom (main window only): persisted level re-asserted across
+  // window events and in-page navigation so it never silently drops.
+  const zoomStatePath = path.join(app.getPath('userData'), 'zoom-state.json');
+  const readPersistedZoomLevel = (): number => {
+    try {
+      const raw = JSON.parse(fs.readFileSync(zoomStatePath, 'utf8')) as { level?: unknown };
+      return typeof raw.level === 'number' ? clampZoomLevel(raw.level) : DEFAULT_ZOOM_LEVEL;
+    } catch {
+      return DEFAULT_ZOOM_LEVEL;
+    }
+  };
+  let currentZoomLevel = readPersistedZoomLevel();
+  const persistZoomLevel = (level: number): void => {
+    try {
+      fs.writeFileSync(zoomStatePath, `${JSON.stringify({ level })}\n`, 'utf8');
+    } catch (error) {
+      console.warn('[main] failed to persist zoom level:', error);
+    }
+  };
+  const reassertZoom = (): void => {
+    if (window.isDestroyed() || window.webContents.isDestroyed()) return;
+    currentZoomLevel = restorePersistedZoomLevel(window.webContents, currentZoomLevel);
+  };
+  installZoomReassertOnWindowEvents(window, reassertZoom);
+  installZoomReassertOnNavigation(window.webContents, reassertZoom);
+  const handleZoomGet = (): { level: number; percent: number } => ({
+    level: currentZoomLevel,
+    percent: zoomLevelToPercent(currentZoomLevel),
+  });
+  const handleZoomSetPercent = (
+    _event: Electron.IpcMainInvokeEvent,
+    percent: unknown,
+  ): { level: number; percent: number } => {
+    if (window.isDestroyed() || window.webContents.isDestroyed()) {
+      return handleZoomGet();
+    }
+    currentZoomLevel = applyZoomLevel(window.webContents, percentToZoomLevel(Number(percent)));
+    persistZoomLevel(currentZoomLevel);
+    return handleZoomGet();
+  };
+  ipcMain.handle(IPC_CHANNELS.ZOOM_GET, handleZoomGet);
+  ipcMain.handle(IPC_CHANNELS.ZOOM_SET_PERCENT, handleZoomSetPercent);
+  cleanupZoomIpc = () => {
+    ipcMain.removeHandler(IPC_CHANNELS.ZOOM_GET);
+    ipcMain.removeHandler(IPC_CHANNELS.ZOOM_SET_PERCENT);
+  };
+
+  // Renderer crash recovery: bounded reload on crash/OOM and on main-frame
+  // load failure; exhausted budget surfaces a visible error page.
+  disposeRendererLifecycle = installWindowRendererLifecycle(window, {
+    kind: 'main',
+    reloadOnFailedLoad: true,
+    callbacks: {
+      log: (message) => console.warn(`[main] ${message}`),
+      reload: () => window.webContents.reload(),
+      onFailedLoadBudgetExhausted: () => {
+        if (window.isDestroyed()) return;
+        const html =
+          '<!doctype html><meta charset="utf-8"><title>Zavorth failed to load</title>' +
+          '<body style="font:15px system-ui;margin:3rem;text-align:center">' +
+          '<h2>Zavorth could not finish loading</h2>' +
+          '<p>The app bundle may be damaged by an interrupted update. ' +
+          'Quit and reinstall Zavorth, then relaunch.</p></body>';
+        void window.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`).catch((error: unknown) => {
+          console.warn('[main] failed to show load-error page:', error);
+        });
+      },
+    },
+  });
 
   islandController = createIslandWindowController({
     isDev,
@@ -542,14 +775,28 @@ async function createMainWindow(): Promise<BrowserWindow> {
     }
   });
 
-  window.once('ready-to-show', () => {
-    notifyLauncherWindowRevealed();
-    if (initialBounds.isMaximized) {
-      window.maximize();
-    }
-    window.show();
-    islandController?.open();
+  // Reveal once, on whichever signal arrives first: `ready-to-show` can
+  // never fire on some Linux/VM setups, so load-finish arms a fallback.
+  const revealController = createWindowRevealController(window, {
+    onRevealed: () => {
+      notifyLauncherWindowRevealed();
+      if (initialBounds.isMaximized) {
+        window.maximize();
+      }
+      islandController?.open();
+      writeSandboxMarker(
+        app.getPath('userData'),
+        markerAfterSuccessfulBoot({
+          fallbackActive: sandboxFallbackActive,
+          reason: sandboxFallbackReason,
+          appVersion: app.getVersion(),
+        }),
+      );
+    },
   });
+  window.on('ready-to-show', () => revealController.reveal());
+  window.webContents.on('did-finish-load', () => revealController.scheduleFallback());
+  window.on('closed', () => revealController.dispose());
 
   window.on('close', (event) => {
     if (boundsSaveTimer) {
@@ -570,6 +817,7 @@ async function createMainWindow(): Promise<BrowserWindow> {
       detail: 'Closing the window will interrupt active background tasks. Are you sure you want to quit?',
     });
     if (choice === 0) event.preventDefault();
+    else closeQuitConfirmed = true;
   });
 
   window.on('closed', () => {
@@ -606,6 +854,18 @@ function disposeAllResources(): void {
     cleanupConversationBridge = null;
   }
   cleanupRegisteredBridges();
+  if (cleanupVoiceBridge) {
+    cleanupVoiceBridge();
+    cleanupVoiceBridge = null;
+  }
+  if (cleanupZoomIpc) {
+    cleanupZoomIpc();
+    cleanupZoomIpc = null;
+  }
+  if (disposeRendererLifecycle) {
+    disposeRendererLifecycle();
+    disposeRendererLifecycle = null;
+  }
   if (cleanupFindInPage) {
     cleanupFindInPage();
     cleanupFindInPage = null;
@@ -667,7 +927,79 @@ function disposeAllResources(): void {
 app.whenReady().then(async () => {
   cleanupFindInPage = registerFindInPageHandlers();
   cleanupSecretsVault = registerSecretsVaultHandlers();
-  mainWindow = await createMainWindow();
+
+  // Power activity: display sleep/suspend/lock stops sleep-sensitive work
+  // (voice capture) via the shared refcount; resume re-arms it. The pooled
+  // remote revalidation sweep already listens to resume in the gateway
+  // bridge.
+  const onPowerSleep = (): void => powerActivity.notifySleep();
+  const onPowerResume = (): void => powerActivity.notifyResume();
+  // `display-sleep` is emitted at runtime but missing from Electron's
+  // powerMonitor typings, so register through the structural minimum.
+  const powerEvents = powerMonitor as unknown as {
+    on(event: string, listener: () => void): void;
+    removeListener(event: string, listener: () => void): void;
+  };
+  powerEvents.on('display-sleep', onPowerSleep);
+  powerEvents.on('suspend', onPowerSleep);
+  powerEvents.on('lock-screen', onPowerSleep);
+  powerEvents.on('resume', onPowerResume);
+  powerEvents.on('unlock-screen', onPowerResume);
+  cleanupPowerListeners = () => {
+    powerEvents.removeListener('display-sleep', onPowerSleep);
+    powerEvents.removeListener('suspend', onPowerSleep);
+    powerEvents.removeListener('lock-screen', onPowerSleep);
+    powerEvents.removeListener('resume', onPowerResume);
+    powerEvents.removeListener('unlock-screen', onPowerResume);
+  };
+
+  // Park boot while an update owns the tree. A wedged updater must not
+  // brick the app: on timeout we proceed anyway (and log it).
+  const gateOutcome = await waitForUpdateClearance(
+    {
+      hasLiveMarker: () => readLiveUpdateMarker(zavorthHome) !== null,
+      isUpdateInFlight: () => updateInFlightRef.current,
+    },
+    {
+      timeoutMs: 10 * 60_000,
+      pollMs: 1_000,
+      onWaitTick: (reason) => {
+        console.warn(`[main] waiting for in-progress update to finish (gate: ${reason})`);
+      },
+    },
+  );
+  if (gateOutcome === 'timeout') {
+    console.warn('[main] update gate timed out; proceeding with boot anyway.');
+  }
+
+  // Boot-failure recovery surface: retry once when the repair guard still
+  // allows a soft restart; past the budget the copy escalates honestly.
+  let bootAttempt = 0;
+  for (;;) {
+    try {
+      mainWindow = await createMainWindow();
+      break;
+    } catch (error) {
+      bootAttempt += 1;
+      const decision = decideBootstrapRepair({ attempt: bootAttempt, primaryBackendAlive: false });
+      console.error(`[main] window creation failed: ${error instanceof Error ? error.message : String(error)}`);
+      const message = describeBootstrapFailure(null, error);
+      const buttons = decision.hardReinstall ? ['Quit'] : ['Retry', 'Quit'];
+      const { response } = await dialog.showMessageBox({
+        type: 'error',
+        buttons,
+        defaultId: 0,
+        cancelId: buttons.length - 1,
+        title: 'Zavorth could not start',
+        message: 'Zavorth could not finish starting.',
+        detail: message,
+      });
+      if (decision.hardReinstall || response !== 0) {
+        app.quit();
+        return;
+      }
+    }
+  }
 
   trayHandle = installTray({
     iconPath: path.join(
@@ -707,8 +1039,82 @@ app.whenReady().then(async () => {
   });
 });
 
-app.on('before-quit', () => {
-  cleanupRegisteredBridges();
+let quitConfirmed = false;
+let quitTeardown: QuitTeardownCoordinator | null = null;
+
+app.on('before-quit', (event) => {
+  if (quitConfirmed) {
+    return;
+  }
+
+  // Async quit: confirm once when active work is at stake (tray/Cmd-Q
+  // bypass the window-close guard), then run bounded teardown tasks
+  // exactly once before re-entering quit for real. A dialog failure
+  // fails open to quitting (legacy behavior).
+  event.preventDefault();
+
+  void (async () => {
+    try {
+      const guard =
+        mainWindow && !mainWindow.isDestroyed()
+          ? getWindowCloseGuardState(mainWindow)
+          : { hasActiveTasks: false, confirmOnClose: false };
+
+      if (!closeQuitConfirmed && guard.hasActiveTasks && guard.confirmOnClose && mainWindow && !mainWindow.isDestroyed()) {
+        const { response } = await dialog.showMessageBox(mainWindow, {
+          type: 'warning',
+          buttons: ['Keep Running', 'Quit Anyway'],
+          defaultId: 0,
+          cancelId: 0,
+          title: 'Active Tasks Running',
+          message: 'Tasks are still running in Zavorth.',
+          detail: 'Quitting now will interrupt active background tasks. Are you sure you want to quit?',
+        });
+        if (response === 0) {
+          return;
+        }
+      }
+    } catch (error) {
+      console.warn('[main] quit confirmation failed; proceeding with quit:', error);
+    }
+
+    closeQuitConfirmed = false;
+    quitConfirmed = true;
+
+    quitTeardown ??= createQuitTeardownCoordinator(
+      [
+        () => {
+          if (cleanupUpdateIpc) {
+            cleanupUpdateIpc();
+            cleanupUpdateIpc = null;
+          }
+        },
+        () => disposeAllResources(),
+        () => {
+          cleanupPowerListeners?.();
+          cleanupPowerListeners = null;
+        },
+        () => {
+          trayHandle?.destroy();
+          trayHandle = null;
+        },
+        () => appLifecycle.dispose(),
+        () => {
+          try {
+            globalShortcut.unregisterAll();
+          } catch (error) {
+            console.warn('[main] Failed to unregister global shortcuts during shutdown:', error);
+          }
+        },
+      ],
+      {
+        onDone: () => app.quit(),
+        log: (message) => console.warn(message),
+      },
+    );
+
+    await quitTeardown.begin();
+  })();
 });
 
 app.on('will-quit', () => {

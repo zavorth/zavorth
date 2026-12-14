@@ -149,6 +149,8 @@ describe('TerminalPtyBridge pool limits and IPC lifecycle', () => {
       fakePty.instances[0].emitData('ZAVORTH_PTY_UNIT_OK');
       expect(fakePty.instances[0].writes).toEqual(['echo ZAVORTH_PTY_UNIT_OK\r']);
       expect(fakePty.instances[0].resizes).toEqual([{ cols: 100, rows: 30 }]);
+      // The renderer attaches after subscribing; pre-attach output flushes then.
+      handlers.get(IPC_CHANNELS.TERMINAL_ATTACH)!({}, { sessionId: s1.sessionId });
       expect(sentMessages).toContainEqual({
         channel: `zavorth:terminal:data:${s1.sessionId}`,
         payload: 'ZAVORTH_PTY_UNIT_OK',
@@ -309,6 +311,7 @@ describe('TerminalPtyBridge pool limits and IPC lifecycle', () => {
         reason: 'pipe_transport_no_pty_resize',
       });
 
+      handlers.get(IPC_CHANNELS.TERMINAL_ATTACH)!({}, { sessionId: started.sessionId });
       write({}, { sessionId: started.sessionId, data: 'echo PIPE_OK\r\n' });
       const deadline = Date.now() + 2000;
       let allText = '';

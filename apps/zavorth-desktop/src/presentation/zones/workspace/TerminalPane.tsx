@@ -285,6 +285,9 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
             unsubData();
             unsubExit();
           };
+
+          // Flush anything the shell printed before these listeners mounted.
+          void desktopBridge.terminalAttach(result.sessionId).catch(() => undefined);
         } catch (err) {
           if (unmountedRef.current || seq !== startSeqRef.current) return;
           rendererLogger.debug('Terminal PTY startup failed:', err);

@@ -12,6 +12,7 @@ import {
   type SurfaceOperationResult,
   type SurfaceActionResult,
 } from '../../src/core/contracts/IpcContracts.js';
+import { requestHudClose } from '../bridge/HudClose.js';
 import { quickEntryWindowBounds } from './quick-entry.js';
 import { getCenteredIslandOverlayBounds, type IslandWindowBounds } from './island-geometry.js';
 
@@ -231,9 +232,12 @@ export class SurfaceWindowManager {
       return { ok: false, id, error: `Surface '${id}' not found` };
     }
     if (!entry.window.isDestroyed()) {
-      entry.window.close();
+      // Graceful close: `closed` owns the map delete; a renderer ignoring
+      // `close()` is destroyed after the grace period instead of orphaned.
+      requestHudClose(entry.window);
+    } else {
+      this.#entries.delete(id);
     }
-    this.#entries.delete(id);
     return { ok: true, id };
   }
 
@@ -364,9 +368,11 @@ export class SurfaceWindowManager {
   disposeAll(): void {
     for (const entry of this.#entries.values()) {
       if (!entry.window.isDestroyed()) {
-        entry.window.close();
+        requestHudClose(entry.window);
       }
     }
+    // Entries still alive after the grace destroy fire `closed`, which
+    // deletes them; clear now so a re-dispose cannot double-close.
     this.#entries.clear();
   }
 }

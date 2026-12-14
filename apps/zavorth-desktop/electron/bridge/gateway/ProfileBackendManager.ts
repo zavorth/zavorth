@@ -71,6 +71,14 @@ interface SshProfileState {
   descriptor: RemoteDashboardConnection;
 }
 
+/** Forwarding deps for the preview-reach lease, bound to a live SSH connection. */
+export interface PreviewReachProfileDeps {
+  readonly cancel: (localPort: number, remotePort: number) => Promise<void>;
+  readonly forward: (localPort: number, remotePort: number, remoteHost?: string) => Promise<void>;
+  readonly isCurrent: () => boolean;
+  readonly pickLocalPort: () => Promise<number>;
+}
+
 async function waitForDashboard(baseUrl: string, token: string, timeoutMs = 45_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   let lastError: unknown = null;
@@ -561,6 +569,28 @@ export class ProfileBackendManager {
         error: error instanceof Error ? error.message : String(error),
       };
     }
+  }
+
+  /**
+   * Preview-reach deps for an established SSH profile, or null when the
+   * profile has no live SSH connection (non-SSH profiles cannot forward).
+   * `isCurrent` goes false once that exact connection is torn down.
+   */
+  getPreviewReachDeps(profileId: string): PreviewReachProfileDeps | null {
+    const state = this.#sshStates.get(profileId);
+
+    if (!state) {
+      return null;
+    }
+
+    const { connection } = state;
+
+    return {
+      cancel: (localPort, remotePort) => connection.cancelForward(localPort, remotePort),
+      forward: (localPort, remotePort, remoteHost) => connection.forward(localPort, remotePort, remoteHost),
+      isCurrent: () => this.#sshStates.get(profileId)?.connection === connection,
+      pickLocalPort,
+    };
   }
 
   /** Stop keepalive, kill the owned remote dashboard, then close SSH — in that order. */

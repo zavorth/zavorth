@@ -15,6 +15,8 @@ import fs from 'fs';
 import net from 'node:net';
 import os from 'os';
 import path from 'path';
+import { createNotificationRegistry, type NotificationRegistry } from './NotificationRegistry';
+import { isValidWindowMaterial, persistWindowMaterial } from '../window-material';
 import { linkWorktreeSharedPaths } from '../services/GitWorktreeService';
 import { defaultGitForgeRegistry } from '../services/GitForgeAdapter';
 import {
@@ -934,6 +936,19 @@ export function getWindowCloseGuardState(window: BrowserWindow): WindowActiveTas
   return windowActiveTasksMap.get(window) ?? DEFAULT_CLOSE_GUARD_STATE;
 }
 
+/**
+ * Merge an active-tasks fact into the window's close-guard state without
+ * touching the renderer's `confirmOnClose` preference. Main-side owners
+ * (e.g. voice dictation) use this so closing mid-activity asks first.
+ */
+export function setWindowActiveTasks(window: BrowserWindow, hasActiveTasks: boolean): void {
+  const current = getWindowCloseGuardState(window);
+  windowActiveTasksMap.set(window, {
+    hasActiveTasks: Boolean(hasActiveTasks),
+    confirmOnClose: current.confirmOnClose,
+  });
+}
+
 export function registerSystemBridge(
   mainWindow: BrowserWindow,
   workspaceRoot: string,
@@ -1037,10 +1052,17 @@ export function registerSystemBridge(
     if (!VALID_WINDOW_MATERIALS.has(material)) return;
     try {
       mainWindow.setBackgroundMaterial(material);
+      // Persist so the NEXT window is born with this material (creation-time
+      // options in main.ts read the same file).
+      if (isValidWindowMaterial(material)) {
+        persistWindowMaterial(app.getPath('userData'), material);
+      }
     } catch (err: unknown) {
       console.warn('[SystemBridge] Failed to set window background material:', err);
     }
   };
+
+  const notificationRegistry: NotificationRegistry = createNotificationRegistry();
 
   const handleShowNotification = (
     _event: Electron.IpcMainInvokeEvent,
@@ -1056,6 +1078,10 @@ export function registerSystemBridge(
         body: payload.body,
       });
       notification.show();
+      // Retain until consumed/failed or the TTL expires — a Windows
+      // banner-timeout `close` must not drop the object Action Center
+      // still presents (see NotificationRegistry).
+      notificationRegistry.retain(notification);
     } catch (err: unknown) {
       console.warn('[SystemBridge] Failed to show desktop notification:', err);
     }
@@ -3775,6 +3801,7 @@ export function registerSystemBridge(
       keepAwakeBlockerId = null;
     }
     windowActiveTasksMap.delete(mainWindow);
+    notificationRegistry.closeAll();
     for (const channel of registeredChannels) {
       ipcMain.removeHandler(channel);
     }

@@ -1,4 +1,5 @@
 import { ipcMain, Notification, type BrowserWindow } from 'electron';
+import { createNotificationRegistry } from './NotificationRegistry.js';
 import {
   IPC_CHANNELS,
   type SystemNotificationAction,
@@ -64,7 +65,9 @@ function activationPayload(
 
 /** Registers native operating-system notifications and their activation round trip. */
 export function registerSystemNotificationBridge(mainWindow: BrowserWindow): () => void {
-  const liveNotifications = new Set<Notification>();
+  // Retained until click/action/failed or the TTL — a Windows banner-timeout
+  // `close` must not release an object Action Center still presents.
+  const registry = createNotificationRegistry();
 
   const handleShow = (
     _event: Electron.IpcMainInvokeEvent,
@@ -105,9 +108,8 @@ export function registerSystemNotificationBridge(mainWindow: BrowserWindow): () 
         const action = actions[actionIndex];
         if (action) activate(action.id);
       });
-      notification.on('close', () => liveNotifications.delete(notification));
-      liveNotifications.add(notification);
       notification.show();
+      registry.retain(notification);
       return { status: 'shown', id: request.id };
     } catch {
       return { status: 'failed', error: 'notifications.show_failed' };
@@ -118,7 +120,6 @@ export function registerSystemNotificationBridge(mainWindow: BrowserWindow): () 
 
   return () => {
     ipcMain.removeHandler(IPC_CHANNELS.SYSTEM_NOTIFICATION_SHOW);
-    for (const notification of liveNotifications) notification.close();
-    liveNotifications.clear();
+    registry.closeAll();
   };
 }

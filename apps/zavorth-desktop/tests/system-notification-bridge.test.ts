@@ -32,6 +32,12 @@ const native = vi.hoisted(() => {
       return this;
     }
 
+    removeListener(event: string, listener: (...args: unknown[]) => void): this {
+      const listeners = this.listeners.get(event) ?? [];
+      this.listeners.set(event, listeners.filter((candidate) => candidate !== listener));
+      return this;
+    }
+
     emit(event: string, ...args: unknown[]): void {
       for (const listener of this.listeners.get(event) ?? []) listener(...args);
     }

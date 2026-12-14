@@ -25,6 +25,7 @@ import {
   type PooledRemoteEntry,
 } from './RemoteLiveness.js';
 import { setActiveGatewayProfile } from '../../services/WslPathBridgeService.js';
+import { PreviewReachRegistry } from '../PreviewReach.js';
 import {
   loadNativeTokenSet,
   persistNativeTokenSet,
@@ -307,6 +308,9 @@ export function initializeGatewayIpcBridge(
       waitForExit: waitForManagedPoolProcessExit,
     });
   const profileBackendManager = new ProfileBackendManager(backendPool, options?.profileLauncher);
+  // Loopback preview forwards are scoped to the active connection: a
+  // profile switch drops every lease (closed below on switch + cleanup).
+  const previewReachRegistry = new PreviewReachRegistry();
 
   // Native OAuth token persistence (safeStorage-encrypted, per gateway) and
   // the single-flight refresh coordinator built on top of it.
@@ -663,6 +667,7 @@ export function initializeGatewayIpcBridge(
       saveDesktopProfileRegistry(nextRegistry);
       setActiveGatewayProfile(nextConnection.id);
       reauthLatch.reset();
+      void previewReachRegistry.closeAll();
 
       const previousClient = gatewayClient;
       gatewayTransport = candidate.transport;
@@ -1126,6 +1131,44 @@ export function initializeGatewayIpcBridge(
     },
   );
 
+  ipcMain.handle(
+    IPC_CHANNELS.PREVIEW_REACH,
+    async (
+      _event: IpcMainInvokeEvent,
+      payload: { readonly profileId?: string; readonly url?: string },
+    ): Promise<{ ok: boolean; url?: string; errorCode?: string; error?: string }> => {
+      const profileId = typeof payload?.profileId === 'string' ? payload.profileId.trim() : '';
+      const url = typeof payload?.url === 'string' ? payload.url.trim() : '';
+
+      if (!profileId || !url) {
+        return { ok: false, errorCode: 'preview.invalid_request', error: 'A profile and a loopback URL are required.' };
+      }
+
+      const deps = profileBackendManager.getPreviewReachDeps(profileId);
+
+      if (!deps) {
+        return {
+          ok: false,
+          errorCode: 'preview.ssh_unavailable',
+          error: 'Preview forwarding needs a connected SSH profile; this connection has no tunnel to borrow.',
+        };
+      }
+
+      try {
+        const forwarded = await previewReachRegistry.resolve(url, deps);
+        return forwarded
+          ? { ok: true, url: forwarded }
+          : { ok: false, errorCode: 'preview.not_loopback', error: 'Only loopback dev-server URLs can be forwarded.' };
+      } catch (error) {
+        return {
+          ok: false,
+          errorCode: 'preview.forward_failed',
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
+    },
+  );
+
   ipcMain.handle(IPC_CHANNELS.PROFILE_LIST, (): readonly ProfileDescriptor[] => {
     return registeredProfiles;
   });
@@ -1344,6 +1387,8 @@ export function initializeGatewayIpcBridge(
     ipcMain.removeHandler(IPC_CHANNELS.GATEWAY_SWITCH_ENDPOINT);
     ipcMain.removeHandler(IPC_CHANNELS.GATEWAY_PROBE_ENDPOINT);
     ipcMain.removeHandler(IPC_CHANNELS.GATEWAY_NATIVE_OAUTH_LOGIN);
+    ipcMain.removeHandler(IPC_CHANNELS.PREVIEW_REACH);
+    void previewReachRegistry.closeAll();
     ipcMain.removeHandler(IPC_CHANNELS.PROFILE_LIST);
     ipcMain.removeHandler(IPC_CHANNELS.PROFILE_UPSERT);
     ipcMain.removeHandler(IPC_CHANNELS.PROFILE_ENSURE_BACKEND);

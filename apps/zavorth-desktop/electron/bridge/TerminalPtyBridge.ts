@@ -17,6 +17,11 @@ import {
 } from '../../src/core/contracts/IpcContracts.js';
 import { ensureSpawnHelperExecutable } from '../spawn-helper-perms.js';
 import {
+  createTerminalOutputGate,
+  terminalLcCtype,
+  type TerminalOutputGate,
+} from './TerminalOutputGate.js';
+import {
   createBackendPoolManager,
   LocalBackendQueueFullError,
   LocalBackendSlotWaitTimeoutError,
@@ -358,6 +363,12 @@ export function registerTerminalPtyBridge(options: TerminalPtyBridgeOptions): {
   readonly cleanup: () => void;
 } {
   const sessions = new Map<string, ManagedPtySession>();
+  // Pre-attach output gates: the PTY emits before the renderer subscribes
+  // (it subscribes only after the start IPC resolves), so early output and
+  // an early exit are retained until `TERMINAL_ATTACH` or the bounded
+  // auto-attach timer fires.
+  const outputGates = new Map<string, TerminalOutputGate>();
+  const gateTimers = new Map<string, ReturnType<typeof setTimeout>>();
   const persistentStateStore = new PersistentShellStateStore(options.persistentStatePath);
   const nodePty = options.ptyModule !== undefined ? options.ptyModule : loadNodePty();
   let poolLimits: PoolLimitsConfig = { ...options.getPoolLimits() };
@@ -408,8 +419,18 @@ export function registerTerminalPtyBridge(options: TerminalPtyBridgeOptions): {
     });
   };
 
+  const discardGate = (sessionId: string): void => {
+    outputGates.delete(sessionId);
+    const timer = gateTimers.get(sessionId);
+    if (timer) {
+      clearTimeout(timer);
+      gateTimers.delete(sessionId);
+    }
+  };
+
   const finalizeSessionExit = (session: ManagedPtySession): void => {
     if (!sessions.delete(session.id)) return;
+    discardGate(session.id);
     backendPool.handleProcessExited(session.poolKey, session.poolHandle);
     persistSessionSnapshot(session);
     const worktreeDir = session.worktreeDir;
@@ -458,6 +479,35 @@ export function registerTerminalPtyBridge(options: TerminalPtyBridgeOptions): {
       return;
     }
     options.mainWindow.webContents.send(channel, payload);
+  };
+
+  const TERMINAL_ATTACH_AUTO_MS = 2_000;
+
+  const createGateFor = (sessionId: string, flushExit: (exitCode: number) => void): TerminalOutputGate => {
+    const gate = createTerminalOutputGate({
+      sendData: (data) => sendToRenderer(`zavorth:terminal:data:${sessionId}`, data),
+      sendExit: (payload) => flushExit(payload.code ?? 0),
+      onExitFlushed: () => undefined,
+    });
+    outputGates.set(sessionId, gate);
+    // Bounded auto-attach: a renderer that never attaches still receives
+    // the flush instead of a permanently buffered session.
+    const timer = setTimeout(() => {
+      gateTimers.delete(sessionId);
+      gate.attach();
+    }, TERMINAL_ATTACH_AUTO_MS);
+    timer.unref?.();
+    gateTimers.set(sessionId, timer);
+    return gate;
+  };
+
+  const attachGate = (sessionId: string): void => {
+    const timer = gateTimers.get(sessionId);
+    if (timer) {
+      clearTimeout(timer);
+      gateTimers.delete(sessionId);
+    }
+    outputGates.get(sessionId)?.attach();
   };
 
   const handleTerminalStart = async (
@@ -617,6 +667,9 @@ export function registerTerminalPtyBridge(options: TerminalPtyBridgeOptions): {
         ...restoredEnv,
         TERM: 'xterm-256color',
         COLORTERM: 'truecolor',
+        // Explicit locale avoids glibc `setlocale: LC_CTYPE` warnings from
+        // login shells inheriting a stripped-down desktop environment.
+        LC_CTYPE: terminalLcCtype(process.env, process.platform),
       };
 
       const updateCwdFromChunk = (session: ManagedPtySession, text: string): void => {
@@ -696,18 +749,7 @@ export function registerTerminalPtyBridge(options: TerminalPtyBridgeOptions): {
           lastActiveAt: managed.lastActivityAt,
         });
 
-        ptyProcess.onData((data) => {
-          managed.lastActivityAt = Date.now();
-          backendPool.touch(poolKey, managed.lastActivityAt);
-          updateCwdFromChunk(managed, data);
-          sendToRenderer(`zavorth:terminal:data:${sessionId}`, data);
-        });
-
-        ptyProcess.onExit(({ exitCode }) => {
-          ptyExited = true;
-          while (ptyExitResolvers.length > 0) {
-            ptyExitResolvers.pop()?.();
-          }
+        const flushPtyExit = (exitCode: number): void => {
           const resolveCwdPromise =
             managed.persistentEnabled && options.resolveProcessCwd && managed.pid
               ? options.resolveProcessCwd(managed.pid).catch(() => undefined)
@@ -719,6 +761,22 @@ export function registerTerminalPtyBridge(options: TerminalPtyBridgeOptions): {
             finalizeSessionExit(managed);
             sendToRenderer(`zavorth:terminal:exit:${sessionId}`, exitCode);
           });
+        };
+        const outputGate = createGateFor(sessionId, flushPtyExit);
+
+        ptyProcess.onData((data) => {
+          managed.lastActivityAt = Date.now();
+          backendPool.touch(poolKey, managed.lastActivityAt);
+          updateCwdFromChunk(managed, data);
+          outputGate.data(data);
+        });
+
+        ptyProcess.onExit(({ exitCode }) => {
+          ptyExited = true;
+          while (ptyExitResolvers.length > 0) {
+            ptyExitResolvers.pop()?.();
+          }
+          outputGate.exit({ code: exitCode, signal: null });
         });
 
         return {
@@ -819,22 +877,25 @@ export function registerTerminalPtyBridge(options: TerminalPtyBridgeOptions): {
         releaseSlot,
         lastActiveAt: managedFallback.lastActivityAt,
       });
+      const pipeOutputGate = createGateFor(sessionId, (exitCode) => {
+        finalizeSessionExit(managedFallback);
+        sendToRenderer(`zavorth:terminal:exit:${sessionId}`, exitCode);
+      });
       child.stdout?.on('data', (chunk: Buffer) => {
         const text = chunk.toString('utf-8');
         managedFallback.lastActivityAt = Date.now();
         backendPool.touch(poolKey, managedFallback.lastActivityAt);
         updateCwdFromChunk(managedFallback, text);
-        sendToRenderer(`zavorth:terminal:data:${sessionId}`, text);
+        pipeOutputGate.data(text);
       });
       child.stderr?.on('data', (chunk: Buffer) => {
         const text = chunk.toString('utf-8');
         managedFallback.lastActivityAt = Date.now();
         backendPool.touch(poolKey, managedFallback.lastActivityAt);
-        sendToRenderer(`zavorth:terminal:data:${sessionId}`, text);
+        pipeOutputGate.data(text);
       });
       child.on('exit', (code) => {
-        finalizeSessionExit(managedFallback);
-        sendToRenderer(`zavorth:terminal:exit:${sessionId}`, code ?? 0);
+        pipeOutputGate.exit({ code: code ?? 0, signal: null });
       });
 
       return {
@@ -887,6 +948,15 @@ export function registerTerminalPtyBridge(options: TerminalPtyBridgeOptions): {
     }
   };
 
+  const handleTerminalAttach = (
+    _event: Electron.IpcMainInvokeEvent,
+    payload?: { readonly sessionId?: string },
+  ): void => {
+    if (payload?.sessionId) {
+      attachGate(payload.sessionId);
+    }
+  };
+
   const getPoolStatus = (): TerminalPoolStatus => {
     const poolSnapshot = backendPool.getStatus();
     return {
@@ -903,6 +973,7 @@ export function registerTerminalPtyBridge(options: TerminalPtyBridgeOptions): {
   ipcMain.handle(IPC_CHANNELS.TERMINAL_WRITE, handleTerminalWrite);
   ipcMain.handle(IPC_CHANNELS.TERMINAL_RESIZE, handleTerminalResize);
   ipcMain.handle(IPC_CHANNELS.TERMINAL_CLOSE, handleTerminalClose);
+  ipcMain.handle(IPC_CHANNELS.TERMINAL_ATTACH, handleTerminalAttach);
   ipcMain.handle(IPC_CHANNELS.TERMINAL_POOL_STATUS, handlePoolStatus);
 
   return {
@@ -928,6 +999,7 @@ export function registerTerminalPtyBridge(options: TerminalPtyBridgeOptions): {
       ipcMain.removeHandler(IPC_CHANNELS.TERMINAL_WRITE);
       ipcMain.removeHandler(IPC_CHANNELS.TERMINAL_RESIZE);
       ipcMain.removeHandler(IPC_CHANNELS.TERMINAL_CLOSE);
+      ipcMain.removeHandler(IPC_CHANNELS.TERMINAL_ATTACH);
       ipcMain.removeHandler(IPC_CHANNELS.TERMINAL_POOL_STATUS);
     },
   };

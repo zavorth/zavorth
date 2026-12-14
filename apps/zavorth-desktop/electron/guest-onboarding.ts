@@ -1,0 +1,39 @@
+/**
+ * Guest onboarding is gated by ONE launch-time decision. The desktop
+ * decides once at launch (env or `--guest-onboarding` argv) and stamps
+ * that answer onto every backend it spawns, so the app and its backends
+ * can never disagree about whether guest onboarding is live.
+ */
+
+export const GUEST_ONBOARDING_ENV = 'ZAVORTH_GUEST_ONBOARDING';
+export const GUEST_ONBOARDING_FLAG = '--guest-onboarding';
+/** Skip the first-run film (rehearsal aid; renderer-only — backend never sees it). */
+export const SKIP_INTRO_ENV = 'ZAVORTH_SKIP_INTRO';
+export const SKIP_INTRO_FLAG = '--skip-intro';
+
+export function guestOnboardingEnabled(
+  argv: readonly string[] = process.argv,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return env[GUEST_ONBOARDING_ENV] === '1' || argv.includes(GUEST_ONBOARDING_FLAG);
+}
+
+export function skipIntroEnabled(
+  argv: readonly string[] = process.argv,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return env[SKIP_INTRO_ENV] === '1' || argv.includes(SKIP_INTRO_FLAG);
+}
+
+/**
+ * Outermost wrapper for a backend spawn env: the flag is written LAST so
+ * no earlier spread can resurrect a stray value, and "off" is an explicit
+ * '0' rather than an absent key so a '1' inherited from the parent's
+ * environment cannot leak into a backend the launch decided off.
+ */
+export function desktopBackendSpawnEnv(
+  base: NodeJS.ProcessEnv,
+  guestOnboarding: boolean,
+): NodeJS.ProcessEnv {
+  return { ...base, [GUEST_ONBOARDING_ENV]: guestOnboarding ? '1' : '0' };
+}

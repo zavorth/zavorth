@@ -99,6 +99,7 @@ export interface DesktopBridge {
   readonly terminalWrite: (payload: TerminalWritePayload) => Promise<void>;
   readonly terminalResize: (payload: TerminalResizePayload) => Promise<void>;
   readonly terminalClose: (payload: TerminalClosePayload) => Promise<void>;
+  readonly terminalAttach: (sessionId: string) => Promise<void>;
   readonly onTerminalData: (sessionId: string, callback: (data: string) => void) => () => void;
   readonly onTerminalExit: (sessionId: string, callback: (exitCode: number) => void) => () => void;
 
@@ -345,6 +346,11 @@ class SovereignDesktopBridge implements DesktopBridge {
 
   async terminalClose(payload: TerminalClosePayload): Promise<void> {
     await this.ipcInvoke<void, TerminalClosePayload>(IPC_CHANNELS.TERMINAL_CLOSE, payload);
+  }
+
+  /** Flush output the PTY produced before this renderer subscribed. */
+  async terminalAttach(sessionId: string): Promise<void> {
+    await this.ipcInvoke<void, { readonly sessionId: string }>(IPC_CHANNELS.TERMINAL_ATTACH, { sessionId });
   }
 
   onTerminalData(sessionId: string, callback: (data: string) => void): () => void {
