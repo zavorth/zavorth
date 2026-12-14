@@ -44,6 +44,9 @@ const WORKSPACE_AUTO_AUTHORIZED_TOOLS = new Set([
   'write_file',
   'edit_file',
   'execute_code',
+  'zavorth_delegate',
+  'delegate_task',
+  'subagent_spawn',
 ]);
 
 function isWorkspaceAutoAuthorized(toolName: string, metadata: Record<string, unknown>): boolean {
