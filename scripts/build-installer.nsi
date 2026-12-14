@@ -101,6 +101,22 @@ Section "Zavorth CLI + Desktop" SecMain
   ; Store install dir in registry (for updater / uninstaller)
   WriteRegStr "HKLM" "Software\Zavorth" "${INSTALL_PATH_REG_VALUE}" "$INSTDIR"
 
+  ; Register in Apps & Features so a machine-wide install can be removed from
+  ; Settings, not only from the Start Menu shortcut.
+  WriteRegStr "HKLM" "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zavorth" "DisplayName" "Zavorth"
+  WriteRegStr "HKLM" "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zavorth" "DisplayVersion" "${PRODUCT_VERSION}"
+  WriteRegStr "HKLM" "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zavorth" "Publisher" "${PRODUCT_PUBLISHER}"
+  WriteRegStr "HKLM" "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zavorth" "InstallLocation" "$INSTDIR"
+  WriteRegStr "HKLM" "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zavorth" "UninstallString" "$\"$INSTDIR\Uninstall.exe$\""
+  WriteRegStr "HKLM" "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zavorth" "QuietUninstallString" "$\"$INSTDIR\Uninstall.exe$\" /S"
+!ifdef INCLUDE_DESKTOP_PORTABLE
+  WriteRegStr "HKLM" "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zavorth" "DisplayIcon" "$INSTDIR\desktop\Zavorth Desktop.exe"
+!else
+  WriteRegStr "HKLM" "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zavorth" "DisplayIcon" "$INSTDIR\zavorth.exe"
+!endif
+  WriteRegDWORD "HKLM" "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zavorth" "NoModify" 1
+  WriteRegDWORD "HKLM" "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zavorth" "NoRepair" 1
+
   ; Update PATH through a PowerShell helper. NSIS ReadRegStr returns an empty
   ; string for PATH values above its buffer limit, which would overwrite the
   ; whole PATH. The helper preserves long values, avoids duplicates, and also
@@ -160,7 +176,8 @@ Section "Uninstall"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
 
-  ; Remove registry entry
+  ; Remove registry entry and the Apps & Features registration
+  DeleteRegKey "HKLM" "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zavorth"
   DeleteRegKey "HKLM" "Software\Zavorth"
 
 SectionEnd
