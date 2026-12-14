@@ -5,20 +5,73 @@
   "type": "module",
   "description": "Zavorth shared domain vocabulary: effort ladder, approvals, agents, marketplace and framework-free contracts",
   "license": "MIT",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts",
-    "./domain/effort": "./src/domain/effort/index.ts",
-    "./domain/approval": "./src/domain/approval/index.ts",
-    "./domain/agents": "./src/domain/agents/index.ts",
-    "./domain/marketplace": "./src/domain/marketplace/index.ts",
-    "./contracts": "./src/contracts/index.ts",
-    "./domain/failure": "./src/domain/failure/index.ts",
-    "./domain/actions": "./src/domain/actions/index.ts",
-    "./domain/keybinds": "./src/domain/keybinds/index.ts",
-    "./domain/system-prompt": "./src/domain/system-prompt/index.ts",
-    "./infrastructure/gateway": "./src/infrastructure/gateway/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./domain/effort": {
+      "types": "./dist/domain/effort/index.d.ts",
+      "import": "./dist/domain/effort/index.mjs",
+      "require": "./dist/domain/effort/index.cjs"
+    },
+    "./domain/approval": {
+      "types": "./dist/domain/approval/index.d.ts",
+      "import": "./dist/domain/approval/index.mjs",
+      "require": "./dist/domain/approval/index.cjs"
+    },
+    "./domain/agents": {
+      "types": "./dist/domain/agents/index.d.ts",
+      "import": "./dist/domain/agents/index.mjs",
+      "require": "./dist/domain/agents/index.cjs"
+    },
+    "./domain/marketplace": {
+      "types": "./dist/domain/marketplace/index.d.ts",
+      "import": "./dist/domain/marketplace/index.mjs",
+      "require": "./dist/domain/marketplace/index.cjs"
+    },
+    "./contracts": {
+      "types": "./dist/contracts/index.d.ts",
+      "import": "./dist/contracts/index.mjs",
+      "require": "./dist/contracts/index.cjs"
+    },
+    "./domain/failure": {
+      "types": "./dist/domain/failure/index.d.ts",
+      "import": "./dist/domain/failure/index.mjs",
+      "require": "./dist/domain/failure/index.cjs"
+    },
+    "./domain/actions": {
+      "types": "./dist/domain/actions/index.d.ts",
+      "import": "./dist/domain/actions/index.mjs",
+      "require": "./dist/domain/actions/index.cjs"
+    },
+    "./domain/keybinds": {
+      "types": "./dist/domain/keybinds/index.d.ts",
+      "import": "./dist/domain/keybinds/index.mjs",
+      "require": "./dist/domain/keybinds/index.cjs"
+    },
+    "./domain/system-prompt": {
+      "types": "./dist/domain/system-prompt/index.d.ts",
+      "import": "./dist/domain/system-prompt/index.mjs",
+      "require": "./dist/domain/system-prompt/index.cjs"
+    },
+    "./domain/execution-contracts": {
+      "types": "./dist/domain/execution-contracts/index.d.ts",
+      "import": "./dist/domain/execution-contracts/index.mjs",
+      "require": "./dist/domain/execution-contracts/index.cjs"
+    },
+    "./infrastructure/gateway": {
+      "types": "./dist/infrastructure/gateway/index.d.ts",
+      "import": "./dist/infrastructure/gateway/index.mjs",
+      "require": "./dist/infrastructure/gateway/index.cjs"
+    }
   },
   "scripts": {
+    "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --config vitest.config.ts"
   },

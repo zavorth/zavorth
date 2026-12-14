@@ -100,9 +100,12 @@ module.exports = {
     '^@zavorth/core/domain/actions$': '<rootDir>/packages/zavorth-core/src/domain/actions/index.ts',
     '^@zavorth/core/domain/keybinds$': '<rootDir>/packages/zavorth-core/src/domain/keybinds/index.ts',
     '^@zavorth/core/domain/system-prompt$': '<rootDir>/packages/zavorth-core/src/domain/system-prompt/index.ts',
+    '^@zavorth/core/domain/execution-contracts$': '<rootDir>/packages/zavorth-core/src/domain/execution-contracts/index.ts',
     '^@zavorth/core/infrastructure/gateway$': '<rootDir>/packages/zavorth-core/src/infrastructure/gateway/index.ts',
     '^@zavorth/core/contracts$': '<rootDir>/packages/zavorth-core/src/contracts/index.ts',
     '^@zavorth/core/(.*)$': '<rootDir>/packages/zavorth-core/src/$1',
+    '^@zavorth/connectors-core/(.*)\\.js$': '<rootDir>/src/core/$1',
+    '^@zavorth/connectors-core/(.*)$': '<rootDir>/src/core/$1',
     '^@zavorth/(.*)\\.js$': '<rootDir>/src/$1',
     '^@zavorth/(.*)$': '<rootDir>/src/$1',
     '/presentation/(TerminalSpinner|TerminalPanel|TerminalMarkdown|TerminalDiff|TerminalPrompt|TerminalTimeline)\\.js$':

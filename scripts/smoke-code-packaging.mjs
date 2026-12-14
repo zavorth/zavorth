@@ -292,6 +292,28 @@ if (!hasBin) {
 }
 pass("npm pack --dry-run includes bin/zavorth.js")
 
+for (const requiredRel of [
+  "packages/zavorth-core/package.json",
+  "packages/zavorth-core/dist/index.cjs",
+  "scripts/register-zavorth-paths.cjs",
+]) {
+  const present = packedList.some((p) => p === requiredRel || p.endsWith(`/${requiredRel}`))
+  if (!present) {
+    fail(`npm pack dry-run missing ${requiredRel} (mode=${mode}, entries=${packedList.length})`)
+  }
+}
+pass("npm pack --dry-run includes @zavorth/core dist and register-zavorth-paths.cjs")
+
+try {
+  const coreModule = require(path.join(root, "packages", "zavorth-core", "dist", "index.cjs"))
+  if (typeof coreModule.normalizeExecutionMode !== "function") {
+    fail("@zavorth/core dist/index.cjs missing normalizeExecutionMode export")
+  }
+} catch (err) {
+  fail(`failed to require @zavorth/core dist/index.cjs: ${err instanceof Error ? err.message : String(err)}`)
+}
+pass("require('@zavorth/core') CJS entrypoint loads cleanly")
+
 if (shipsCode) {
   const hasCodeCliSrc = packedList.some(
     (p) =>

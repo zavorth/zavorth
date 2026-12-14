@@ -31,7 +31,9 @@
       "@zavorth/infrastructure/*": ["./src/infrastructure/*"],
       "@zavorth/presentation/*": ["./src/presentation/*"],
       "@zavorth/adapters/*": ["./src/adapters/*"],
-      "@zavorth/core/*": ["./src/core/*"],
+      "@zavorth/core": ["./packages/zavorth-core/dist/index.d.ts"],
+      "@zavorth/core/*": ["./packages/zavorth-core/dist/*/index.d.ts", "./packages/zavorth-core/dist/*"],
+      "@zavorth/connectors-core/*": ["./src/core/*"],
       "@zavorth/hardware/*": ["./src/hardware/*"],
       "@zavorth/plugin-sdk": ["./packages/plugin-sdk/dist/index.js"],
       "@zavorth/plugin-sdk/*": ["./packages/plugin-sdk/dist/*"]

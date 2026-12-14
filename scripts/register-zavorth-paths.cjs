@@ -32,7 +32,7 @@ const ALIAS_ROOTS = {
   '@zavorth/providers': 'providers',
   '@zavorth/adapters': 'adapters',
   '@zavorth/skills': 'skills',
-  '@zavorth/core': 'core',
+  '@zavorth/connectors-core': 'core',
   '@zavorth/agent': 'agent',
   '@zavorth/autonomy': 'autonomy',
   '@zavorth/canvas': 'canvas',
@@ -66,7 +66,31 @@ function candidateFiles(basePath) {
   return candidates;
 }
 
+function resolveCorePackage(request) {
+  const coreDistRoot = path.join(projectRoot, 'packages', 'zavorth-core', 'dist');
+  if (request === '@zavorth/core') {
+    const entry = path.join(coreDistRoot, 'index.cjs');
+    return fs.existsSync(entry) ? entry : null;
+  }
+  const rest = request.slice('@zavorth/core/'.length).replace(/\.js$/, '');
+  for (const candidate of [
+    path.join(coreDistRoot, rest, 'index.cjs'),
+    path.join(coreDistRoot, `${rest}.cjs`),
+  ]) {
+    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
 function resolveAlias(request) {
+  if (request === '@zavorth/core' || request.startsWith('@zavorth/core/')) {
+    const resolvedCore = resolveCorePackage(request);
+    if (resolvedCore) {
+      return resolvedCore;
+    }
+  }
   for (const [prefix, relDir] of Object.entries(ALIAS_ROOTS)) {
     if (request !== prefix && !request.startsWith(`${prefix}/`)) {
       continue;

@@ -159,6 +159,10 @@ function runCheck() {
     }
   }
 
+  if (typeof current.testFiles === 'number' && !('testFiles' in baseline)) {
+    console.log(`| testFiles (info, ADR-063) | unbounded | ${current.testFiles} | ℹ️ TRACKED |`);
+  }
+
   if (regressions > 0) {
     console.error(`\n❌ [check-complexity-baseline] FAILED: ${regressions} metric(s) exceeded baseline ceiling.`);
     console.error(`   ADR-003 invariant: complexity metrics can only decrease. Decreasing values ratchet down.`);

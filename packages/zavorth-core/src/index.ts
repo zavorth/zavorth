@@ -352,3 +352,25 @@ export {
   allocateSubagentIdentity,
 } from './domain/agents';
 export type { AllocatedSubagentIdentity } from './domain/agents';
+
+export {
+  APPROVAL_TRANSPORT_KINDS,
+  EXECUTION_MODES,
+  EXECUTION_SECURITY_TIERS,
+  EXECUTION_TARGET_KINDS,
+  TURN_TRUST_LEVELS,
+  mapExecutionModeToSecurityTier,
+  normalizeExecutionMode,
+} from './domain/execution-contracts';
+export type {
+  ApprovalTransportKind,
+  ExecutionMode,
+  ExecutionSecurityTier,
+  ExecutionTargetKind,
+  MemoryScopeId,
+  ParticipantAddress,
+  PermissionModeUpdateResult,
+  PermissionModeUpdateStatus,
+  TurnTrustContext,
+  TurnTrustLevel,
+} from './domain/execution-contracts';

@@ -281,6 +281,20 @@ async function bundleApplication() {
     name: 'zavorth-alias',
     setup(build) {
       build.onResolve({ filter: /^@zavorth\// }, (args) => {
+        if (args.path === '@zavorth/core' || args.path.startsWith('@zavorth/core/')) {
+          const coreDistRoot = path.join(projectRoot, 'packages', 'zavorth-core', 'dist');
+          const sub = args.path === '@zavorth/core'
+            ? ''
+            : args.path.slice('@zavorth/core/'.length).replace(/\.js$/, '');
+          const coreCandidates = sub
+            ? [path.join(coreDistRoot, sub, 'index.cjs'), path.join(coreDistRoot, `${sub}.cjs`)]
+            : [path.join(coreDistRoot, 'index.cjs')];
+          for (const coreCandidate of coreCandidates) {
+            if (fs.existsSync(coreCandidate)) {
+              return { path: coreCandidate };
+            }
+          }
+        }
         const candidates = [];
         for (const [prefix, root] of zavorthAliasRoots) {
           if (args.path.startsWith(prefix)) {

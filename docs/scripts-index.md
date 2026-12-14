@@ -1,14 +1,14 @@
 # Zavorth NPM Scripts Index
 
-This index provides a categorized overview of all 197 npm scripts defined in `package.json`.
+This index provides a categorized overview of all 198 npm scripts defined in `package.json`.
 Generated automatically by `scripts/generate-scripts-index.ts`.
 
 ## Runtime & Execution (3)
 
 | Script Name | Command |
 | --- | --- |
-| `npm run runtime:build` | `node --max-old-space-size=8192 node_modules/typescript/bin/tsc` |
-| `npm run runtime:check` | `node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit` |
+| `npm run runtime:build` | `node packages/zavorth-core/scripts/build.mjs && node --max-old-space-size=8192 node_modules/typescript/bin/tsc -p tsconfig.core.json && node packages/zavorth-core/scripts/build.mjs --dist-package-types` |
+| `npm run runtime:check` | `node --max-old-space-size=4096 node_modules/typescript/bin/tsc -p tsconfig.check-core.json --noEmit` |
 | `npm run start:supervised` | `node -r ./scripts/register-zavorth-paths.cjs dist/src/host.js` |
 
 ## Certification & Verification (2)
@@ -97,7 +97,7 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run build:installer` | `pwsh scripts/build-installer.ps1` |
 | `npm run build:standalone` | `node scripts/build-standalone.mjs` |
 
-## Miscellaneous & Utility (128)
+## Miscellaneous & Utility (129)
 
 | Script Name | Command |
 | --- | --- |
@@ -133,7 +133,7 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run effect-boundary:check` | `node scripts/effect-boundary-invariants-check.mjs` |
 | `npm run final-absorption-certify` | `npx tsx scripts/final-absorption-certify.ts` |
 | `npm run final-absorption-certify:json` | `npx tsx scripts/final-absorption-certify.ts --json` |
-| `npm run gate` | `npm run verify:product-fast && npm run verify:arch` |
+| `npm run gate` | `npm run typecheck && npm run verify:product-fast && npm run verify:arch` |
 | `npm run gate:full` | `npm run verify:product-fast && npm run verify:arch && npm run verify:full` |
 | `npm run guard:hygiene` | `node scripts/guard-code-hygiene.mjs` |
 | `npm run guard:ui-design-system` | `node scripts/guard-ui-design-system.mjs` |
@@ -193,13 +193,14 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run security:secrets` | `node scripts/secret-guard-check.mjs` |
 | `npm run security:supply-chain` | `node scripts/supply-chain-guard.mjs` |
 | `npm run surfaces:check` | `node scripts/check-surface-syntax.mjs` |
-| `npm run typecheck` | `node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit` |
+| `npm run typecheck` | `node --max-old-space-size=4096 node_modules/typescript/bin/tsc -p tsconfig.check-core.json --noEmit` |
+| `npm run typecheck:build` | `node --max-old-space-size=8192 node_modules/typescript/bin/tsc -p tsconfig.core.json --noEmit && node --max-old-space-size=4096 node_modules/typescript/bin/tsc -b tsconfig.json` |
 | `npm run typecheck:packages-code:ratchet` | `node --import tsx scripts/typecheck-packages-code-ratchet.ts` |
-| `npm run typecheck:skip` | `node --max-old-space-size=8192 node_modules/typescript/bin/tsc --noEmit --skipLibCheck` |
+| `npm run typecheck:skip` | `node --max-old-space-size=8192 node_modules/typescript/bin/tsc -p tsconfig.check-core.json --noEmit --skipLibCheck` |
 | `npm run typecheck:tests` | `node --max-old-space-size=6144 node_modules/typescript/bin/tsc -p tsconfig.typecheck.json` |
 | `npm run typecheck:tests:ratchet` | `node --import tsx scripts/typecheck-tests-ratchet.ts` |
 | `npm run verify:arch` | `node scripts/check-gate-manifest.mjs && node scripts/check-composition.mjs && node scripts/check-complexity-baseline.mjs && node scripts/check-contract-registry.mjs && node scripts/check-untrusted-wrappers.mjs && node scripts/check-memory-citation-gate.mjs && node scripts/check-owner-authority-gate.mjs && node --import tsx scripts/check-memory-legacy-purge.ts && node scripts/zavorth-tokens-check.mjs && npm run docs:scripts:check --silent` |
-| `npm run verify:fast` | `node scripts/phase-scope-ratchet.mjs --staged && node scripts/secret-guard-check.mjs && node scripts/check-import-integrity.mjs && node scripts/supply-chain-guard.mjs && node scripts/ddd-boundary-check.mjs && node scripts/ci/check-platform-footguns.mjs && node scripts/agnostic-ratchet.mjs && node scripts/env-boundary-ratchet.mjs && node scripts/guard-ui-design-system.mjs && node scripts/guard-packages-code-ui-design-system.mjs && node scripts/zavorth-tokens-check.mjs && node scripts/zavorth-i18n-coverage.mjs && npm run test:core && npm run test:ui && npm run test:desktop` |
+| `npm run verify:fast` | `node scripts/phase-scope-ratchet.mjs --staged && node scripts/secret-guard-check.mjs && node scripts/check-import-integrity.mjs && node scripts/supply-chain-guard.mjs && node scripts/ddd-boundary-check.mjs && node scripts/ci/check-platform-footguns.mjs && node scripts/agnostic-ratchet.mjs && node scripts/env-boundary-ratchet.mjs && node scripts/guard-ui-design-system.mjs && node scripts/guard-packages-code-ui-design-system.mjs && node scripts/guard-wave2-hygiene.mjs && node scripts/guard-parity-matrix.mjs && node scripts/guard-desktop-boundaries.mjs && node scripts/check-remediation-baseline.mjs && node scripts/zavorth-tokens-check.mjs && node scripts/zavorth-i18n-coverage.mjs && npm run test:core && npm run test:ui && npm run test:desktop` |
 | `npm run verify:formats` | `npx tsx scripts/verify-format-versions.ts` |
 | `npm run verify:full` | `npm run verify:arch && npm run typecheck && npm run typecheck:tests:ratchet && npm run dist:freshness && npm run check:ai-gateway && npm run i18n:all` |
 | `npm run verify:packages-code` | `npm run typecheck:packages-code:ratchet && npx jest tests/scripts/packages-code-ddd-ratchet.test.ts tests/scripts/packages-code-agnostic-ratchet.test.ts tests/scripts/packages-code-env-boundary-ratchet.test.ts tests/scripts/packages-code-ui-design-ratchet.test.ts --runInBand` |

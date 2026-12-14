@@ -1067,6 +1067,7 @@ export class AgentRunNativeToolLoopService {
     input: {
       messages: ChatMessage[];
       tools: ToolDefinition[];
+      providerTools?: ToolDefinition[];
       options: LlmRunOptions;
     };
     result: LlmRuntimeResult;
