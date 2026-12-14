@@ -1,66 +1,28 @@
 /*
  * Sidebar — the conversation filter row.
  *
- * Four filters share one line, and their labels do not fit a narrow sidebar,
- * so the row scrolls sideways and dissolves its trailing edge instead of
- * cutting a word in half. Every colour, size and timing comes from the token
- * tiers; nothing here invents a value.
+ * Compact wrapping tabs using neutral surface elevation and subtle inline
+ * counts — never loud solid pills, dark circles, or clipped horizontal edges.
  */
 
 .zv-sidebar-triage-tabs {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--zv-space-2);
+  gap: var(--zv-space-1);
   min-width: 0;
   padding-block-end: var(--zv-space-2);
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  scroll-padding-inline-end: var(--zv-space-8);
-  overscroll-behavior-inline: contain;
-
-  /*
-   * The trailing edge dissolves, so a filter that runs past the sidebar reads
-   * as "there is more this way" instead of as a broken word. The logical
-   * direction keeps the fade on the reading edge in RTL as well.
-   */
-  -webkit-mask-image: linear-gradient(
-    to inline-end,
-    #000 0,
-    #000 calc(100% - var(--zv-space-8)),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to inline-end,
-    #000 0,
-    #000 calc(100% - var(--zv-space-8)),
-    transparent 100%
-  );
-  mask-repeat: no-repeat;
-}
-
-.zv-sidebar-triage-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-/*
- * A transparent tail as wide as the fade: it holds the last filter clear of
- * the dissolved edge once the row is scrolled to its end.
- */
-.zv-sidebar-triage-tabs::after {
-  content: '';
-  flex: 0 0 var(--zv-space-8);
 }
 
 .zv-sidebar-triage-tab {
   display: inline-flex;
   align-items: center;
-  gap: var(--zv-space-2);
+  gap: var(--zv-space-1);
   flex: 0 0 auto;
   height: 24px;
-  padding-inline: var(--zv-space-4);
-  border: 0;
-  border-radius: var(--zv-radius-pill);
+  padding-inline: var(--zv-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--zv-radius-md);
   background-color: transparent;
   color: var(--zv-alias-text-secondary);
   font-family: var(--zv-font-sans);
@@ -71,6 +33,7 @@
   cursor: pointer;
   transition:
     background-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
+    border-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
     color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
 }
 
@@ -84,12 +47,10 @@
 }
 
 .zv-sidebar-triage-tab.is-active {
-  background-color: var(--zv-alias-accent-solid);
-  color: var(--zv-alias-text-on-brand);
-}
-
-.zv-sidebar-triage-tab.is-active:hover {
-  background-color: var(--zv-alias-accent-hover);
+  background-color: var(--zv-alias-surface-active);
+  border-color: var(--zv-alias-border-subtle);
+  color: var(--zv-alias-text-primary);
+  font-weight: var(--zv-font-weight-semibold);
 }
 
 .zv-sidebar-triage-tab:focus-visible {
@@ -101,27 +62,19 @@
   line-height: 1;
 }
 
-/*
- * The count sits in a box of its own, on the same line as the label and
- * centred inside it — never floating above the baseline like a superscript.
- */
 .zv-sidebar-triage-tab__count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 16px;
-  height: 16px;
-  padding-inline: var(--zv-space-2);
-  border-radius: var(--zv-radius-pill);
-  background-color: var(--zv-alias-surface-active);
   color: var(--zv-alias-text-secondary);
   font-size: var(--zv-font-size-2xs);
-  font-weight: var(--zv-font-weight-semibold);
+  font-weight: var(--zv-font-weight-medium);
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  opacity: 0.72;
 }
 
 .zv-sidebar-triage-tab.is-active .zv-sidebar-triage-tab__count {
-  background-color: var(--zv-alias-accent-contrast);
-  color: var(--zv-alias-accent-solid);
+  color: var(--zv-alias-text-primary);
+  opacity: 0.85;
 }

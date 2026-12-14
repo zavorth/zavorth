@@ -12,6 +12,7 @@ import { findCatalogProvider, PROVIDER_CATALOG } from './ProviderCatalog';
 import type { CatalogProviderDescriptor } from './ProviderCatalog';
 import type { HarnessProviderModelDetail } from '../contracts/IpcContracts.js';
 import { desktopBridge } from '../bridge/DesktopBridge';
+import { fetchGatewayHttpJson } from '../gateway/gatewayHttpClient';
 import { KNOWN_SETTINGS, readScopedSetting, writeScopedSetting } from '../settings/ScopedSettingsStore';
 import {
   deleteVaultSecret,
@@ -327,16 +328,19 @@ let runtimeRefresh: Promise<void> | null = null;
  * provider that is configured. Safe to call repeatedly.
  */
 export async function refreshProvidersFromRuntime(): Promise<void> {
-  if (!desktopBridge.isElectron) return;
   if (runtimeRefresh) return runtimeRefresh;
 
   runtimeRefresh = (async () => {
     $providerSyncState.set('syncing');
     $providerSyncError.set(null);
     try {
-      await hydrateProviderSecretsFromVault();
-      await syncProvidersFromHarness();
-      await probeConfiguredProviders();
+      if (desktopBridge.isElectron) {
+        await hydrateProviderSecretsFromVault();
+        await syncProvidersFromHarness();
+        await probeConfiguredProviders();
+      } else {
+        await syncProvidersFromWebGateway();
+      }
       $providerSyncState.set('ready');
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
@@ -393,7 +397,7 @@ export function initProviders(): void {
     }
   } catch (error) { rendererLogger.debug('Preferences are optional; a malformed preference must not break providers.', error); }
 
-  if (desktopBridge.isElectron) {
+  if (typeof window !== 'undefined') {
     void refreshProvidersFromRuntime();
   }
 }
@@ -405,8 +409,176 @@ export function initProviders(): void {
  * `configured` at most. Only `probeProviderLatency` can move it to
  * `connected`.
  */
+interface RemoteProviderSyncEntry {
+  readonly id: string;
+  readonly name?: string;
+  readonly enabled: boolean;
+  readonly baseUrl?: string;
+  readonly hasCredential: boolean;
+  readonly models?: readonly string[];
+  readonly modelDetails?: readonly HarnessProviderModelDetail[];
+}
+
+function reconcileRemoteProviders(
+  live: readonly RemoteProviderSyncEntry[],
+  options: { readonly markReadyAsConnected?: boolean } = {},
+): void {
+  const current = { ...$providers.get() };
+  let dirty = false;
+
+  for (const remote of live) {
+    const existing = current[remote.id];
+    const base = existing
+      ?? (() => {
+        const catalog = findCatalogProvider(remote.id);
+        return catalog
+          ? descriptorToRecord(catalog, new Date().toISOString())
+          : buildCustomRecordFromPersisted(
+              remote.id,
+              {
+                name: remote.name ?? remote.id,
+                enabled: false,
+                baseUrl: remote.baseUrl ?? '',
+                models: (remote.models ?? []).map((id: string) => ({ id, name: id })),
+              },
+              new Date().toISOString(),
+            );
+      })();
+
+    const credentialState = credentialStateFor(base, Boolean(remote.hasCredential));
+    const configured = remote.enabled && (credentialState === 'present'
+      || credentialState === 'not-required'
+      || base.isCustom);
+
+    const baseById = new Map(base.models.map((entry) => [entry.id, entry]));
+    const detailById = new Map<string, HarnessProviderModelDetail>(
+      (remote.modelDetails ?? []).map((entry: HarnessProviderModelDetail) => [entry.id, entry]),
+    );
+    const nextModels = remote.models?.length
+      ? remote.models.map((id: string) => {
+          const baseEntry = baseById.get(id);
+          const detail = detailById.get(id);
+          return {
+            ...(baseEntry ?? { id, name: id }),
+            id,
+            name: detail?.name || baseEntry?.name || id,
+            ...(detail?.contextLength !== undefined ? { contextLength: detail.contextLength } : {}),
+            ...(detail?.reasoning !== undefined ? { reasoning: detail.reasoning } : {}),
+            ...(detail?.reasoningEfforts && detail.reasoningEfforts.length > 0
+              ? { reasoningEfforts: detail.reasoningEfforts }
+              : {}),
+          };
+        })
+      : base.models;
+
+    const nextStatus = configured
+      ? options.markReadyAsConnected
+        ? 'connected'
+        : 'configured'
+      : 'unconfigured';
+
+    current[remote.id] = {
+      ...base,
+      name: remote.name || base.name,
+      enabled: remote.enabled,
+      baseUrl: remote.baseUrl || base.baseUrl,
+      credentialState,
+      models: nextModels,
+      status: nextStatus,
+      latencyMs: undefined,
+      ttftMs: undefined,
+      lastProbeAt: undefined,
+      healthError: undefined,
+      updatedAt: new Date().toISOString(),
+    };
+    dirty = true;
+  }
+
+  if (dirty) {
+    $providers.set(current);
+    persistProviders(current);
+  }
+}
+
+interface WebModelPickerRoute {
+  readonly providerId?: string;
+  readonly providerName?: string;
+  readonly ready?: boolean;
+  readonly models?: ReadonlyArray<{
+    readonly modelId?: string;
+    readonly id?: string;
+    readonly label?: string;
+    readonly modalities?: readonly ModelModality[];
+  }>;
+}
+
+async function syncProvidersFromWebGateway(): Promise<void> {
+  const res = await fetchGatewayHttpJson<{
+    readonly picker?: { readonly routes?: readonly WebModelPickerRoute[] } | null;
+  }>('/api/onboarding/model-picker?includeAdvanced=true');
+
+  if (!res.ok || !res.data?.picker?.routes?.length) {
+    return;
+  }
+
+  const byProvider = new Map<
+    string,
+    {
+      name: string;
+      ready: boolean;
+      models: Set<string>;
+      details: Map<string, HarnessProviderModelDetail>;
+    }
+  >();
+
+  for (const route of res.data.picker.routes) {
+    const providerId = String(route.providerId || '').trim();
+    if (!providerId) continue;
+    const entry = byProvider.get(providerId) ?? {
+      name: String(route.providerName || providerId),
+      ready: false,
+      models: new Set<string>(),
+      details: new Map<string, HarnessProviderModelDetail>(),
+    };
+    if (route.ready) entry.ready = true;
+    for (const m of route.models ?? []) {
+      const modelId = String(m.modelId || m.id || '').trim();
+      if (!modelId) continue;
+      entry.models.add(modelId);
+      if (!entry.details.has(modelId)) {
+        entry.details.set(modelId, {
+          id: modelId,
+          name: String(m.label || modelId),
+        });
+      }
+    }
+    byProvider.set(providerId, entry);
+  }
+
+  const entries: RemoteProviderSyncEntry[] = [];
+  for (const [id, info] of byProvider.entries()) {
+    if (!info.ready) continue;
+    entries.push({
+      id,
+      name: info.name,
+      enabled: true,
+      hasCredential: true,
+      models: Array.from(info.models),
+      modelDetails: Array.from(info.details.values()),
+    });
+  }
+
+  if (entries.length > 0) {
+    reconcileRemoteProviders(entries, { markReadyAsConnected: true });
+  }
+  $providerSyncError.set(null);
+}
+
 export async function syncProvidersFromHarness(): Promise<void> {
-  if (!desktopBridge.isElectron) return;
+  if (!desktopBridge.isElectron) {
+    await syncProvidersFromWebGateway();
+    return;
+  }
 
   try {
     const live = await desktopBridge.providersSync();
@@ -414,76 +586,7 @@ export async function syncProvidersFromHarness(): Promise<void> {
       $providerSyncError.set('gateway.providers.empty');
       return;
     }
-
-    const current = { ...$providers.get() };
-    let dirty = false;
-
-    for (const remote of live) {
-      const existing = current[remote.id];
-      const base = existing
-        ?? (() => {
-          const catalog = findCatalogProvider(remote.id);
-          return catalog
-            ? descriptorToRecord(catalog, new Date().toISOString())
-            : buildCustomRecordFromPersisted(
-                remote.id,
-                {
-                  name: remote.name ?? remote.id,
-                  enabled: false,
-                  baseUrl: remote.baseUrl ?? '',
-                  models: (remote.models ?? []).map((id: string) => ({ id, name: id })),
-                },
-                new Date().toISOString(),
-              );
-        })();
-
-      const credentialState = credentialStateFor(base, Boolean(remote.hasCredential));
-      const configured = remote.enabled && (credentialState === 'present'
-        || credentialState === 'not-required'
-        || base.isCustom);
-
-      const baseById = new Map(base.models.map((entry) => [entry.id, entry]));
-      const detailById = new Map<string, HarnessProviderModelDetail>(
-        (remote.modelDetails ?? []).map((entry: HarnessProviderModelDetail) => [entry.id, entry]),
-      );
-      const nextModels = remote.models?.length
-        ? remote.models.map((id: string) => {
-            const baseEntry = baseById.get(id);
-            const detail = detailById.get(id);
-            return {
-              ...(baseEntry ?? { id, name: id }),
-              id,
-              name: detail?.name || baseEntry?.name || id,
-              ...(detail?.contextLength !== undefined ? { contextLength: detail.contextLength } : {}),
-              ...(detail?.reasoning !== undefined ? { reasoning: detail.reasoning } : {}),
-              ...(detail?.reasoningEfforts && detail.reasoningEfforts.length > 0
-                ? { reasoningEfforts: detail.reasoningEfforts }
-                : {}),
-            };
-          })
-        : base.models;
-
-      current[remote.id] = {
-        ...base,
-        name: remote.name || base.name,
-        enabled: remote.enabled,
-        baseUrl: remote.baseUrl || base.baseUrl,
-        credentialState,
-        models: nextModels,
-        status: configured ? 'configured' : 'unconfigured',
-        latencyMs: undefined,
-        ttftMs: undefined,
-        lastProbeAt: undefined,
-        healthError: undefined,
-        updatedAt: new Date().toISOString(),
-      };
-      dirty = true;
-    }
-
-    if (dirty) {
-      $providers.set(current);
-      persistProviders(current);
-    }
+    reconcileRemoteProviders(live);
     $providerSyncError.set(null);
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);

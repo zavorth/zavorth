@@ -135,8 +135,11 @@ export class WebAppRuntimeSessionMutationService {
       );
     }
 
-    await deps.realtime.captureBaseline(newSessionId);
-    const snapshot = await deps.realtime.getResolvedSnapshot(newSessionId);
+    // Capture host/workspace baseline asynchronously so session.create returns immediately
+    // without blocking on host/Docker/WSL probes.
+    void Promise.resolve(deps.realtime.captureBaseline(newSessionId)).catch(() => {
+      // Best-effort baseline capture; activation also schedules baseline collection.
+    });
     const canonicalState = await helpers.buildCanonicalStatePayload(newSessionId, {
       includeSessionsList: false,
       historyMode: 'fast',
@@ -151,6 +154,7 @@ export class WebAppRuntimeSessionMutationService {
       includeCompanionPlane: false,
       includeModeEscalation: false,
     });
+    const snapshot = canonicalState.snapshot ?? (await deps.realtime.getResolvedSnapshot(newSessionId));
     return this.buildCanonicalMutationResponse(
       {
         ok: true,

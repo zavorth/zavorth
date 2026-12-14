@@ -195,10 +195,10 @@ export class NewsRssAdapter implements ISearchAdapter {
   }
 
   private canServeIntent(intent: SemanticIntent): boolean {
-    return intent.topic === 'news'
-      || intent.topic === 'public_policy'
-      || intent.topic === 'ai_news'
-      || intent.topic === 'general';
+    if (intent.topic === 'news' || intent.topic === 'public_policy' || intent.topic === 'ai_news') {
+      return true;
+    }
+    return intent.topic === 'general' && intent.freshness !== 'unknown';
   }
 
   private async applyRelevanceFilter(
