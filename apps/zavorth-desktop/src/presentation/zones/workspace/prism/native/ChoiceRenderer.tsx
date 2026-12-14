@@ -6,7 +6,7 @@ import {
   parseChoiceOptions,
   parseSelectedOptionIds,
 } from '@/core/prism/specs';
-import type { NativeRendererProps } from './types';
+import { PRISM_OPTION_ATTRIBUTE, handlePrismOptionKeyDown, type NativeRendererProps } from './types';
 
 export const ChoiceRenderer: React.FC<NativeRendererProps> = ({ widget, onSendIntent }) => {
   const t = useTranslator();
@@ -75,7 +75,7 @@ export const ChoiceRenderer: React.FC<NativeRendererProps> = ({ widget, onSendIn
       {options.length === 0 ? (
         <div className="py-4 text-center text-[12px] text-zv-muted">{t('common.empty')}</div>
       ) : (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5" onKeyDown={handlePrismOptionKeyDown}>
           {options.map((option, index) => {
             const isSelected = selected.includes(option.id);
             const badgeText =
@@ -84,6 +84,7 @@ export const ChoiceRenderer: React.FC<NativeRendererProps> = ({ widget, onSendIn
               <button
                 key={option.id}
                 type="button"
+                {...{ [PRISM_OPTION_ATTRIBUTE]: true }}
                 aria-pressed={isSelected}
                 onClick={() => handleToggleOption(option.id)}
                 className={`flex w-full items-start gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors cursor-pointer ${

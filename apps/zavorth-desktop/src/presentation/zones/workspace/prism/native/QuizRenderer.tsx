@@ -8,7 +8,7 @@ import {
   parseQuizQuestions,
   type QuizQuestion,
 } from '@/core/prism/specs';
-import type { NativeRendererProps } from './types';
+import { PRISM_OPTION_ATTRIBUTE, handlePrismOptionKeyDown, type NativeRendererProps } from './types';
 
 function answerSummary(
   questions: readonly QuizQuestion[],
@@ -171,7 +171,10 @@ export const QuizRenderer: React.FC<NativeRendererProps> = ({ widget, onSendInte
                 </div>
               </div>
 
-              <div className={useInlineOptions ? 'flex flex-wrap items-center gap-x-5 gap-y-2 pt-0.5' : 'flex flex-col gap-1 pt-0.5'}>
+              <div
+                onKeyDown={handlePrismOptionKeyDown}
+                className={useInlineOptions ? 'flex flex-wrap items-center gap-x-5 gap-y-2 pt-0.5' : 'flex flex-col gap-1 pt-0.5'}
+              >
                 {question.options.map((option, optIdx) => {
                   const isChecked = selectedId === option.id;
                   const isCorrect = gradable && option.id === question.correctId;
@@ -202,6 +205,7 @@ export const QuizRenderer: React.FC<NativeRendererProps> = ({ widget, onSendInte
                       key={option.id}
                       type="button"
                       disabled={submitted}
+                      {...{ [PRISM_OPTION_ATTRIBUTE]: true }}
                       aria-pressed={isChecked}
                       onClick={() => handleSelectOption(question.id, option.id)}
                       className={`group flex items-center gap-2.5 rounded-lg py-1.5 text-left text-[13px] transition-colors ${

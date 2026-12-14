@@ -163,6 +163,7 @@ import {
   $isSpeakingNarration,
   speakAssistantNarration,
   stopVoiceNarration,
+  stripMarkdownForSpeech,
 } from '../../../core/voice/VoiceNarrationService';
 import {
   chatDensityStore,
@@ -208,6 +209,24 @@ export interface ChatStreamViewProps {
 
 export const DEFAULT_WINDOW_SIZE = 120;
 export const WINDOW_INCREMENT_PAGE = 100;
+
+/**
+ * Builds the screen-reader announcement for a finished assistant turn:
+ * the spoken preview of the last assistant message, or null when there is
+ * nothing new to announce. Streaming tokens are never announced one by one.
+ */
+export function buildAssistantCompletionAnnouncement(
+  messages: readonly { readonly role?: string; readonly content?: string }[],
+): string | null {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message?.role !== 'assistant' || !message.content?.trim()) continue;
+    const preview = stripMarkdownForSpeech(message.content).trim();
+    if (!preview) return null;
+    return preview.length > 180 ? `${preview.slice(0, 177)}…` : preview;
+  }
+  return null;
+}
 
 /**
  * Pure windowing helper to slice large message transcripts (10,000+ items)
@@ -548,6 +567,11 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const isSpeakingNarration = useStore($isSpeakingNarration);
   const lastNarratedMsgIdRef = useRef<string | null>(null);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+  // Screen-reader announcer: says the finished reply once, on the
+  // streaming -> complete transition. Token-by-token live regions would
+  // flood assistive tech, so this is deliberately completion-only.
+  const [liveAnnouncement, setLiveAnnouncement] = useState('');
+  const wasStreamingRef = useRef(false);
   // Messages shown as exact raw source instead of rendered rich content
   // (the "ver bruto" toggle in each message's more-menu).
   const [rawViewMessageIds, setRawViewMessageIds] = useState<ReadonlySet<string>>(new Set());
@@ -796,6 +820,18 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     lastNarratedMsgIdRef.current = latestAssistant.id;
     speakAssistantNarration(latestAssistant.content);
   }, [isStreaming, rawMessages, voiceNarrationEnabled]);
+
+  // Announce the finished reply to assistive tech exactly once per turn.
+  useEffect(() => {
+    const wasStreaming = wasStreamingRef.current;
+    wasStreamingRef.current = isStreaming;
+    if (!wasStreaming || isStreaming) return;
+    const announcement = buildAssistantCompletionAnnouncement(rawMessages);
+    if (!announcement) return;
+    setLiveAnnouncement('');
+    const frame = requestAnimationFrame(() => setLiveAnnouncement(announcement));
+    return () => cancelAnimationFrame(frame);
+  }, [isStreaming, rawMessages]);
 
   const wasStreamingCueRef = useRef(false);
   useEffect(() => {
@@ -2365,6 +2401,15 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             : 'flex-1 overflow-y-auto px-5 pt-6 pb-8 scrollbar-none relative zv-scroll-fade-y'
         }
       >
+        <div
+          aria-live="polite"
+          aria-atomic="true"
+          role="status"
+          data-testid="chat-live-announcer"
+          className="sr-only"
+        >
+          {liveAnnouncement}
+        </div>
         <SideQueryCard />
         {/* Floating Contextual Selection Toolbar */}
         <SelectionToolbar

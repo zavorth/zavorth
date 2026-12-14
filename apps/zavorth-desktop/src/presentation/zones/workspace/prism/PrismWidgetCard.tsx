@@ -489,7 +489,17 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
 
         {isCollapsed ? (
           <div
+            role="button"
+            tabIndex={0}
+            aria-expanded={false}
+            aria-label={collapseLabel}
             onClick={() => setIsCollapsed(false)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                setIsCollapsed(false);
+              }
+            }}
             className="flex h-9 items-center gap-2 px-3 pr-10 cursor-pointer select-none"
           >
             <span className="grid size-5 shrink-0 place-items-center rounded bg-zv-overlay border border-zv-line-subtle">
