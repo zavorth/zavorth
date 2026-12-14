@@ -1,26 +1,9 @@
 import React, { useState } from 'react';
+import { useStore } from '@nanostores/react';
 import { IconEar, IconMicrophone, IconVolume } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
-import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 import { isWakeWordEnabled, setWakeWordEnabled } from '../../../core/voice/voiceCommands.js';
-
-const AUTO_SPEAK_KEY = 'zavorth.composer.autoSpeak.v1';
-
-function readBoolPref(key: string): boolean {
-  if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') return false;
-  try {
-    return window.localStorage.getItem(key) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function writeBoolPref(key: string, next: boolean): void {
-  if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') return;
-  try {
-    window.localStorage.setItem(key, next ? '1' : '0');
-  } catch (error) { rendererLogger.debug('Ignore storage restrictions.', error); }
-}
+import { $voiceAutoSpeak, setVoiceAutoSpeak } from '../../../core/voice/VoiceNarrationService';
 
 export interface VoiceFanMenuProps {
   readonly isRecording: boolean;
@@ -36,7 +19,7 @@ export const VoiceFanMenu: React.FC<VoiceFanMenuProps> = ({
 }) => {
   const t = useTranslator();
   const [fanOpen, setFanOpen] = useState(false);
-  const [autoSpeak, setAutoSpeak] = useState<boolean>(() => readBoolPref(AUTO_SPEAK_KEY));
+  const autoSpeak = useStore($voiceAutoSpeak);
   const [wakeWord, setWakeWord] = useState<boolean>(() => isWakeWordEnabled());
 
   return (
@@ -61,9 +44,7 @@ export const VoiceFanMenu: React.FC<VoiceFanMenuProps> = ({
             data-testid="voice-fan-autospeak"
             aria-pressed={autoSpeak}
             onClick={() => {
-              const next = !autoSpeak;
-              setAutoSpeak(next);
-              writeBoolPref(AUTO_SPEAK_KEY, next);
+              setVoiceAutoSpeak(!autoSpeak);
             }}
             title="Read agent replies aloud automatically"
             aria-label="Read agent replies aloud automatically"

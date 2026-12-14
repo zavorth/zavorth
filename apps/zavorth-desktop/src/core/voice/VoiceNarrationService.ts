@@ -5,6 +5,8 @@ import { resolveGatewayHttpOrigin } from '../gateway/gatewayHttpClient.js';
 const STORAGE_KEY = 'zavorth.voice.narration.enabled';
 const ENGINE_STORAGE_KEY = 'zavorth.voice.tts.engine';
 const LANGUAGE_STORAGE_KEY = 'zavorth.voice.tts.language';
+/** Composer fan-menu key, kept for compatibility with stored preferences. */
+const AUTO_SPEAK_STORAGE_KEY = 'zavorth.composer.autoSpeak.v1';
 
 export type TtsEngineMode = 'auto' | 'gateway' | 'system';
 
@@ -128,6 +130,39 @@ export function toggleVoiceNarration(): boolean {
   const next = !$voiceNarrationEnabled.get();
   setVoiceNarrationEnabled(next);
   return next;
+}
+
+function readInitialAutoSpeak(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return localStorage.getItem(AUTO_SPEAK_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export const $voiceAutoSpeak = atom<boolean>(readInitialAutoSpeak());
+
+export function setVoiceAutoSpeak(enabled: boolean): void {
+  $voiceAutoSpeak.set(enabled);
+  if (!enabled) {
+    stopVoiceNarration();
+  }
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(AUTO_SPEAK_STORAGE_KEY, enabled ? '1' : '0');
+    }
+  } catch (error) {
+    rendererLogger.debug('Ignore restricted storage', error);
+  }
+}
+
+/**
+ * Whether a finished assistant reply should be spoken automatically:
+ * either the global narration toggle or the composer auto-speak preference.
+ */
+export function shouldAutoNarrate(input: { narrationEnabled: boolean; autoSpeak: boolean }): boolean {
+  return input.narrationEnabled || input.autoSpeak;
 }
 
 export function stopVoiceNarration(): void {

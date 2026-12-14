@@ -168,6 +168,8 @@ import {
   speakAssistantNarration,
   stopVoiceNarration,
   stripMarkdownForSpeech,
+  $voiceAutoSpeak,
+  shouldAutoNarrate,
 } from '../../../core/voice/VoiceNarrationService';
 import {
   chatDensityStore,
@@ -812,7 +814,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   }, [rawMessages]);
 
   useEffect(() => {
-    if (!voiceNarrationEnabled) {
+    if (!shouldAutoNarrate({ narrationEnabled: voiceNarrationEnabled, autoSpeak: $voiceAutoSpeak.get() })) {
       stopVoiceNarration();
       return;
     }
