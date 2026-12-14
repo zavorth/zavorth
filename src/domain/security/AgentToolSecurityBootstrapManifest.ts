@@ -231,4 +231,8 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'KanbanBoardTool', toolName: 'kanban.manage' },
   { className: 'AgentCommunicationsTool', toolName: 'agent_comms' },
   { className: 'ZavorthForgeTool', toolName: 'zavorth_forge' },
+  { className: 'EpistemicWebExtractTool', toolName: 'web_extract' },
+  { className: 'StudioProposalTool', toolName: 'zavorth_studio_propose' },
+  { className: 'VisualArtifactTool', toolName: 'emit_visual_artifact' },
+  { className: 'ZavorthVideoDetectiveTool', toolName: 'zavorth_video_detective' },
 ] as const;

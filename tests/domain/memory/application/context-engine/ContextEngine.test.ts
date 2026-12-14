@@ -110,7 +110,7 @@ describe('ContextEngine gateway ingest', () => {
 
     const decision = engine.prepare('continue', 'user-1', 'chat-compact', 'web', [], 'system');
     const compactedMessage = decision.messages.find((message) =>
-      String(message.content || '').includes('CONTEXTO DA CONVERSA ANTERIOR'),
+      String(message.content || '').includes('PREVIOUS CONVERSATION CONTEXT'),
     );
 
     expect(compactedMessage?.role).toBe('system');
