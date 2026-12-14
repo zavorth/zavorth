@@ -30,6 +30,7 @@ import type { MediaLightboxItem } from '@zavorth/ui/features/chat';
 import { openInStudio } from '@/core/studio/StudioGateway';
 import {
   $desktopWidgets,
+  getDesktopWidgetOutcome,
   openWidgetInRail,
   togglePinDesktopWidget,
   upsertDesktopWidget,
@@ -437,6 +438,17 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
 
   const isStreamingWidget = widget.state?.__streaming === true;
 
+  const outcome = getDesktopWidgetOutcome(widget.id);
+  const outcomeBadge = outcome ? (
+    <div
+      data-testid="prism-widget-outcome"
+      className="flex items-center gap-1.5 border-t border-zv-line/40 px-3 py-1.5 text-[11px] text-zv-success"
+    >
+      <IconCheck size={12} />
+      <span className="truncate">{outcome.summary}</span>
+    </div>
+  ) : null;
+
   if (variant === 'inline') {
     const hasCustomSandboxMarkup = Boolean(widget.widgetCode && widget.widgetCode.trim().length > 0);
     const hasReport = Boolean(widget.report && Object.keys(widget.report).length > 0);
@@ -516,7 +528,9 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
               widget={widget}
               onIntent={onIntent}
               onOpenLightbox={onOpenLightbox}
+              onRetryWidget={handleReload}
             />
+            {outcomeBadge}
           </div>
         )}
       </div>
@@ -554,7 +568,9 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
             widget={widget}
             onIntent={onIntent}
             onOpenLightbox={onOpenLightbox}
+            onRetryWidget={handleReload}
           />
+          {outcomeBadge}
         </div>
       )}
     </div>

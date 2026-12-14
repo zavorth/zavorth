@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslator } from '@zavorth/ui';
-import { setDesktopWidgetState } from '@/core/prism/widgetsStore';
+import { recordDesktopWidgetOutcome, setDesktopWidgetState } from '@/core/prism/widgetsStore';
 import {
   isRecord,
   parseChoiceOptions,
@@ -52,7 +52,13 @@ export const ChoiceRenderer: React.FC<NativeRendererProps> = ({ widget, onSendIn
 
   const handleDone = (): void => {
     if (!selectionLabel) return;
-    onSendIntent(t('prism.widget.intent.choiceConfirmed', { selection: selectionLabel }));
+    const summary = t('prism.widget.intent.choiceConfirmed', { selection: selectionLabel });
+    recordDesktopWidgetOutcome(widget.id, {
+      kind: 'choice',
+      summary,
+      data: { selected: [...selected], selectionLabel },
+    });
+    onSendIntent(summary);
   };
 
   const handleSkip = (): void => {

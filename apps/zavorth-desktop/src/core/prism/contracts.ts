@@ -46,6 +46,21 @@ export interface DesktopWidgetCapabilities {
   readonly tools?: readonly string[] | string[];
 }
 
+/**
+ * Structured outcome a widget produced (quiz answers, choice picks, form
+ * submits). Persisted inside the widget state so the result survives
+ * re-renders and session switches instead of living only in the prompt the
+ * intent happened to send.
+ */
+export interface DesktopWidgetOutcome {
+  readonly kind: string;
+  /** Compact human-readable summary (the same text sent as intent). */
+  readonly summary: string;
+  /** Structured payload: answers, selected ids, score, etc. */
+  readonly data: Record<string, unknown>;
+  readonly recordedAt: number;
+}
+
 export interface DesktopWidgetSpec {
   id: string;
   title: string;

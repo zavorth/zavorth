@@ -1,10 +1,12 @@
 import React from 'react';
 import { useTranslator } from '@zavorth/ui';
-import { IconPuzzle } from '@tabler/icons-react';
+import { IconPuzzle, IconRefresh } from '@tabler/icons-react';
 import type { DesktopWidgetSpec } from '@/core/prism/contracts';
 
 export interface UnsupportedWidgetStateProps {
   readonly widget: DesktopWidgetSpec;
+  /** When set, offers a recoverable retry instead of a dead end. */
+  readonly onRetry?: () => void;
 }
 
 /**
@@ -13,7 +15,7 @@ export interface UnsupportedWidgetStateProps {
  * It names the template the model sent, so the next turn can correct the
  * report instead of guessing why the bubble is empty.
  */
-export const UnsupportedWidgetState: React.FC<UnsupportedWidgetStateProps> = ({ widget }) => {
+export const UnsupportedWidgetState: React.FC<UnsupportedWidgetStateProps> = ({ widget, onRetry }) => {
   const t = useTranslator();
   const template = widget.template ?? '—';
 
@@ -35,6 +37,17 @@ export const UnsupportedWidgetState: React.FC<UnsupportedWidgetStateProps> = ({ 
         <code className="mt-1.5 inline-block rounded bg-zv-sunken px-1.5 py-0.5 font-mono text-[10.5px] text-zv-secondary">
           {template}
         </code>
+        {onRetry && (
+          <button
+            type="button"
+            data-testid="prism-widget-retry"
+            onClick={onRetry}
+            className="mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium text-zv-accent transition-colors hover:bg-zv-hover cursor-pointer"
+          >
+            <IconRefresh size={12} />
+            <span>{t('prism.widget.reload')}</span>
+          </button>
+        )}
       </div>
     </div>
   );

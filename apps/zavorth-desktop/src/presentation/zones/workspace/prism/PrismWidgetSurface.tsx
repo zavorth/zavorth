@@ -14,6 +14,8 @@ export interface PrismWidgetSurfaceProps {
   readonly onIntent?: (prompt: string) => void;
   readonly onOpenLightbox?: ((item: MediaLightboxItem) => void) | undefined;
   readonly hostRef?: React.Ref<DesktopPrismWidgetHostHandle>;
+  /** Recoverable retry offered when the spec cannot be rendered (yet). */
+  readonly onRetryWidget?: () => void;
 }
 
 /**
@@ -28,7 +30,9 @@ export const PrismWidgetSurface: React.FC<PrismWidgetSurfaceProps> = ({
   onIntent,
   onOpenLightbox,
   hostRef,
+  onRetryWidget,
 }) => {
+  const isIncompleteStream = widget.state?.__streaming === true || widget.state?.__partial === true;
   if (widget.widgetCode && widget.widgetCode.trim().length > 0) {
     return (
       <DesktopPrismWidgetHost
@@ -68,5 +72,10 @@ export const PrismWidgetSurface: React.FC<PrismWidgetSurfaceProps> = ({
     );
   }
 
-  return <UnsupportedWidgetState widget={widget} />;
+  return (
+    <UnsupportedWidgetState
+      widget={widget}
+      onRetry={isIncompleteStream || onRetryWidget ? onRetryWidget : undefined}
+    />
+  );
 };

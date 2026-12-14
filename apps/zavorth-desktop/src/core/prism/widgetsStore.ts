@@ -1,5 +1,5 @@
 import { atom } from 'nanostores';
-import type { DesktopWidgetSpec } from './contracts';
+import type { DesktopWidgetOutcome, DesktopWidgetSpec } from './contracts';
 import { rendererLogger } from '../logging/rendererLogger.js';
 
 const WIDGETS_STORAGE_KEY = 'zavorth.desktop.widgets.v2';
@@ -257,6 +257,42 @@ export function applyRemoteWidgetStateDelta(
   if (Object.keys(patch).length === 0) return false;
   setDesktopWidgetState(widgetId, patch, { origin: 'remote' });
   return true;
+}
+
+/** State key under which the structured widget outcome is persisted. */
+export const WIDGET_OUTCOME_STATE_KEY = '__outcome';
+
+/** Records a widget's structured outcome into its synced state. */
+export function recordDesktopWidgetOutcome(
+  widgetId: string,
+  outcome: Omit<DesktopWidgetOutcome, 'recordedAt'> & { readonly recordedAt?: number },
+): DesktopWidgetOutcome | null {
+  const widget = getDesktopWidget(widgetId);
+  if (!widget) return null;
+  const recorded: DesktopWidgetOutcome = {
+    kind: outcome.kind,
+    summary: outcome.summary,
+    data: outcome.data,
+    recordedAt: outcome.recordedAt ?? Date.now(),
+  };
+  setDesktopWidgetState(widgetId, { [WIDGET_OUTCOME_STATE_KEY]: recorded });
+  return recorded;
+}
+
+/** Reads the persisted outcome, validating its shape before trusting it. */
+export function getDesktopWidgetOutcome(widgetId: string): DesktopWidgetOutcome | null {
+  const widget = getDesktopWidget(widgetId);
+  const raw = widget?.state?.[WIDGET_OUTCOME_STATE_KEY];
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const candidate = raw as Record<string, unknown>;
+  if (typeof candidate.kind !== 'string' || typeof candidate.summary !== 'string') return null;
+  if (!candidate.data || typeof candidate.data !== 'object' || Array.isArray(candidate.data)) return null;
+  return {
+    kind: candidate.kind,
+    summary: candidate.summary,
+    data: candidate.data as Record<string, unknown>,
+    recordedAt: typeof candidate.recordedAt === 'number' ? candidate.recordedAt : 0,
+  };
 }
 
 export function openWidgetInRail(widgetId: string): void {

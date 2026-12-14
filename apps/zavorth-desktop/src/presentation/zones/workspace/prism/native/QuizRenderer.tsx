@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslator } from '@zavorth/ui';
 import { IconCheck, IconChevronLeft, IconChevronRight, IconRotateClockwise, IconX } from '@tabler/icons-react';
-import { setDesktopWidgetState } from '@/core/prism/widgetsStore';
+import { recordDesktopWidgetOutcome, setDesktopWidgetState } from '@/core/prism/widgetsStore';
 import {
   hasAnswerKey,
   isRecord,
@@ -60,17 +60,36 @@ export const QuizRenderer: React.FC<NativeRendererProps> = ({ widget, onSendInte
   const handleSubmit = (): void => {
     setSubmitted(true);
     setViewMode('list');
+    // Persist the structured outcome first: it survives re-renders and
+    // session switches, and the card shows it as a recorded result, instead
+    // of the answer existing only inside the prompt the intent sends.
     if (gradable) {
-      onSendIntent(
-        `${widget.title} — ${t('prism.widget.quiz.score', {
+      const summary = `${widget.title} — ${t('prism.widget.quiz.score', {
+        correct: score,
+        total: questions.length,
+      })}`;
+      recordDesktopWidgetOutcome(widget.id, {
+        kind: 'quiz',
+        summary,
+        data: {
+          answers: { ...answers },
           correct: score,
           total: questions.length,
-        })}`,
-      );
+          graded: true,
+        },
+      });
+      onSendIntent(summary);
       return;
     }
     const summary = answerSummary(questions, answers);
-    if (summary) onSendIntent(summary);
+    if (summary) {
+      recordDesktopWidgetOutcome(widget.id, {
+        kind: 'quiz',
+        summary,
+        data: { answers: { ...answers }, graded: false },
+      });
+      onSendIntent(summary);
+    }
   };
 
   const handleReset = (): void => {
