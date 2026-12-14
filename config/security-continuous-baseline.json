@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-13T20:24:55.569Z",
+  "updatedAt": "2026-12-14T07:21:25.656Z",
   "snapshot": {
     "controls": [
       {
@@ -84,7 +84,7 @@
       {
         "id": "domain/security/UntrustedContent",
         "relativePath": "src/domain/security/UntrustedContent.ts",
-        "sha256": "e00300aa02af2f864c7b179c160e9c53efd103a20ea66aec08a7f78da1deb7ac",
+        "sha256": "bd206e7e3a6785ab28f993f655ac135ea52d728e161a2bb91a98fe2d7139cf20",
         "present": true
       }
     ],
