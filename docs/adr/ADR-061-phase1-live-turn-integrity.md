@@ -183,3 +183,45 @@ on 127.0.0.1:18789 that no repository script starts, so a scripted live
 chat could not be completed in this environment; the renderer-level proofs
 above stand in for the manual screencast and do not depend on a running
 model.
+
+## Addendum: Phase 6 unified token economy (2026-12-14)
+
+Token economy used to act in three places with three separate constants:
+the prompt-context block budget in the request builder, the tool-output
+filter and intra-turn compaction in the native loop, and the intra-turn
+compactor's own default. `TurnTokenEconomy` is now the single policy
+source (`turn-token-economy/v1`): one plan per turn resolves each area
+from request metadata > run metadata > env > default, with floors
+(prompt 3k, history 12k), and every consumer reads it:
+
+- **Prompt**: `AgentRunLlmRequestBuilder` budgets the assembled context
+  blocks from the plan and emits a `context-prompt-budget/v1` receipt
+  (input/output chars, dropped block labels, lowest priority first).
+- **History**: the native loop's compaction threshold and the intra-turn
+  compactor budget come from the same plan.
+- **Tool schemas**: the executor fits the provider-facing tool payload
+  into the schema budget without ever shrinking the executable set
+  (execution, grounding and policy keep the full native tools). Priority
+  is declared metadata, never name heuristics: protected intrinsic
+  meta-tools > intent tools > declared workspace_write > declared
+  `always` > declared read_only > the rest. Prose is compacted before any
+  tool is dropped; protected/intent tools are never dropped (overflow is
+  reported instead of hidden); the input array is returned unchanged when
+  nothing had to change.
+- **Receipt**: `token-economy-receipt/v1` in run metadata records the
+  plan and its sources, prompt drops, schema kept/compacted/dropped names
+  and the history compactions, so the spend of a turn is auditable in one
+  place.
+
+Measured on the live contracts turn (26 exposed tools): provider payload
+32,037 -> 23,963 chars (17 tools, within the 24k budget), with the full
+26-tool executable set preserved. The same turn's system prompt context
+had already been measured 27,163 -> 16,350 chars under the block budget.
+Provider payload size is a spend, not a capability: a dropped schema can
+still be executed if the model names it, and the catalog meta-tools
+re-activate it mid-turn.
+
+One honest caveat: the schema budget trades a little description detail
+(and, at the margin, tail schemas) for a smaller prompt. The Lab k=3 sample was
+inconclusive (model variance, 429s); drops are now limited to the
+unclassified tail.
