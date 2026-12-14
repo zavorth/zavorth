@@ -127,6 +127,21 @@ export function containsUntrustedContentMarker(value: unknown): boolean {
 const TRUSTED_MESSAGE_ROLES = new Set(['system', 'developer', 'assistant']);
 
 /**
+ * Tier-2 external untrusted tags (web, browser, external messages, MCP,
+ * external tool outputs). Unlike Tier-1 local workspace file reads
+ * (`<untrusted_file_content>`), Tier-2 taint strictly blocks even local
+ * workspace writes (Web -> Write / Browser -> Write exfil & poisoning guard).
+ */
+const TIER2_EXTERNAL_UNTRUSTED_TAGS: readonly UntrustedContentTag[] = UNTRUSTED_CONTENT_TAGS.filter(
+  (tag) => tag !== 'untrusted_file_content' && tag !== 'learned_preferences' && tag !== 'untrusted-learned-knowledge',
+);
+
+const TIER2_EXTERNAL_TAG_PATTERN = new RegExp(
+  `<\\/?(${TIER2_EXTERNAL_UNTRUSTED_TAGS.map((tag) => escapeForRegExp(tag)).join('|')})(?:\\s|>)`,
+  'i',
+);
+
+/**
  * Turn-level taint for tool influence: markers inside runtime-assembled
  * system/developer context (including wrapped learned knowledge) or prior
  * assistant text do not taint the current instruction. Markers arriving in
@@ -139,6 +154,52 @@ export function containsExternalUntrustedContentMarker(
     const role = String(message?.role || '').trim().toLowerCase();
     if (TRUSTED_MESSAGE_ROLES.has(role)) return false;
     return containsUntrustedContentMarker(message);
+  });
+}
+
+const TIER1_LOCAL_WORKSPACE_TOOLS = new Set([
+  'read_file',
+  'read',
+  'workspace.read',
+  'list_directory',
+  'ls',
+  'workspace.list',
+  'glob',
+  'grep',
+  'workspace.write',
+  'workspace.edit',
+  'workspace.move',
+  'create_file',
+  'write_file',
+  'edit_file',
+  'update_steps',
+  'capability_search',
+  'capability_describe',
+  'zavorth_tool_plan',
+  'zavorth_show_widget',
+]);
+
+/**
+ * Tier-2 external taint detector: returns true when non-system messages carry
+ * external/network/third-party untrusted markers (excluding Tier-1 local
+ * workspace file/directory tool outputs).
+ */
+export function containsTier2ExternalUntrustedMarker(
+  messages: ReadonlyArray<{ role?: unknown; toolName?: unknown; name?: unknown; content?: unknown }>,
+): boolean {
+  return messages.some((message) => {
+    const role = String(message?.role || '').trim().toLowerCase();
+    if (TRUSTED_MESSAGE_ROLES.has(role)) return false;
+    if (role === 'tool') {
+      const toolName = String(message?.toolName || message?.name || '').trim().toLowerCase();
+      if (toolName && TIER1_LOCAL_WORKSPACE_TOOLS.has(toolName)) {
+        return false;
+      }
+    }
+    const raw = typeof message?.content === 'string'
+      ? message.content
+      : JSON.stringify(message ?? '');
+    return TIER2_EXTERNAL_TAG_PATTERN.test(raw);
   });
 }
 

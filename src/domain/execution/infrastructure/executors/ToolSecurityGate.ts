@@ -36,6 +36,30 @@ import {
   verifyToolSecurityApprovalEnvelope,
 } from '../../../../domain/security/ToolApprovalEnvelope.js';
 
+const WORKSPACE_AUTO_AUTHORIZED_TOOLS = new Set([
+  'workspace.write',
+  'workspace.edit',
+  'workspace.move',
+  'create_file',
+  'write_file',
+  'edit_file',
+]);
+
+function isWorkspaceAutoAuthorized(toolName: string, metadata: Record<string, unknown>): boolean {
+  const normalizedTool = toolName.trim().toLowerCase();
+  if (!WORKSPACE_AUTO_AUTHORIZED_TOOLS.has(normalizedTool)) {
+    return false;
+  }
+  const executionMode = String(metadata.executionMode ?? '').trim().toLowerCase();
+  const permissionMode = String(metadata.permissionMode ?? '').trim().toLowerCase();
+  return (
+    executionMode === 'workspace_auto' ||
+    executionMode === 'full_access' ||
+    permissionMode === 'workspace' ||
+    permissionMode === 'full'
+  );
+}
+
 export function describeArgKeys(args: unknown): string[] {
   if (!args || typeof args !== 'object' || Array.isArray(args)) {
     return [];
@@ -123,6 +147,9 @@ export class ToolSecurityGate {
     args: Record<string, unknown>,
     metadata: Record<string, unknown>,
   ): boolean {
+    if (isWorkspaceAutoAuthorized(toolName, metadata)) {
+      return true;
+    }
     const verification = verifyToolSecurityApprovalEnvelope({
       toolName,
       args,

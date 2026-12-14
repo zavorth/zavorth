@@ -13,7 +13,12 @@ import type { UniversalAgentToolRuntime } from './AgentRunEchoHandsExecutor.js';
 import type { CreateZavorthMutationPlanInput } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { ZavorthMutationPlaneService } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { ZavorthMutationPlan } from '../../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
-import { containsExternalUntrustedContentMarker, containsUntrustedContentMarker, withUntrustedInputMetadata } from '../../../../../domain/security/UntrustedContent.js';
+import {
+  containsExternalUntrustedContentMarker,
+  containsTier2ExternalUntrustedMarker,
+  containsUntrustedContentMarker,
+  withUntrustedInputMetadata,
+} from '../../../../../domain/security/UntrustedContent.js';
 import { isSafeObservationTool } from '../../../../ecosystem/tools/governance/SafeObservationTools.js';
 import { mapToolCallToEffectDecision, type ToolEffectMapping } from '../../../../ecosystem/tools/governance/ToolEffectMapper.js';
 import { ToolEffectRegistry } from '../../../../ecosystem/tools/governance/ToolEffectRegistry.js';
@@ -702,6 +707,8 @@ export class AgentRunNativeToolLoopService {
 
           const toolArgsHaveUntrustedMarker = containsUntrustedContentMarker(toolCall.arguments);
           const messagesHaveUntrustedMarker = containsExternalUntrustedContentMarker(input.messages);
+          const messagesHaveTier2ExternalTaint = containsTier2ExternalUntrustedMarker(input.messages);
+          const normalizedToolName = toolCall.name.toLowerCase();
           const isLocalReadOnlyWorkspaceTool = new Set([
             'read_file',
             'read',
@@ -715,12 +722,24 @@ export class AgentRunNativeToolLoopService {
             'capability_search',
             'capability_describe',
             'zavorth_show_widget',
-          ]).has(toolCall.name.toLowerCase());
+          ]).has(normalizedToolName);
+          const isLocalWorkspaceWriteTool = new Set([
+            'workspace.write',
+            'workspace.edit',
+            'workspace.move',
+            'create_file',
+            'write_file',
+            'edit_file',
+          ]).has(normalizedToolName);
           const responseContentHaveUntrustedMarker = containsUntrustedContentMarker(result.response.content);
           const influencedByUntrustedContent =
             toolArgsHaveUntrustedMarker ||
             responseContentHaveUntrustedMarker ||
-            (messagesHaveUntrustedMarker && !isLocalReadOnlyWorkspaceTool);
+            (isLocalReadOnlyWorkspaceTool
+              ? false
+              : isLocalWorkspaceWriteTool
+                ? messagesHaveTier2ExternalTaint
+                : messagesHaveUntrustedMarker);
           const sourceTrust = influencedByUntrustedContent ? 'untrusted-content' : 'trusted-user';
           const effectMapping = mapToolCallToEffectDecision({
             toolCall,
@@ -862,6 +881,12 @@ export class AgentRunNativeToolLoopService {
           const rawToolArgs = influencedByUntrustedContent
             ? withUntrustedInputMetadata(toolCall.arguments, 'agent-run-llm-native-loop-contained-untrusted-evidence')
             : toolCall.arguments;
+          const runPermissionMode =
+            input.run.metadata?.permissionMode ??
+            (input.request?.metadata as Record<string, unknown> | undefined)?.permissionMode;
+          const runExecutionMode =
+            input.run.metadata?.executionMode ??
+            (input.request?.metadata as Record<string, unknown> | undefined)?.executionMode;
           const toolArgs = enrichNativeToolArgs({
             toolName: toolCall.name,
             args: rawToolArgs,
@@ -875,6 +900,17 @@ export class AgentRunNativeToolLoopService {
               sourceSurface: 'agent-native-tool-loop',
             },
           });
+          if (runPermissionMode !== undefined || runExecutionMode !== undefined) {
+            const existingMeta =
+              toolArgs.metadata && typeof toolArgs.metadata === 'object' && !Array.isArray(toolArgs.metadata)
+                ? (toolArgs.metadata as Record<string, unknown>)
+                : {};
+            toolArgs.metadata = {
+              ...existingMeta,
+              ...(runPermissionMode !== undefined ? { permissionMode: runPermissionMode } : {}),
+              ...(runExecutionMode !== undefined ? { executionMode: runExecutionMode } : {}),
+            };
+          }
           const toolStartedAt = Date.now();
 
           try {
