@@ -1111,27 +1111,40 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
               aria-label={triageFilterLabel}
               className="zv-sidebar-triage-tabs"
             >
-              {triagePills.map((pill) => {
-                const isSelected = activeTriageFilter === pill.id;
-                return (
-                  <button
-                    key={pill.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    data-testid={`sidebar-triage-pill-${pill.id}`}
-                    onClick={() => onSelectTriageFilter(pill.id)}
-                    className={`zv-sidebar-triage-tab${
-                      isSelected ? ' is-active' : ''
-                    }`}
-                  >
-                    <span className="zv-sidebar-triage-tab__label">{pill.label}</span>
-                    {pill.count > 0 && (
-                      <span className="zv-sidebar-triage-tab__count">{pill.count}</span>
-                    )}
-                  </button>
-                );
-              })}
+              {triagePills
+                .filter(
+                  (pill) =>
+                    pill.id === 'all' ||
+                    pill.count > 0 ||
+                    activeTriageFilter === pill.id,
+                )
+                .map((pill) => {
+                  const isSelected = activeTriageFilter === pill.id;
+                  return (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      data-testid={`sidebar-triage-pill-${pill.id}`}
+                      onClick={() => onSelectTriageFilter(pill.id)}
+                      className={`zv-sidebar-triage-tab${
+                        isSelected ? ' is-active' : ''
+                      }`}
+                    >
+                      {pill.id !== 'all' && (
+                        <span
+                          aria-hidden="true"
+                          className={`zv-sidebar-triage-tab__dot is-${pill.id}`}
+                        />
+                      )}
+                      <span className="zv-sidebar-triage-tab__label">{pill.label}</span>
+                      {pill.count > 0 && (
+                        <span className="zv-sidebar-triage-tab__count">{pill.count}</span>
+                      )}
+                    </button>
+                  );
+                })}
             </div>
           )}
         {(() => {

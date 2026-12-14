@@ -1,61 +1,84 @@
 /*
- * Sidebar — the conversation filter row.
+ * Sidebar — compact single-line segmented triage filter.
  *
- * Compact wrapping tabs using neutral surface elevation and subtle inline
- * counts — never loud solid pills, dark circles, or clipped horizontal edges.
+ * Shows only active/non-zero states inside a calm neutral segmented rail so
+ * zero-count tabs never clutter or wrap in a narrow sidebar.
  */
 
 .zv-sidebar-triage-tabs {
-  display: flex;
-  flex-wrap: wrap;
+  display: inline-flex;
   align-items: center;
-  gap: var(--zv-space-1);
-  min-width: 0;
-  padding-block-end: var(--zv-space-2);
+  align-self: flex-start;
+  gap: 2px;
+  max-width: 100%;
+  padding: 2px;
+  border-radius: var(--zv-radius-lg);
+  background-color: var(--zv-alias-surface-hover);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.zv-sidebar-triage-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .zv-sidebar-triage-tab {
   display: inline-flex;
   align-items: center;
-  gap: var(--zv-space-1);
+  gap: 5px;
   flex: 0 0 auto;
-  height: 24px;
+  height: 22px;
   padding-inline: var(--zv-space-2);
-  border: 1px solid transparent;
-  border-radius: var(--zv-radius-md);
+  border: 0;
+  border-radius: calc(var(--zv-radius-lg) - 2px);
   background-color: transparent;
   color: var(--zv-alias-text-secondary);
   font-family: var(--zv-font-sans);
-  font-size: var(--zv-font-size-xs);
+  font-size: 11px;
   font-weight: var(--zv-font-weight-medium);
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transition:
     background-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
-    border-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
-    color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
+    color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
+    box-shadow var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
 }
 
 .zv-sidebar-triage-tab:not(.is-active):hover {
-  background-color: var(--zv-alias-surface-hover);
   color: var(--zv-alias-text-primary);
-}
-
-.zv-sidebar-triage-tab:not(.is-active):active {
-  background-color: var(--zv-alias-surface-active);
 }
 
 .zv-sidebar-triage-tab.is-active {
-  background-color: var(--zv-alias-surface-active);
-  border-color: var(--zv-alias-border-subtle);
+  background-color: var(--zv-alias-surface-raised);
   color: var(--zv-alias-text-primary);
   font-weight: var(--zv-font-weight-semibold);
+  box-shadow: var(--zv-shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.06));
 }
 
 .zv-sidebar-triage-tab:focus-visible {
   outline: 2px solid var(--zv-alias-focus-ring);
   outline-offset: 1px;
+}
+
+.zv-sidebar-triage-tab__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--zv-radius-pill);
+  flex-shrink: 0;
+}
+
+.zv-sidebar-triage-tab__dot.is-needs-attention {
+  background-color: var(--zv-alias-warning-solid);
+}
+
+.zv-sidebar-triage-tab__dot.is-working {
+  background-color: var(--zv-alias-accent-solid);
+}
+
+.zv-sidebar-triage-tab__dot.is-unread {
+  background-color: var(--zv-alias-success-solid);
 }
 
 .zv-sidebar-triage-tab__label {
@@ -67,7 +90,7 @@
   align-items: center;
   justify-content: center;
   color: var(--zv-alias-text-secondary);
-  font-size: var(--zv-font-size-2xs);
+  font-size: 10.5px;
   font-weight: var(--zv-font-weight-medium);
   line-height: 1;
   font-variant-numeric: tabular-nums;
