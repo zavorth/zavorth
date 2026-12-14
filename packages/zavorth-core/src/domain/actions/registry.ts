@@ -321,7 +321,7 @@ const SESSION_SLOT_ACTIONS: readonly ActionDefinition[] = Array.from(
  */
 export const BUILTIN_ACTION_DEFINITIONS: readonly ActionDefinition[] = [
   // ── Composer ──
-  defineAction('composer.focus', 'composer', ['/', 'enter']),
+  defineAction('composer.focus', 'composer', ['/', 'enter', 'mod+l']),
   defineAction('composer.modelPicker', 'composer', ['mod+shift+m']),
   defineAction('composer.voice', 'composer', isMacPlatform() ? ['ctrl+b'] : []),
 
@@ -406,7 +406,7 @@ export const KEYBIND_READONLY: readonly KeybindReadonly[] = [
   defineReadonlyKeybind('composer.help', 'composer', ['?']),
   defineReadonlyKeybind('composer.history', 'composer', ['up', 'down']),
   defineReadonlyKeybind('composer.cancel', 'composer', ['escape']),
-  defineReadonlyKeybind('composer.focus', 'composer', ['mod+l']),
+  // `composer.focus` binds mod+l executably (BUILTIN_ACTION_DEFINITIONS).
   defineReadonlyKeybind('view.selectionToComposer', 'view', ['mod+l']),
   defineReadonlyKeybind(
     'view.terminalCopy',

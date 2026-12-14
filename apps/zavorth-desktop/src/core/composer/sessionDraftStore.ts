@@ -8,10 +8,10 @@ export type SessionDraftMap = Readonly<Record<string, string>>;
 
 function loadInitialDrafts(): SessionDraftMap {
   try {
-    if (typeof window === 'undefined' || !window.sessionStorage) {
+    if (typeof window === 'undefined' || !window.localStorage) {
       return {};
     }
-    const raw = window.sessionStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
@@ -31,10 +31,10 @@ function loadInitialDrafts(): SessionDraftMap {
 
 function persistDrafts(map: SessionDraftMap): void {
   try {
-    if (typeof window === 'undefined' || !window.sessionStorage) {
+    if (typeof window === 'undefined' || !window.localStorage) {
       return;
     }
-    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
   } catch (error) { rendererLogger.debug('Ignore storage quota errors; in-memory map remains authoritative.', error); }
 }
 
@@ -82,8 +82,8 @@ export function clearSessionDraft(sessionId: string): void {
 export function resetSessionDraftStoreForTests(): void {
   $sessionDrafts.set({});
   try {
-    if (typeof window !== 'undefined' && window.sessionStorage) {
-      window.sessionStorage.removeItem(STORAGE_KEY);
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.removeItem(STORAGE_KEY);
     }
   } catch (error) { rendererLogger.debug('ignore', error); }
 }

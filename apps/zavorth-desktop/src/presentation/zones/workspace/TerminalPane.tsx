@@ -28,6 +28,7 @@ import {
   terminalFontFamilyStore,
 } from '@/core/settings/DomainRuntimeConsumers';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import { middleClickHandlers } from '@/core/input/middleClick';
 import {
   resolveGatewayAuthToken,
   resolveGatewayHttpOrigin,
@@ -554,8 +555,8 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true, hi
     setActiveTabId(newId);
   };
 
-  const handleCloseTab = (targetId: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleCloseTab = (targetId: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
     setTabs((prev) => {
       const remaining = prev.filter((item) => item.tabId !== targetId);
       if (remaining.length === 0) {
@@ -637,6 +638,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true, hi
                 <div
                   key={tab.tabId}
                   data-testid={`terminal-tab-${tab.tabId}`}
+                  {...middleClickHandlers(() => handleCloseTab(tab.tabId))}
                   onClick={() => setActiveTabId(tab.tabId)}
                   title={tab.statusMessage || tab.cwd || tab.shell}
                   className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer transition-colors shrink-0 ${

@@ -63,6 +63,8 @@ import {
   activeSessionIdStore,
   appendMessageToSession,
   createNewSession,
+  branchSession,
+  renameSession,
   splitSessionIdStore,
   setSplitSession,
 } from '../../../core/session/SessionBus';
@@ -102,7 +104,9 @@ import {
   chatStreamingStore,
   resolveGatewayApproval,
 } from '../../../core/gateway/GatewayStores';
-import { extractClipboardFiles } from './composerPasteUtils';
+import { extractClipboardFiles, sanitizeComposerInput } from './composerPasteUtils';
+import { isImeComposing } from '../../../app/quick-entry/ime';
+import { shouldTypeToFocus } from '../../../core/composer/composerFocusKeys';
 import {
   isSelectedConversationTarget,
   sendConversationMessage,
@@ -524,6 +528,41 @@ function formatCompactModeLabel(
   return key ? t(key) : mode;
 }
 
+/** Installed-skill slash discovery is cached briefly across mounts (legacy catalogs used a long TTL; skills change rarely). */
+const SKILL_SLASH_CACHE_TTL_MS = 5 * 60 * 1000;
+let skillSlashCache: { readonly at: number; readonly candidates: readonly ComposerSlashCandidate[] } | null = null;
+
+/** Every built-in slash id — skills must never shadow these. */
+const BUILTIN_SLASH_IDS: readonly string[] = [
+  '/deepresearch',
+  '/roundtable',
+  '/focus',
+  '/split',
+  '/usage',
+  '/connectors',
+  '/export',
+  '/rewind',
+  '/tree',
+  '/plugins',
+  '/new',
+  '/reset',
+  '/stop',
+  '/model',
+  '/branch',
+  '/fork',
+  '/title',
+  '/yolo',
+  '/resume',
+  '/sessions',
+  '/switch',
+  '/help',
+  '/commands',
+  '/pet',
+  '/compress',
+  '/compact',
+  '/btw',
+];
+
 export const TwoLineComposer: React.FC<ComposerProps> = ({
   isRunning = false,
   onStop,
@@ -725,13 +764,18 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   >([]);
 
   useEffect(() => {
+    if (skillSlashCache && Date.now() - skillSlashCache.at < SKILL_SLASH_CACHE_TTL_MS) {
+      setInstalledSkillSlashCandidates(skillSlashCache.candidates);
+      return;
+    }
     let active = true;
     void desktopBridge
       .marketplaceListSkills()
       .then((skills) => {
         if (!active || !Array.isArray(skills)) return;
-        const reserved = new Set(['/split', '/usage', '/connectors', '/export', '/rewind']);
-        setInstalledSkillSlashCandidates(buildSkillSlashCandidates(skills, reserved));
+        const candidates = buildSkillSlashCandidates(skills, new Set(BUILTIN_SLASH_IDS));
+        skillSlashCache = { at: Date.now(), candidates };
+        setInstalledSkillSlashCandidates(candidates);
       })
       .catch(() => {
         // Installed skill discovery is optional; keep built-in slash commands.
@@ -1109,11 +1153,31 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         textareaRef.current?.focus();
       });
     };
+    // Type-to-focus: a printable key with no editable owning focus lands
+    // in the composer (character included), unless a dialog is up.
+    const onTypeToFocus = (event: KeyboardEvent): void => {
+      if (!shouldTypeToFocus(event, document)) {
+        return;
+      }
+      const textarea = textareaRef.current;
+      if (!textarea) {
+        return;
+      }
+      event.preventDefault();
+      setPrompt((prev) => prev + event.key);
+      requestAnimationFrame(() => {
+        textarea.focus();
+        const end = textarea.value.length;
+        textarea.setSelectionRange(end, end);
+      });
+    };
     window.addEventListener('zavorth:prefill-composer', onPrefill);
     window.addEventListener('zavorth:focus-composer', onFocusComposer);
+    window.addEventListener('keydown', onTypeToFocus);
     return () => {
       window.removeEventListener('zavorth:prefill-composer', onPrefill);
       window.removeEventListener('zavorth:focus-composer', onFocusComposer);
+      window.removeEventListener('keydown', onTypeToFocus);
     };
   }, []);
 
@@ -1153,6 +1217,21 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           return;
         }
 
+        // Focus on chrome (not the textarea): Esc still stops the turn.
+        // The textarea handler owns Esc while the composer is focused, so
+        // one Esc press cancels exactly once.
+        if (
+          document.activeElement === document.body &&
+          isBusy &&
+          pendingApprovals.length === 0 &&
+          !activeServerRequest
+        ) {
+          cancelActiveStream();
+          onStop?.();
+          lastEscTimeRef.current = 0;
+          return;
+        }
+
         if (prompt.trim() === '') {
           const now = Date.now();
           if (now - lastEscTimeRef.current <= 450) {
@@ -1179,6 +1258,10 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     isContextPopoverOpen,
     isMentionOpen,
     prompt,
+    isBusy,
+    pendingApprovals,
+    activeServerRequest,
+    onStop,
   ]);
 
   const ingestFiles = useCallback((files: readonly File[], origin: 'upload' | 'paste') => {
@@ -1506,6 +1589,22 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
 
     const pasted = e.clipboardData.getData('text/plain');
+    // Terminal bracketed-paste leaks never enter the prompt verbatim.
+    const sanitizedPaste = sanitizeComposerInput(pasted);
+    if (sanitizedPaste !== pasted) {
+      e.preventDefault();
+      const textarea = textareaRef.current;
+      const start = textarea?.selectionStart ?? prompt.length;
+      const end = textarea?.selectionEnd ?? prompt.length;
+      const nextValue = `${prompt.slice(0, start)}${sanitizedPaste}${prompt.slice(end)}`;
+      setPrompt(nextValue);
+      const caret = start + sanitizedPaste.length;
+      requestAnimationFrame(() => {
+        textarea?.focus();
+        textarea?.setSelectionRange(caret, caret);
+      });
+      return;
+    }
     const trimmedUrl = pasted.trim();
     const textarea = textareaRef.current;
     if (
@@ -1568,6 +1667,23 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       { id: '/rewind', argsHint: '[turn]', description: t('rewind.openButton') },
       { id: '/tree', description: t('workspace.tree.title') },
       { id: '/plugins', description: t('marketplace.tab.plugins') },
+      { id: '/new', description: t('composer.commandMenu.newSession') },
+      { id: '/reset', description: t('composer.commandMenu.newSession') },
+      { id: '/stop', description: t('composer.commandMenu.stopTurn') },
+      { id: '/model', description: t('composer.commandMenu.model') },
+      { id: '/branch', description: t('composer.commandMenu.branchSession') },
+      { id: '/fork', description: t('composer.commandMenu.branchSession') },
+      { id: '/title', argsHint: '[name]', description: t('composer.commandMenu.renameSession') },
+      { id: '/yolo', description: t('composer.commandMenu.toggleYolo') },
+      { id: '/resume', description: t('composer.commandMenu.switchSession') },
+      { id: '/sessions', description: t('composer.commandMenu.switchSession') },
+      { id: '/switch', description: t('composer.commandMenu.switchSession') },
+      { id: '/help', description: t('composer.commandMenu.help') },
+      { id: '/commands', description: t('composer.commandMenu.help') },
+      { id: '/pet', description: t('composer.commandMenu.pet') },
+      { id: '/compress', argsHint: '[topic]', description: t('composer.commandMenu.compress') },
+      { id: '/compact', argsHint: '[topic]', description: t('composer.commandMenu.compress') },
+      { id: '/btw', argsHint: '[question]', description: t('composer.commandMenu.btw') },
       ...installedSkillSlashCandidates,
     ],
     [t, installedSkillSlashCandidates],
@@ -1759,6 +1875,45 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               : undefined;
           window.dispatchEvent(new CustomEvent('zavorth:open-rewind-picker', { detail }));
         }
+      } else if (cmdId === '/new' || cmdId === '/reset') {
+        void createNewSession(args || undefined).catch(reportDirectDispatchFailure);
+      } else if (cmdId === '/stop') {
+        cancelActiveStream();
+        onStop?.();
+      } else if (cmdId === '/model') {
+        setIsModelOpen(true);
+      } else if (cmdId === '/branch' || cmdId === '/fork') {
+        void branchSession().catch(reportDirectDispatchFailure);
+      } else if (cmdId === '/title') {
+        if (args) {
+          renameSession(activeSessionId, args);
+        } else {
+          setPrompt('/title ');
+        }
+      } else if (cmdId === '/yolo') {
+        void updatePermissionMode(
+          permissionModeStore.get() === 'Full Access' ? 'Workspace Auto' : 'Full Access',
+        );
+      } else if (cmdId === '/resume' || cmdId === '/sessions' || cmdId === '/switch') {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('zavorth:open-session-switcher'));
+        }
+      } else if (cmdId === '/help' || cmdId === '/commands') {
+        openSettings('shortcuts');
+      } else if (cmdId === '/pet') {
+        void desktopBridge.petOverlayOpen({}).catch(reportDirectDispatchFailure);
+      } else if (cmdId === '/compress' || cmdId === '/compact') {
+        if (args) {
+          void dispatchThroughConversation(`/compress ${args}`).catch(reportDirectDispatchFailure);
+        } else {
+          setPrompt('/compress ');
+        }
+      } else if (cmdId === '/btw') {
+        if (args) {
+          void dispatchThroughConversation(`/btw ${args}`).catch(reportDirectDispatchFailure);
+        } else {
+          setPrompt('/btw ');
+        }
       } else {
         const matchedSkill = installedSkillSlashCandidates.find((c) => c.id === cmdId && c.skillName);
         if (matchedSkill?.skillName) {
@@ -1771,6 +1926,11 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // IME composition owns Enter/Esc until the preedit commits — never
+    // send, accept a completion or cancel a turn mid-composition.
+    if (isImeComposing(e)) {
+      return;
+    }
     if (handleDraftUndoKeyDown(e)) {
       return;
     }
@@ -1792,6 +1952,16 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         e.preventDefault();
         closeAllPopovers();
         setMentionQuery(null);
+        lastEscTimeRef.current = 0;
+        return;
+      }
+
+      // Esc stops the running turn (unless an approval is awaiting the
+      // operator — that surface owns Esc then, see DecisionCard keys).
+      if (isBusy && pendingApprovals.length === 0 && !activeServerRequest) {
+        e.preventDefault();
+        cancelActiveStream();
+        onStop?.();
         lastEscTimeRef.current = 0;
         return;
       }

@@ -8,13 +8,21 @@ import {
   IconChevronDown,
   IconChevronUp,
 } from '@tabler/icons-react';
-import { useTranslator } from '@zavorth/ui';
+import { useTranslator, type MessageKey } from '@zavorth/ui';
 import {
   sessionStatusUpdatesStore,
   sessionSubagentsStore,
   sessionTasksStore,
 } from '../../../core/gateway/GatewayStores';
 import { PRIMARY_SESSION_VIEW } from '../../../core/session/sessionSliceStore';
+import { $goalsBySession, type GoalStatus } from '../../../core/session/goals';
+
+const GOAL_STATUS_LABEL_KEYS: Readonly<Record<GoalStatus, MessageKey>> = {
+  active: 'composer.status.goalActive',
+  done: 'composer.status.goalDone',
+  paused: 'composer.status.goalPaused',
+  waiting: 'composer.status.goalWaiting',
+};
 
 export interface ComposerStatusStackProps {
   readonly sessionId?: string | null;
@@ -27,6 +35,7 @@ export const ComposerStatusStack: React.FC<ComposerStatusStackProps> = ({ sessio
   const subagentsMap = useStore(sessionSubagentsStore);
   const tasksMap = useStore(sessionTasksStore);
   const statusUpdatesMap = useStore(sessionStatusUpdatesStore);
+  const goalsMap = useStore($goalsBySession);
   const sliceSubagents = useStore(PRIMARY_SESSION_VIEW.$subagents);
   const sliceTasks = useStore(PRIMARY_SESSION_VIEW.$activeTasks);
   const sliceStatusMessage = useStore(PRIMARY_SESSION_VIEW.$statusMessage);
@@ -41,10 +50,12 @@ export const ComposerStatusStack: React.FC<ComposerStatusStackProps> = ({ sessio
   );
   const runningTasks = tasks.filter((item) => item.status === 'running');
   const goalUpdate = statusUpdate?.kind === 'goal' ? statusUpdate : null;
+  const parsedGoal = activeSessionId ? goalsMap[activeSessionId] : undefined;
   const hasActiveContent =
     runningSubagents.length > 0 ||
     runningTasks.length > 0 ||
     goalUpdate !== null ||
+    parsedGoal !== undefined ||
     Boolean(sliceStatusMessage);
 
   if (!hasActiveContent) {
@@ -60,11 +71,16 @@ export const ComposerStatusStack: React.FC<ComposerStatusStackProps> = ({ sessio
     >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3 overflow-hidden">
-          {goalUpdate && (
+          {(parsedGoal || goalUpdate) && (
             <div className="flex items-center gap-1.5 text-zv-primary truncate font-medium">
               <IconTarget size={13} className="text-zv-secondary shrink-0" />
-              <span className="truncate">{goalUpdate.message}</span>
-              {typeof goalUpdate.progress === 'number' && (
+              <span className="truncate">{parsedGoal?.title ?? goalUpdate?.message}</span>
+              {parsedGoal && (
+                <span className="font-mono text-[10px] text-zv-muted uppercase shrink-0">
+                  {t(GOAL_STATUS_LABEL_KEYS[parsedGoal.status])}
+                </span>
+              )}
+              {typeof goalUpdate?.progress === 'number' && (
                 <span className="font-mono text-[10px] text-zv-muted">
                   {Math.round(goalUpdate.progress * 100)}%
                 </span>

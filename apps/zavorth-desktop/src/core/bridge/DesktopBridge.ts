@@ -103,6 +103,7 @@ export interface DesktopBridge {
   readonly terminalClose: (payload: TerminalClosePayload) => Promise<void>;
   readonly terminalAttach: (sessionId: string) => Promise<void>;
   readonly openInTerminal: (request: OpenInTerminalRequest) => Promise<OpenInTerminalResult>;
+  readonly petOverlayOpen: (request: unknown) => Promise<{ ok: boolean; bounds?: { x: number; y: number; width: number; height: number } }>;
   readonly onTerminalData: (sessionId: string, callback: (data: string) => void) => () => void;
   readonly onTerminalExit: (sessionId: string, callback: (exitCode: number) => void) => () => void;
 
@@ -359,6 +360,16 @@ class SovereignDesktopBridge implements DesktopBridge {
   /** Open a session in the user's own terminal emulator (external TUI). */
   async openInTerminal(request: OpenInTerminalRequest): Promise<OpenInTerminalResult> {
     return this.ipcInvoke<OpenInTerminalResult, OpenInTerminalRequest>(IPC_CHANNELS.OPEN_IN_TERMINAL, request);
+  }
+
+  /** Open (or raise) the pet overlay surface. */
+  async petOverlayOpen(
+    request: unknown,
+  ): Promise<{ ok: boolean; bounds?: { x: number; y: number; width: number; height: number } }> {
+    return this.ipcInvoke(IPC_CHANNELS.PET_OVERLAY_OPEN, request) as Promise<{
+      ok: boolean;
+      bounds?: { x: number; y: number; width: number; height: number };
+    }>;
   }
 
   onTerminalData(sessionId: string, callback: (data: string) => void): () => void {

@@ -13,6 +13,23 @@ const native = vi.hoisted(() => ({
 
 vi.mock('electron', () => ({
   BrowserWindow: class {},
+  app: { getAppPath: () => 'C:\\app' },
+  globalShortcut: {
+    register: () => true,
+    unregister: () => undefined,
+    isRegistered: () => false,
+  },
+  screen: {
+    getPrimaryDisplay: () => ({
+      bounds: { x: 0, y: 0, width: 1920, height: 1080 },
+      workArea: { x: 0, y: 0, width: 1920, height: 1040 },
+    }),
+    getDisplayNearestPoint: () => ({
+      bounds: { x: 0, y: 0, width: 1920, height: 1080 },
+      workArea: { x: 0, y: 0, width: 1920, height: 1040 },
+    }),
+    getCursorScreenPoint: () => ({ x: 0, y: 0 }),
+  },
   ipcMain: {
     handle: (channel: string, handler: (event: IpcMainInvokeEvent, payload: unknown) => unknown) => {
       native.handlers.set(channel, handler);

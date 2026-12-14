@@ -700,6 +700,7 @@ async function createMainWindow(): Promise<BrowserWindow> {
       },
     });
     petOverlayWindow.setAlwaysOnTop(true, process.platform === 'darwin' ? 'floating' : 'screen-saver');
+    registerFindInPageWindow(petOverlayWindow);
     petOverlayWindow.once('ready-to-show', () => petOverlayWindow?.showInactive());
     petOverlayWindow.on('closed', () => {
       petOverlayWindow = null;

@@ -5,6 +5,8 @@ import {
   playCompletionSound,
   playWakeSound,
   setAudioMuted,
+  startThinkingSound,
+  stopThinkingSound,
   triggerHaptic,
 } from '@zavorth/ui';
 import { readScopedSetting, writeScopedSetting } from '@/core/settings/ScopedSettingsStore';
@@ -89,6 +91,20 @@ export function playTurnCompletionCue(): void {
 
 export function playTurnErrorCue(): void {
   triggerHaptic('error');
+}
+
+/** Looping thinking bed while a turn streams (same gate as the other cues). */
+export function startThinkingCue(): void {
+  if (!completionSoundEnabledStore.get() || hapticsMutedStore.get()) {
+    return;
+  }
+  setAudioMuted(false);
+  resumeAudioIfSuspended();
+  startThinkingSound();
+}
+
+export function stopThinkingCue(): void {
+  stopThinkingSound();
 }
 
 export function playVoiceWakeCue(): void {

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { middleClickHandlers } from '@/core/input/middleClick';
 import { useStore } from '@nanostores/react';
 import {
   IconAlertCircle,
@@ -1819,6 +1820,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
               return (
                 <div
                   key={tab.path}
+                  {...middleClickHandlers(() => closeFileTab(tab.path))}
                   onClick={() => selectActiveTab(tab.path)}
                   className={`group flex h-full shrink-0 items-center gap-1.5 border-r border-white/[0.05] pl-3 pr-2 text-[12px] transition-colors cursor-pointer ${
                     isActive

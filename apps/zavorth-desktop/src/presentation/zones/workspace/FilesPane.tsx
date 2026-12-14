@@ -24,6 +24,7 @@ import {
   IconEye,
 } from '@tabler/icons-react';
 import type { RightRailTab } from './DevPreviewPane';
+import { middleClickHandlers } from '@/core/input/middleClick';
 import { ZavorthCodeEditor } from '../ide/ZavorthCodeEditor';
 import {
   fileTreeStore,
@@ -918,6 +919,12 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                 <div
                   key={file.path}
                   data-tabpath={file.path}
+                  {...middleClickHandlers(() => {
+                    closeFileTab(file.path);
+                    if (previewTabPath === file.path) {
+                      setPreviewTabPath(null);
+                    }
+                  })}
                   onClick={() => selectActiveTab(file.path)}
                   onDoubleClick={() => pinTab(file.path)}
                   className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-t-md text-[11.5px] cursor-pointer transition-colors border-t border-x ${

@@ -19,6 +19,7 @@ import {
 import { initializeGateway, shutdownGateway } from './core/gateway';
 import { initializeCustomTheme, syncThemeWithUi } from './core/theme/CustomThemeBus';
 import { rendererLogger } from './core/logging/rendererLogger.js';
+import { initializeInputModality } from './core/input/InputModality';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -28,6 +29,7 @@ if (!rootElement) {
 startNativeChromeSync();
 initializeRuntimeBrowserAuth();
 initializeCustomTheme();
+initializeInputModality();
 
 /** The overrides of a locale that has none, kept stable between renders. */
 const NO_OVERRIDES: Readonly<Record<string, string>> = {};

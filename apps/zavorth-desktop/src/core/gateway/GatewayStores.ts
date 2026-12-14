@@ -34,6 +34,7 @@ import { parseSlideDeckDocument } from '../studio/slideDeckParser';
 import { openRightPaneTab } from '../workspace/workspaceLayoutStorage';
 import type { DesktopWidgetSpec } from '../prism/contracts';
 import { normalizeSessionLiveSteps } from '../session/liveStepsNormalizer';
+import { applyGoalStatusText } from '../session/goals';
 import {
   inferErrorSurface,
   userFacingErrorMessage,
@@ -1918,6 +1919,9 @@ function subscribeToolAndTelemetryEvents(
         ...sessionStatusUpdatesStore.get(),
         [event.sessionId]: event,
       });
+      if (event.kind === 'goal') {
+        applyGoalStatusText(event.sessionId, event.message ?? '');
+      }
       if (isRelevantSession(event.sessionId) && event.kind === 'compacting') {
         compactionNoticeStore.set({
           active: true,

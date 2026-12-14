@@ -123,7 +123,10 @@ import { extractMarkdownTablesFromMessages } from '../../../core/workspace/markd
 import {
   playTurnCompletionCue,
   playTurnErrorCue,
+  startThinkingCue,
+  stopThinkingCue,
 } from '@/core/motion/CompletionSoundBus';
+import { readScopedSetting } from '@/core/settings/ScopedSettingsStore';
 import {
   $voiceNarrationEnabled,
   $isSpeakingNarration,
@@ -171,6 +174,10 @@ export interface ChatStreamViewProps {
   readonly onOpenFiles?: () => void;
   readonly onInspectToolCall?: (tool: unknown) => void;
 }
+
+/** The six iOS-style tapbacks (legacy set): one reaction per message, re-tap retracts. */
+export const TAPBACK_REACTIONS = ['❤️', '👍', '👎', '😂', '‼️', '❓'] as const;
+export type TapbackReaction = (typeof TAPBACK_REACTIONS)[number];
 
 export const DEFAULT_WINDOW_SIZE = 120;
 export const WINDOW_INCREMENT_PAGE = 100;
@@ -520,13 +527,25 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
       setSpeakingMessageId(null);
     }
   }, [isSpeakingNarration, speakingMessageId]);
-  const [reactionsByMessageId, setReactionsByMessageId] = useState<
-    Readonly<Record<string, 'up' | 'down'>>
-  >(() => {
+  const [reactionsEnabled] = useState<boolean>(() =>
+    readScopedSetting('chat.reactions_enabled', true, { scope: 'global' }),
+  );
+  const [reactionsByMessageId, setReactionsByMessageId] = useState<Readonly<Record<string, string>>>(() => {
     try {
       if (typeof localStorage !== 'undefined') {
         const raw = localStorage.getItem('zavorth:message-reactions');
-        if (raw) return JSON.parse(raw) as Record<string, 'up' | 'down'>;
+        if (raw) {
+          const parsed = JSON.parse(raw) as Record<string, string>;
+          const migrated: Record<string, string> = {};
+          for (const [msgId, value] of Object.entries(parsed)) {
+            // Legacy thumbs-only values migrate to their tapback glyphs.
+            const glyph = value === 'up' ? '👍' : value === 'down' ? '👎' : value;
+            if (TAPBACK_REACTIONS.includes(glyph as (typeof TAPBACK_REACTIONS)[number])) {
+              migrated[msgId] = glyph;
+            }
+          }
+          return migrated;
+        }
       }
     } catch (error) { rendererLogger.debug('ignore storage failure', error); }
     return {};
@@ -724,7 +743,12 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   useEffect(() => {
     const wasStreaming = wasStreamingCueRef.current;
     wasStreamingCueRef.current = isStreaming;
+    if (!wasStreaming && isStreaming) {
+      startThinkingCue();
+      return;
+    }
     if (!wasStreaming || isStreaming) return;
+    stopThinkingCue();
     const latestAssistant = [...rawMessages].reverse().find((msg) => msg.role === 'assistant');
     const latestFailed = Boolean(
       latestAssistant &&
@@ -741,9 +765,32 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   // Windowing state: start with DEFAULT_WINDOW_SIZE (120)
   const [visibleCount, setVisibleCount] = useState<number>(DEFAULT_WINDOW_SIZE);
 
-  // Reset window size on session change
+  // Reset window size on session change; restore this session's reading
+  // position (distance from bottom) after layout settles.
   useEffect(() => {
     setVisibleCount(DEFAULT_WINDOW_SIZE);
+    const saved = targetSessionId ? scrollBySessionRef.current.get(targetSessionId) : undefined;
+    if (!saved) {
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      const container = containerRef.current;
+      if (!container) return;
+      if (saved.following) {
+        container.scrollTop = container.scrollHeight;
+        followIntentRef.current = resumeFollowIntent();
+        isNearBottomRef.current = true;
+        setIsFollowPaused(false);
+        setShowJumpToBottom(false);
+      } else {
+        container.scrollTop = Math.max(0, container.scrollHeight - container.clientHeight - saved.distanceFromBottom);
+        setIsFollowPaused(true);
+        setShowJumpToBottom(rawMessages.length > 0);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+    // rawMessages intentionally excluded: restore runs once per switch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetSessionId]);
 
   const { visibleMessages, hiddenCount } = useMemo(
@@ -853,9 +900,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   );
 
   const toggleMessageReaction = useCallback(
-    (msgId: string, reaction: 'up' | 'down') => {
+    (msgId: string, reaction: string) => {
       setReactionsByMessageId((prev) => {
-        const next: Record<string, 'up' | 'down'> = { ...prev };
+        const next: Record<string, string> = { ...prev };
         if (next[msgId] === reaction) {
           delete next[msgId];
         } else {
@@ -882,6 +929,11 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const followIntentRef = useRef<FollowIntentState>(createFollowIntentState());
   const isNearBottomRef = useRef(true);
+  // Per-session reading position (distance from bottom + follow intent),
+  // restored on switch-back. In-memory for this slice.
+  const scrollBySessionRef = useRef(new Map<string, { readonly distanceFromBottom: number; readonly following: boolean }>());
+  const targetSessionIdRef = useRef(targetSessionId);
+  targetSessionIdRef.current = targetSessionId;
   const [showJumpToBottom, setShowJumpToBottom] = useState(false);
   const [isFollowPaused, setIsFollowPaused] = useState(false);
 
@@ -940,6 +992,13 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     isNearBottomRef.current = next.following;
     setIsFollowPaused(!next.following);
     setShowJumpToBottom(!next.following && rawMessages.length > 0);
+    const sessionId = targetSessionIdRef.current;
+    if (sessionId) {
+      scrollBySessionRef.current.set(sessionId, {
+        distanceFromBottom: Math.max(0, distanceToBottom),
+        following: next.following,
+      });
+    }
   }, [rawMessages.length]);
 
   const scrollToBottom = useCallback(() => {
@@ -2661,34 +2720,44 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                               onRewind={() => setRewindTarget({ isOpen: true, messageIndex: idx })}
                             />
                             <span className="w-px h-3 bg-zv-line mx-0.5" aria-hidden="true" />
-                            <button
-                              type="button"
-                              data-testid="chat-msg-reaction-up"
-                              onClick={() => toggleMessageReaction(msg.id, 'up')}
-                              className={`p-0.5 transition-colors cursor-pointer ${
-                                reactionsByMessageId[msg.id] === 'up'
-                                  ? 'text-zv-accent'
-                                  : 'hover:text-zv-primary'
-                              }`}
-                              title={t('chat.action.helpful')}
-                              aria-label={t('chat.action.helpful')}
-                            >
-                              <IconThumbUp size={11} />
-                            </button>
-                            <button
-                              type="button"
-                              data-testid="chat-msg-reaction-down"
-                              onClick={() => toggleMessageReaction(msg.id, 'down')}
-                              className={`p-0.5 transition-colors cursor-pointer ${
-                                reactionsByMessageId[msg.id] === 'down'
-                                  ? 'text-zv-danger'
-                                  : 'hover:text-zv-primary'
-                              }`}
-                              title={t('chat.action.notHelpful')}
-                              aria-label={t('chat.action.notHelpful')}
-                            >
-                              <IconThumbDown size={11} />
-                            </button>
+                            {reactionsEnabled &&
+                              TAPBACK_REACTIONS.map((reaction, reactionIndex) => {
+                                const isActive = reactionsByMessageId[msg.id] === reaction;
+                                const label =
+                                  reaction === '👍'
+                                    ? t('chat.action.helpful')
+                                    : reaction === '👎'
+                                      ? t('chat.action.notHelpful')
+                                      : reaction;
+                                return (
+                                  <button
+                                    key={reaction}
+                                    type="button"
+                                    data-testid={
+                                      reaction === '👍'
+                                        ? 'chat-msg-reaction-up'
+                                        : reaction === '👎'
+                                          ? 'chat-msg-reaction-down'
+                                          : `chat-msg-reaction-${reactionIndex}`
+                                    }
+                                    onClick={() => toggleMessageReaction(msg.id, reaction)}
+                                    className={`p-0.5 transition-colors cursor-pointer text-[11px] leading-none ${
+                                      isActive ? 'text-zv-accent' : 'hover:text-zv-primary'
+                                    }`}
+                                    title={label}
+                                    aria-label={label}
+                                    aria-pressed={isActive}
+                                  >
+                                    {reaction === '👍' ? (
+                                      <IconThumbUp size={11} />
+                                    ) : reaction === '👎' ? (
+                                      <IconThumbDown size={11} />
+                                    ) : (
+                                      reaction
+                                    )}
+                                  </button>
+                                );
+                              })}
                           </div>
                         ) : null}
                       </div>

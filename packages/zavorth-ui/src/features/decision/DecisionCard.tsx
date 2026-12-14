@@ -13,6 +13,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { localeDirection, useLocale, useTranslator } from '../../i18n';
+import { approvalKeyAction } from './approvalKeys';
 
 export type DecisionCardStatus =
   | 'pending'
@@ -375,10 +376,36 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>): void => {
-    if (!isPending || busy || !hasCustomQuestions || !currentQuestion) return;
+    if (!isPending || busy) return;
     const target = event.target as HTMLElement | null;
     if (target?.closest('input, textarea, select')) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+    // Plain approve/reject card (no custom questions): Enter/Esc decide.
+    if (!hasCustomQuestions || !currentQuestion) {
+      const action = approvalKeyAction({
+        key: event.key,
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+        altKey: event.altKey,
+        repeat: event.repeat,
+        isComposing: event.nativeEvent.isComposing,
+        targetIsButton: Boolean(target?.closest('button')),
+      });
+      if (action === 'approve' && onApprove) {
+        event.preventDefault();
+        markFocusForDecision();
+        onApprove();
+        return;
+      }
+      if (action === 'reject' && onReject) {
+        event.preventDefault();
+        markFocusForDecision();
+        onReject();
+        return;
+      }
+      return;
+    }
 
     if (isMultiStep && event.key === 'ArrowLeft' && safeStepIndex > 0) {
       event.preventDefault();

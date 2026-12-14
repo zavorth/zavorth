@@ -15,6 +15,7 @@ import {
   findBarQueryStore,
   setFindBarQuery,
 } from '@/core/shell/LayoutBus';
+import { activeSurfaceStore } from '@/core/shell/SurfaceBus';
 
 function createDesktopFindPort(): FindInPagePort {
   return {
@@ -165,6 +166,27 @@ export const FindBar: React.FC<FindBarProps> = ({ port }) => {
     setMatch({ ordinal: 0, count: 0 });
     void controller.setQuery(query).catch(() => {});
   }, [isOpen, query, controller]);
+
+  // Scope: native find searches the whole document. When the active
+  // renderer surface changes, restart the query so matches cannot stay
+  // anchored to the previous surface's DOM.
+  const activeSurface = useStore(activeSurfaceStore);
+  const previousSurfaceRef = useRef(activeSurface);
+  const queryRef = useRef(query);
+  queryRef.current = query;
+  useEffect(() => {
+    if (previousSurfaceRef.current === activeSurface) {
+      return;
+    }
+    previousSurfaceRef.current = activeSurface;
+    if (!isOpenRef.current || !queryRef.current.trim()) {
+      return;
+    }
+    void controller
+      .close()
+      .then(() => controller.setQuery(queryRef.current))
+      .catch(() => undefined);
+  }, [activeSurface, controller]);
 
   const handleClose = (): void => {
     pendingOpenFocusRef.current = false;

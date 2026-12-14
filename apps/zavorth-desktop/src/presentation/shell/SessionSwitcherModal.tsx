@@ -29,6 +29,17 @@ export const SessionSwitcherModal: React.FC = () => {
     return combined.slice(0, 8);
   }, [botSessions, sessions]);
 
+  // External open seam (e.g. the composer's /resume slash command).
+  useEffect(() => {
+    const handleOpenRequest = (): void => {
+      const currentIdx = recentSessions.findIndex((s) => s.id === activeSessionId);
+      setSelectedIndex(currentIdx >= 0 ? currentIdx : 0);
+      setIsOpen(true);
+    };
+    window.addEventListener('zavorth:open-session-switcher', handleOpenRequest);
+    return () => window.removeEventListener('zavorth:open-session-switcher', handleOpenRequest);
+  }, [recentSessions, activeSessionId]);
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey && event.key === 'Tab') {
