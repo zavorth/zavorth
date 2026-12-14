@@ -153,3 +153,33 @@ Every completed Zavorth turn now reports real tokens (11k-135k input
 tokens per turn across runs). Remaining variance is provider-side
 (429 quota, model format instability on long trajectories); the product
 now extracts the emulated form when it happens instead of leaking it.
+
+## Addendum: Phase 5 desktop-surface proof (2026-12-13/14)
+
+Phase 5 proves the operator-facing flows on the real renderer components
+(jsdom, no mocked UI), not on prose:
+
+- **LaTeX math** (`packages/zavorth-ui/tests/rich-message-math.test.tsx`):
+  the real `RichMessageBody` renders inline `$...$`, `\(...\)` and
+  `$$...$$` through KaTeX (`.katex`), display `$$`/`\[...\]` blocks and
+  `\begin{aligned}` environments as `.katex-display`, keeps currency
+  (`$100`) as text, and never crashes on invalid LaTeX. Display
+  environments open a new markdown block, so they follow a blank line,
+  exactly as models emit them.
+- **/grill-me clarify dock** (`apps/zavorth-desktop/tests/clarify-dock.test.tsx`):
+  the real `ClarifyDock` returns the selected option, returns write-in
+  answers, steps through a three-question grill returning every answer in
+  question order (multi-select included), and skips without submitting.
+- Already covered at the same level by existing suites: Prism quiz and
+  native widget renderers (`prism-native-renderers`), /btw side query
+  create/poll/cleanup (`side-query`), spoken-language override and
+  markdown stripping (`desktop-enhancements`), PrismUI chat toggle
+  (`AgentRunToolResolverDeclarative`, Phase 3).
+
+Live attempt recorded honestly: the Electron app was launched against the
+Vite dev server (Electron 40, window rendered its Standby shell), but the
+desktop gateway transport expects an external-executor WebSocket gateway
+on 127.0.0.1:18789 that no repository script starts, so a scripted live
+chat could not be completed in this environment; the renderer-level proofs
+above stand in for the manual screencast and do not depend on a running
+model.
