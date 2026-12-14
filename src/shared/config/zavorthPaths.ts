@@ -28,3 +28,14 @@ export function resolveZavorthDataDir(fallbackBase: string, ...segments: string[
     : fallbackBase;
   return path.join(baseRoot, 'data', ...segments);
 }
+
+export type ExecutionPipelineMode = 'unified' | 'legacy';
+
+/**
+ * Resolves the turn execution pipeline feature flag (`ZAVORTH_EXECUTION_PIPELINE`).
+ * Defaults to `'unified'`; `'legacy'` acts strictly on turn dispatch seams.
+ */
+export function resolveExecutionPipelineMode(): ExecutionPipelineMode {
+  const raw = envString('ZAVORTH_EXECUTION_PIPELINE')?.trim().toLowerCase();
+  return raw === 'legacy' ? 'legacy' : 'unified';
+}

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { standardWorkspaceBlocklist } from '../../../workspace/index.js';
+import { assertSafeRawPathInput } from '../../../execution/infrastructure/environment/LocalExecutionEnvironment.js';
 
 export class WorkspacePathGuard {
   private readonly rootPath: string;
@@ -23,7 +24,7 @@ export class WorkspacePathGuard {
     }
 
     // Get realpath of root
-    this.rootPath = fs.realpathSync(resolvedRoot);
+    this.rootPath = fs.realpathSync.native(resolvedRoot);
 
     // Reject dangerous system/filesystem roots
     const normalizedRoot = this.rootPath.replace(/\\/g, '/').toLowerCase();
@@ -40,11 +41,14 @@ export class WorkspacePathGuard {
 
   private validateContainment(targetPath: string): void {
     const resolved = path.resolve(targetPath);
-    const relative = path.relative(this.rootPath, resolved);
+    const isWin = process.platform === 'win32';
+    const normRoot = isWin ? this.rootPath.toLowerCase() : this.rootPath;
+    const normResolved = isWin ? resolved.toLowerCase() : resolved;
+    const relative = path.relative(normRoot, normResolved);
     if (relative.startsWith('..') || path.isAbsolute(relative)) {
       throw new Error('Path traversal detected or path outside workspace');
     }
-    if (!resolved.startsWith(this.rootPath + path.sep) && resolved !== this.rootPath) {
+    if (!normResolved.startsWith(normRoot + path.sep) && normResolved !== normRoot) {
       throw new Error('Path traversal detected or path outside workspace');
     }
   }
@@ -85,16 +89,17 @@ export class WorkspacePathGuard {
     if (!inputPath) {
       throw new Error('Input path is required.');
     }
+    assertSafeRawPathInput(inputPath);
     const resolvedPath = path.resolve(this.rootPath, inputPath);
     this.validateContainment(resolvedPath);
     if (!fs.existsSync(resolvedPath)) {
       throw new Error(`Path does not exist: ${inputPath}`);
     }
-    const realPath = fs.realpathSync(resolvedPath);
+    const realPath = fs.realpathSync.native(resolvedPath);
     this.validateRealPathContainment(realPath, inputPath);
     this.validateBlocklist(resolvedPath);
     this.validateBlocklist(realPath);
-    return resolvedPath;
+    return realPath;
   }
 
   /**

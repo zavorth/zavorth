@@ -18,7 +18,7 @@ import type { IContainerEngine } from '../../../domain/ports/IContainerEngine.js
 const WORKER_SOURCE = `
 const { parentPort, workerData } = require('worker_threads');
 
-function normalizeReturnValue(value: unknown): string {
+function normalizeReturnValue(value) {
   if (typeof value === 'bigint') return value.toString();
   if (value === undefined || value === null) return '';
   if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'string') return String(value);
@@ -43,7 +43,7 @@ function normalizeReturnValue(value: unknown): string {
     const args = Array.isArray(workerData.args) ? workerData.args.map(Number).filter(Number.isFinite) : [];
     const result = exportValue(...args);
     parentPort.postMessage({ ok: true, selectedExport, returnValue: normalizeReturnValue(result) });
-  } catch (error: unknown) {
+  } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
     parentPort.postMessage({ ok: false, error: msg });
   }
@@ -52,6 +52,7 @@ function normalizeReturnValue(value: unknown): string {
 
 export class WasmEngine implements IContainerEngine {
   public readonly name = 'wasm';
+  private readonly instances = new Map<string, { readonly moduleBase64: string; readonly exportName: string | null }>();
   public readonly capabilities: EngineCapabilities = {
     exec: true,
     attach: false,
@@ -88,6 +89,7 @@ export class WasmEngine implements IContainerEngine {
         : undefined,
     };
 
+    this.instances.set(id, { moduleBase64, exportName });
     logger.info('[WasmEngine] Created Wasm instance', { id, exportName });
 
     return handle;
@@ -98,8 +100,9 @@ export class WasmEngine implements IContainerEngine {
     request: ExecRequest,
   ): Promise<ExecResult> {
     const startedAt = Date.now();
-    const moduleBase64 = request.env?.['WASM_MODULE_BASE64'] ?? '';
-    const exportName = request.env?.['WASM_EXPORT_NAME'] ?? null;
+    const stored = this.instances.get(handle.id);
+    const moduleBase64 = request.env?.['WASM_MODULE_BASE64'] ?? stored?.moduleBase64 ?? '';
+    const exportName = request.env?.['WASM_EXPORT_NAME'] ?? stored?.exportName ?? (request.command || null);
 
     if (!moduleBase64) {
       return {
@@ -133,7 +136,7 @@ export class WasmEngine implements IContainerEngine {
   }
 
   public async remove(handle: ContainerHandle): Promise<void> {
-    // Worker threads are short-lived; nothing persistent to clean up
+    this.instances.delete(handle.id);
     logger.info('[WasmEngine] Removed Wasm instance', { id: handle.id });
   }
 

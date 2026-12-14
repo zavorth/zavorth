@@ -711,6 +711,10 @@ export class AgentRunNativeToolLoopService {
             'workspace.list',
             'glob',
             'grep',
+            'update_steps',
+            'capability_search',
+            'capability_describe',
+            'zavorth_show_widget',
           ]).has(toolCall.name.toLowerCase());
           const responseContentHaveUntrustedMarker = containsUntrustedContentMarker(result.response.content);
           const influencedByUntrustedContent =

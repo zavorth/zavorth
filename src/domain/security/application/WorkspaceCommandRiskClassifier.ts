@@ -86,6 +86,11 @@ export class WorkspaceCommandRiskClassifier {
       return 'CRITICAL';
     }
 
+    // Reject shell injection metacharacters, subshells, newlines, and LOLBins.
+    if (this.containsDangerousShellInjection(trimmed)) {
+      return 'CRITICAL';
+    }
+
     // Check for specific dangerous commands (rm -rf, del /s, Remove-Item -Recurse, format, shutdown)
     if (this.isDestructiveCommand(trimmed)) {
       return 'CRITICAL';
@@ -375,6 +380,28 @@ export class WorkspaceCommandRiskClassifier {
       return true;
     }
 
+    return false;
+  }
+
+  private containsDangerousShellInjection(command: string): boolean {
+    if (/[\r\n]/.test(command)) {
+      return true;
+    }
+    if (/\$\(|`/.test(command)) {
+      return true;
+    }
+    if (/(?:^|\s)&(?:\s|$)/.test(command) || /(?<!\d)>>?(?!&)/.test(command)) {
+      return true;
+    }
+    if (/\b(?:powershell|pwsh)\b[^\n]*\s-(?:enc|encodedcommand)\b/i.test(command)) {
+      return true;
+    }
+    if (/\b(?:cmd(?:\.exe)?\s+\/c|mshta|rundll32|cscript|wscript|certutil)\b/i.test(command)) {
+      return true;
+    }
+    if (/\bgit\b[^\n]*\s-c\s+core\.sshcommand\s*=/i.test(command)) {
+      return true;
+    }
     return false;
   }
 

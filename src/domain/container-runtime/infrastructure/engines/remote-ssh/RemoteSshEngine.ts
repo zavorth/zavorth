@@ -4,7 +4,15 @@
  * SSH, useful for offloading sandbox workloads to another machine.
  * No local container creation; "create" establishes an SSH session placeholder.
  */
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { logger } from '../../../../../logger.js';
+import {
+  buildSafeRemoteCommand,
+  validateSshTarget,
+} from '../../../../execution/infrastructure/environment/RemoteEnvironmentUtils.js';
+
+const execFileAsync = promisify(execFile);
 import { spawnCommand } from '../../../../../shared/runtime/core/CommandSpawn.js';
 import type {
   ContainerHandle,
@@ -120,28 +128,26 @@ export class RemoteSshEngine implements IContainerEngine {
 
     const startedAt = Date.now();
     const sshArgs = this.buildSshArgs();
-    const remoteCommand = [request.command, ...(request.args ?? [])].join(' ');
+    const remoteCommand = buildSafeRemoteCommand(request.command, request.args ?? []);
 
     try {
-      const { execFileSync } = await import('child_process');
-      const output = execFileSync('ssh', [...sshArgs, remoteCommand], {
+      const { stdout, stderr } = await execFileAsync('ssh', [...sshArgs, remoteCommand], {
         encoding: 'utf8',
-        stdio: ['pipe', 'pipe', 'pipe'],
         timeout: request.timeoutMs ?? 30_000,
         env: this.buildSshEnv(),
       });
 
       return {
-        stdout: String(output || ''),
-        stderr: '',
+        stdout: String(stdout || ''),
+        stderr: String(stderr || ''),
         exitCode: 0,
         durationMs: Date.now() - startedAt,
       };
     } catch (error: unknown) {
-      const execError = error as { stdout?: string | Buffer; stderr?: string | Buffer; status?: number | null };
+      const execError = error as { stdout?: string | Buffer; stderr?: string | Buffer; code?: number | string | null };
       const stdout = execError.stdout ? String(execError.stdout) : '';
       const stderr = execError.stderr ? String(execError.stderr) : String(error);
-      const exitCode = typeof execError.status === 'number' ? execError.status : -1;
+      const exitCode = typeof execError.code === 'number' ? execError.code : -1;
 
       logger.error('[RemoteSshEngine] Remote exec failed', {
         id: handle.id,
@@ -170,14 +176,20 @@ export class RemoteSshEngine implements IContainerEngine {
   // -------- private --------
 
   private buildSshArgs(): string[] {
+    const validated = validateSshTarget({
+      user: this.options.user,
+      host: this.options.host,
+      port: this.options.port,
+    });
     const args: string[] = [];
-    args.push('-p', String(this.options.port));
-    args.push('-o', 'StrictHostKeyChecking=no');
+    args.push('-p', String(validated.port));
+    args.push('-o', 'StrictHostKeyChecking=accept-new');
+    args.push('-o', 'BatchMode=yes');
     args.push('-o', 'ConnectTimeout=' + Math.max(1, Math.floor(this.options.connectTimeoutMs / 1000)));
     if (this.options.keyPath) {
       args.push('-i', this.options.keyPath);
     }
-    args.push(`${this.options.user}@${this.options.host}`);
+    args.push(`${validated.user}@${validated.host}`);
     return args;
   }
 

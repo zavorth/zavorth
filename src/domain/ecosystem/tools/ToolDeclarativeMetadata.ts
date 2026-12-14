@@ -15,6 +15,28 @@ export type ToolTrustLevel = (typeof TOOL_TRUST_LEVELS)[number];
 export const TOOL_EXPOSURE_MODES = ['always', 'on-demand'] as const;
 export type ToolExposureMode = (typeof TOOL_EXPOSURE_MODES)[number];
 
+export const TOOL_EFFECT_CLASSES = [
+  'ephemeral_ui_state',
+  'observation',
+  'workspace_mutation',
+  'external_egress',
+  'shell_exec',
+  'secret_access',
+  'selfmod',
+] as const;
+export type ToolEffectClass = (typeof TOOL_EFFECT_CLASSES)[number];
+
+export const EPHEMERAL_UI_STATE_TOOLS: ReadonlySet<string> = new Set([
+  'update_steps',
+  'capability_search',
+  'capability_describe',
+  'zavorth_show_widget',
+]);
+
+export function isEphemeralUiStateTool(toolName: string): boolean {
+  return EPHEMERAL_UI_STATE_TOOLS.has(toolName.trim().toLowerCase());
+}
+
 const TAG_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 
 export const toolDeclarativeMetadataSchema = z
@@ -23,6 +45,7 @@ export const toolDeclarativeMetadataSchema = z
     requiredTrustLevel: z.enum(TOOL_TRUST_LEVELS),
     tags: z.array(z.string().min(1).regex(TAG_PATTERN)).min(1),
     exposure: z.enum(TOOL_EXPOSURE_MODES),
+    effectClass: z.enum(TOOL_EFFECT_CLASSES).optional(),
   })
   .strict();
 

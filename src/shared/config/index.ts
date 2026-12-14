@@ -64,6 +64,8 @@ export {
 export type { EnvironmentOverlay } from './processEnvironment.js';
 
 export {
+  resolveExecutionPipelineMode,
   resolveZavorthDataDir,
   resolveZavorthHomeDir,
+  type ExecutionPipelineMode,
 } from './zavorthPaths.js';
