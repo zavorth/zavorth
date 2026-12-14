@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   IconSearch,
   IconPin,
@@ -225,6 +225,28 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   const [renameValue, setRenameValue] = useState('');
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [actionsMenuSessionId, setActionsMenuSessionId] = useState<string | null>(null);
+  const [triageMenuOpen, setTriageMenuOpen] = useState(false);
+  const triageMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!triageMenuOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (triageMenuRef.current && !triageMenuRef.current.contains(event.target as Node)) {
+        setTriageMenuOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setTriageMenuOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [triageMenuOpen]);
 
   useEffect(() => {
     if (!actionsMenuSessionId) return;
@@ -1105,46 +1127,101 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
           onSelectTriageFilter &&
           (activeTriageFilter !== 'all' ||
             triagePills.some((pill) => pill.id !== 'all' && pill.count > 0)) && (
-            <div
-              data-testid="sidebar-triage-pills"
-              role="tablist"
-              aria-label={triageFilterLabel}
-              className="zv-sidebar-triage-tabs"
-            >
-              {triagePills
-                .filter(
-                  (pill) =>
-                    pill.id === 'all' ||
-                    pill.count > 0 ||
-                    activeTriageFilter === pill.id,
-                )
-                .map((pill) => {
-                  const isSelected = activeTriageFilter === pill.id;
-                  return (
-                    <button
-                      key={pill.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isSelected}
-                      data-testid={`sidebar-triage-pill-${pill.id}`}
-                      onClick={() => onSelectTriageFilter(pill.id)}
-                      className={`zv-sidebar-triage-tab${
-                        isSelected ? ' is-active' : ''
-                      }`}
-                    >
-                      {pill.id !== 'all' && (
-                        <span
-                          aria-hidden="true"
-                          className={`zv-sidebar-triage-tab__dot is-${pill.id}`}
-                        />
-                      )}
-                      <span className="zv-sidebar-triage-tab__label">{pill.label}</span>
-                      {pill.count > 0 && (
-                        <span className="zv-sidebar-triage-tab__count">{pill.count}</span>
-                      )}
-                    </button>
-                  );
-                })}
+            <div ref={triageMenuRef} className="relative">
+              <div
+                data-testid="sidebar-triage-pills"
+                role="tablist"
+                aria-label={triageFilterLabel}
+                className="zv-sidebar-triage-tabs"
+              >
+                {triagePills
+                  .filter(
+                    (pill) =>
+                      pill.id === 'all' ||
+                      pill.count > 0 ||
+                      activeTriageFilter === pill.id,
+                  )
+                  .map((pill) => {
+                    const isSelected = activeTriageFilter === pill.id;
+                    return (
+                      <button
+                        key={pill.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        data-testid={`sidebar-triage-pill-${pill.id}`}
+                        onClick={() => onSelectTriageFilter(pill.id)}
+                        className={`zv-sidebar-triage-tab${
+                          isSelected ? ' is-active' : ''
+                        }`}
+                      >
+                        {pill.id !== 'all' && (
+                          <span
+                            aria-hidden="true"
+                            className={`zv-sidebar-triage-tab__dot is-${pill.id}`}
+                          />
+                        )}
+                        <span className="zv-sidebar-triage-tab__label">{pill.label}</span>
+                        {pill.count > 0 && (
+                          <span className="zv-sidebar-triage-tab__count">{pill.count}</span>
+                        )}
+                      </button>
+                    );
+                  })}
+
+                <button
+                  type="button"
+                  data-testid="sidebar-triage-menu-trigger"
+                  aria-label={triageFilterLabel}
+                  aria-expanded={triageMenuOpen}
+                  onClick={() => setTriageMenuOpen((prev) => !prev)}
+                  className={`zv-sidebar-triage-chevron${triageMenuOpen ? ' is-open' : ''}`}
+                >
+                  <IconChevronDown size={11} />
+                </button>
+              </div>
+
+              {triageMenuOpen && (
+                <div
+                  role="menu"
+                  data-testid="sidebar-triage-menu"
+                  className="zv-sidebar-triage-menu"
+                >
+                  {triagePills.map((pill) => {
+                    const isSelected = activeTriageFilter === pill.id;
+                    return (
+                      <button
+                        key={`menu-${pill.id}`}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={isSelected}
+                        data-testid={`sidebar-triage-option-${pill.id}`}
+                        onClick={() => {
+                          onSelectTriageFilter(pill.id);
+                          setTriageMenuOpen(false);
+                        }}
+                        className={`zv-sidebar-triage-menu-item${isSelected ? ' is-active' : ''}`}
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          {pill.id !== 'all' ? (
+                            <span
+                              aria-hidden="true"
+                              className={`zv-sidebar-triage-tab__dot is-${pill.id}`}
+                            />
+                          ) : (
+                            <span aria-hidden="true" className="w-1.5 h-1.5 shrink-0" />
+                          )}
+                          <span className="truncate">{pill.label}</span>
+                        </span>
+                        <span className="flex items-center gap-1.5 shrink-0">
+                          <span className="zv-sidebar-triage-tab__count">{pill.count}</span>
+                          {isSelected && <IconCheck size={11} className="text-zv-primary" />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         {(() => {
@@ -1333,7 +1410,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
 
         <div className="flex flex-col gap-1">
           {/* Primary Section Header with Filter/Display Button & + New Folder */}
-          <div className="flex items-center justify-between px-1.5 py-1">
+          <div className="group/projects-header flex items-center justify-between px-1.5 py-1">
             {activeGroupingMode === 'project' ? (
               <button
                 type="button"
@@ -1353,7 +1430,13 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
               </span>
             )}
 
-            <div className="flex items-center gap-0.5">
+            <div
+              className={`flex items-center gap-0.5 transition-opacity duration-150 ${
+                displayOptionsOpen || showFilterActiveDot
+                  ? 'opacity-100 pointer-events-auto'
+                  : 'opacity-0 pointer-events-none group-hover/projects-header:opacity-100 group-hover/projects-header:pointer-events-auto group-focus-within/projects-header:opacity-100 group-focus-within/projects-header:pointer-events-auto'
+              }`}
+            >
               <button
                 type="button"
                 onClick={(e) => onOpenDisplayOptions?.(e.currentTarget)}

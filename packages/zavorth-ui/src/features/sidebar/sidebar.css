@@ -101,3 +101,79 @@
   color: var(--zv-alias-text-primary);
   opacity: 0.85;
 }
+
+.zv-sidebar-triage-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 22px;
+  border: 0;
+  border-radius: calc(var(--zv-radius-lg) - 2px);
+  background-color: transparent;
+  color: var(--zv-alias-text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
+    color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
+    transform var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
+}
+
+.zv-sidebar-triage-chevron:hover,
+.zv-sidebar-triage-chevron.is-open {
+  background-color: var(--zv-alias-surface-raised);
+  color: var(--zv-alias-text-primary);
+}
+
+.zv-sidebar-triage-chevron.is-open svg {
+  transform: rotate(180deg);
+}
+
+.zv-sidebar-triage-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 40;
+  min-width: 176px;
+  padding: 4px;
+  border-radius: var(--zv-radius-lg);
+  border: 1px solid var(--zv-alias-border-subtle);
+  background-color: var(--zv-alias-surface-raised);
+  box-shadow: var(--zv-shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.12));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.zv-sidebar-triage-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--zv-space-2);
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--zv-radius-md);
+  background-color: transparent;
+  color: var(--zv-alias-text-secondary);
+  font-family: var(--zv-font-sans);
+  font-size: var(--zv-font-size-xs);
+  font-weight: var(--zv-font-weight-medium);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
+    color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
+}
+
+.zv-sidebar-triage-menu-item:hover {
+  background-color: var(--zv-alias-surface-hover);
+  color: var(--zv-alias-text-primary);
+}
+
+.zv-sidebar-triage-menu-item.is-active {
+  background-color: var(--zv-alias-surface-active);
+  color: var(--zv-alias-text-primary);
+  font-weight: var(--zv-font-weight-semibold);
+}
