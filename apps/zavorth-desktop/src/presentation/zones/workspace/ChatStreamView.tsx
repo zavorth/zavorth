@@ -136,6 +136,10 @@ import {
   threadScrollTargetTop,
   type ThreadScrollState,
 } from '../../../core/session/threadScroll';
+import {
+  buildTurnOffsets,
+  computeVirtualWindow,
+} from '../../../core/session/transcriptVirtualization';
 import { gatewayStatusStore } from '../../../core/shell/LayoutBus';
 
 import { RoomRuleControls } from './RoomRuleControls';
@@ -1054,6 +1058,59 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const [showJumpToBottom, setShowJumpToBottom] = useState(false);
   const [isFollowPaused, setIsFollowPaused] = useState(false);
 
+
+  // Scroll virtualization inside the window above: only turns near the
+  // viewport are mounted; spacers preserve the full scroll height so every
+  // scrollTop-based behavior (follow-tail, load-older anchoring, restore)
+  // keeps working unchanged. Heights are measured after mount and cached.
+  const turnHeightsRef = useRef(new Map<string, number>());
+  const [turnHeightsVersion, setTurnHeightsVersion] = useState(0);
+  const measureScheduleRef = useRef(false);
+  const [scrollViewport, setScrollViewport] = useState<{ top: number; height: number }>({ top: 0, height: 0 });
+  const scrollViewportFrameRef = useRef<number | null>(null);
+  const [forcedTurnId, setForcedTurnId] = useState<string | null>(null);
+
+  const measureTurnNode = useCallback((messageId: string) => (el: HTMLElement | null) => {
+    if (!el) return;
+    const height = el.offsetHeight;
+    if (!(height > 0)) return;
+    const previous = turnHeightsRef.current.get(messageId);
+    if (previous !== undefined && Math.abs(previous - height) < 1) return;
+    turnHeightsRef.current.set(messageId, height);
+    if (!measureScheduleRef.current) {
+      measureScheduleRef.current = true;
+      requestAnimationFrame(() => {
+        measureScheduleRef.current = false;
+        setTurnHeightsVersion((version) => version + 1);
+      });
+    }
+  }, []);
+
+  const forcedTurnIndex = useMemo(() => {
+    if (!forcedTurnId) return null;
+    const index = visibleMessages.findIndex((message) => message.id === forcedTurnId);
+    return index >= 0 ? index : null;
+  }, [forcedTurnId, visibleMessages]);
+
+  const virtualWindow = useMemo(() => {
+    void turnHeightsVersion;
+    const offsets = buildTurnOffsets(
+      visibleMessages.map((message) => turnHeightsRef.current.get(message.id)),
+    );
+    return computeVirtualWindow({
+      offsets,
+      scrollTop: scrollViewport.top,
+      viewportHeightPx: scrollViewport.height,
+      followBottom: !isFollowPaused,
+      forcedIndex: forcedTurnIndex,
+    });
+  }, [visibleMessages, turnHeightsVersion, scrollViewport, isFollowPaused, forcedTurnIndex]);
+
+  const renderedMessages = useMemo(
+    () => visibleMessages.slice(virtualWindow.startIndex, virtualWindow.endIndex),
+    [visibleMessages, virtualWindow],
+  );
+
   const currentScrollStorageKey = useCallback(
     () =>
       threadScrollStorageKey({
@@ -1106,6 +1163,8 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   // last scroll under its own key before the incoming one can replace it.
   useEffect(() => {
     flushScrollPersist();
+    turnHeightsRef.current.clear();
+    setForcedTurnId(null);
     setVisibleCount(DEFAULT_WINDOW_SIZE);
     if (!targetSessionId) return;
     const saved = readThreadScrollState(targetSessionId);
@@ -1137,8 +1196,22 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     const targetEl = container.querySelector(`[data-turn-id="${escapedId}"]`);
     if (targetEl && typeof targetEl.scrollIntoView === 'function') {
       targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
     }
+    // The turn is virtualized out of the mounted slice: force its range to
+    // mount, then the effect below scrolls to it once it exists.
+    setForcedTurnId(turnId);
   }, []);
+
+  useEffect(() => {
+    if (!forcedTurnId) return;
+    const container = containerRef.current;
+    const escapedId = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(forcedTurnId) : forcedTurnId;
+    const targetEl = container?.querySelector(`[data-turn-id="${escapedId}"]`);
+    if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [forcedTurnId, renderedMessages]);
 
   useEffect(() => {
     const onFocusMessage = (event: Event): void => {
@@ -1162,12 +1235,14 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   }, [rawMessages.length]);
 
   const handleContainerWheel = useCallback((e: React.WheelEvent<HTMLDivElement>) => {
+    setForcedTurnId(null);
     if (e.deltaY < 0) {
       pauseAutoFollow('user-scroll');
     }
   }, [pauseAutoFollow]);
 
   const handleContainerTouchStart = useCallback(() => {
+    setForcedTurnId(null);
     pauseAutoFollow('user-scroll');
   }, [pauseAutoFollow]);
 
@@ -1179,6 +1254,16 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 
   const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
     const el = e.currentTarget;
+    if (scrollViewportFrameRef.current === null) {
+      scrollViewportFrameRef.current = requestAnimationFrame(() => {
+        scrollViewportFrameRef.current = null;
+        setScrollViewport((prev) =>
+          prev.top === el.scrollTop && prev.height === el.clientHeight
+            ? prev
+            : { top: el.scrollTop, height: el.clientHeight },
+        );
+      });
+    }
     const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
     const next = reconcileFollowOnScroll(followIntentRef.current, distanceToBottom);
     followIntentRef.current = next;
@@ -2372,10 +2457,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           activeMessageId={activeTimelineTurnId}
           onJumpToMessage={(messageId) => {
             setActiveTimelineTurnId(messageId);
-            const container = containerRef.current;
-            if (!container) return;
-            const target = container.querySelector<HTMLElement>(`[data-turn-id="${messageId}"]`);
-            target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            handleJumpToTurn(messageId);
           }}
         />
       )}
@@ -2625,7 +2707,11 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               </div>
             )}
 
-            {visibleMessages.map((msg, idx) => {
+            {virtualWindow.topSpacerPx > 0 && (
+              <div aria-hidden="true" style={{ height: `${virtualWindow.topSpacerPx}px` }} />
+            )}
+            {renderedMessages.map((msg, sliceIdx) => {
+              const idx = virtualWindow.startIndex + sliceIdx;
               const isLastAssistantMsg =
                 msg.role === 'assistant' && idx === visibleMessages.length - 1;
               const isActivelyStreaming = isStreaming && isLastAssistantMsg;
@@ -2685,6 +2771,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               return (
                 <div
                   key={msg.id}
+                  ref={measureTurnNode(msg.id)}
                   data-turn-id={msg.id}
                   className={`flex flex-col gap-2 transition-colors ${
                     isActiveSearchMatch
@@ -3022,6 +3109,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 </div>
               );
             })}
+            {virtualWindow.bottomSpacerPx > 0 && (
+              <div aria-hidden="true" style={{ height: `${virtualWindow.bottomSpacerPx}px` }} />
+            )}
 
             {isStreaming && visibleMessages[visibleMessages.length - 1]?.role !== 'assistant' && (
               <div

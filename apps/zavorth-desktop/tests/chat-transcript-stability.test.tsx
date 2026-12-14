@@ -83,8 +83,11 @@ describe('ChatStreamView transcript stability', () => {
 
     const turnsBefore = container.querySelectorAll('[data-turn-id]');
     const mathBefore = container.querySelectorAll('[data-testid="math-expression-inline"]');
-    expect(turnsBefore.length).toBe(60);
-    expect(mathBefore.length).toBe(30);
+    // Scroll virtualization mounts only the visible slice (bottom-anchored
+    // while following), so fewer than all 60 turns are in the DOM.
+    expect(turnsBefore.length).toBeGreaterThan(0);
+    expect(turnsBefore.length).toBeLessThan(60);
+    expect(mathBefore.length).toBeGreaterThan(0);
     const nodeById = new Map<string, Element>();
     turnsBefore.forEach((el) => nodeById.set(el.getAttribute('data-turn-id') || '', el));
 
@@ -97,7 +100,7 @@ describe('ChatStreamView transcript stability', () => {
     });
 
     const turnsAfter = container.querySelectorAll('[data-turn-id]');
-    expect(turnsAfter.length).toBe(61);
+    expect(turnsAfter.length).toBeLessThanOrEqual(61);
     expect(container.querySelector('[data-turn-id="m-new"]')).toBeTruthy();
     // Every settled turn kept its exact DOM node (no remount churn).
     turnsAfter.forEach((el) => {
@@ -107,7 +110,10 @@ describe('ChatStreamView transcript stability', () => {
         expect(el).toBe(previous);
       }
     });
-    expect(container.querySelectorAll('[data-testid="math-expression-inline"]').length).toBe(30);
+    // The bottom-anchored slice may drop at most the turns pushed out by
+    // the newly appended message; mounted math elsewhere stays mounted.
+    expect(container.querySelectorAll('[data-testid="math-expression-inline"]').length)
+      .toBeGreaterThanOrEqual(Math.max(0, mathBefore.length - 1));
 
     act(() => root.unmount());
     container.remove();
