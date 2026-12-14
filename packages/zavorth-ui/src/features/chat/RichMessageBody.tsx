@@ -52,6 +52,7 @@ import {
   parseUnifiedDiff,
   type AskDirectiveSpec,
   type ChatFirstActionSpec,
+  type EmbedOutcome,
 } from './embeds';
 
 export {
@@ -129,6 +130,8 @@ export interface RichMessageBodyProps {
   readonly onChatFirstAction?: ((spec: ChatFirstActionSpec) => void | Promise<void>) | undefined;
   readonly onSelectAskOption?: ((answer: string, spec: AskDirectiveSpec) => void | Promise<void>) | undefined;
   readonly onSelectFollowUp?: ((prompt: string) => void | Promise<void>) | undefined;
+  /** Structured outcome reported by interactive embeds (sheet sends, map picks). */
+  readonly onEmbedOutcome?: ((outcome: EmbedOutcome) => void) | undefined;
   readonly onVisualizeTable?: ((prompt: string) => void | Promise<void>) | undefined;
   readonly onOpenCodeInStudio?: ((payload: { readonly language: string; readonly code: string }) => void) | undefined;
   readonly onOpenCodeInBrowser?: ((payload: { readonly language: string; readonly code: string }) => void) | undefined;
@@ -2382,7 +2385,7 @@ const RICH_MESSAGE_BODY_COMPARE_KEYS: readonly (keyof RichMessageBodyProps)[] = 
   'onOpenLightbox', 'onOpenInFiles', 'onOpenFileExternal', 'onOpenUrl',
   'onOpenSources', 'onOpenExternalUrl', 'resolveFaviconUrl',
   'resolveLinkPreview', 'renderCodeContent', 'renderWidget',
-  'onChatFirstAction', 'onSelectAskOption', 'onSelectFollowUp',
+  'onChatFirstAction', 'onSelectAskOption', 'onSelectFollowUp', 'onEmbedOutcome',
   'onVisualizeTable', 'onOpenCodeInStudio', 'onOpenCodeInBrowser',
 ];
 
@@ -2433,6 +2436,7 @@ const RichMessageBodyInner: React.FC<RichMessageBodyProps> = ({
   onChatFirstAction,
   onSelectAskOption,
   onSelectFollowUp,
+  onEmbedOutcome,
   onVisualizeTable,
   onOpenCodeInStudio,
   onOpenCodeInBrowser,
@@ -2742,6 +2746,7 @@ const RichMessageBodyInner: React.FC<RichMessageBodyProps> = ({
                 key={`${uniquePrefix}-sheet-embed-${blockKey++}`}
                 spec={sheetSpec}
                 onSendValues={onSelectFollowUp ? (prompt) => onSelectFollowUp(prompt) : undefined}
+                onOutcome={onEmbedOutcome}
               />,
             );
             continue;
@@ -2756,6 +2761,7 @@ const RichMessageBodyInner: React.FC<RichMessageBodyProps> = ({
                 key={`${uniquePrefix}-map-embed-${blockKey++}`}
                 spec={mapSpec}
                 onOpenUrl={onOpenUrl}
+                onOutcome={onEmbedOutcome}
               />,
             );
             continue;

@@ -9,3 +9,4 @@ export * from './FollowUpChipsEmbed';
 export * from './TimelineEmbed';
 export * from './SheetEmbed';
 export * from './MapEmbed';
+export * from './EmbedCard';

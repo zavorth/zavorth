@@ -5,6 +5,7 @@ import {
   RichMessageBody,
   useStreamingReveal,
   type ChatAttachment,
+  type EmbedOutcome,
   type ChatFirstActionSpec,
   type MediaLightboxItem,
   type ParsedCitation,
@@ -38,7 +39,7 @@ import {
   openUrlInEmbeddedBrowser,
   resolveFaviconDataUrl,
 } from '@/core/workspace/surfaceNavigationStore';
-import { $desktopWidgets } from '@/core/prism/widgetsStore';
+import { $desktopWidgets, recordDesktopWidgetOutcome, upsertDesktopWidget } from '@/core/prism/widgetsStore';
 import { CodeSyntaxView } from './CodeSyntaxView';
 import { PrismWidgetCard } from './prism/PrismWidgetCard';
 import { rendererLogger } from '../../../core/logging/rendererLogger.js';
@@ -171,6 +172,25 @@ const MarkdownRendererInner: React.FC<MarkdownRendererProps> = ({
     [widgets, onWidgetIntent, onOpenLightbox],
   );
 
+  // Embeds (sheet/map) report structured outcomes; persist them through the
+  // same widget store Prism widgets use, so an embed result is durable and
+  // auditable exactly like a widget outcome.
+  const handleEmbedOutcome = useCallback((outcome: EmbedOutcome) => {
+    const raw = `${outcome.kind}::${outcome.summary}`;
+    let hash = 5381;
+    for (let i = 0; i < raw.length; i += 1) {
+      hash = (hash * 33) ^ raw.charCodeAt(i);
+    }
+    const widgetId = `embed_${(hash >>> 0).toString(36)}`;
+    upsertDesktopWidget({
+      id: widgetId,
+      title: outcome.kind,
+      template: outcome.kind === 'sheet' ? 'data-table' : outcome.kind === 'map-marker' ? 'map-view' : undefined,
+      report: outcome.data,
+    });
+    recordDesktopWidgetOutcome(widgetId, outcome);
+  }, []);
+
   const handleChatFirstAction = useCallback(async (spec: ChatFirstActionSpec) => {
     const isBotGroup = spec.kind === 'create-bot-group' || (spec.kind === 'create-room' && spec.scope === 'bots');
     if (isBotGroup) {
@@ -288,6 +308,7 @@ const MarkdownRendererInner: React.FC<MarkdownRendererProps> = ({
       renderCodeContent={handleRenderCodeContent}
       renderWidget={handleRenderWidget}
       onChatFirstAction={handleChatFirstAction}
+      onEmbedOutcome={handleEmbedOutcome}
       onSelectAskOption={onWidgetIntent}
       onSelectFollowUp={onWidgetIntent}
       onVisualizeTable={onWidgetIntent}

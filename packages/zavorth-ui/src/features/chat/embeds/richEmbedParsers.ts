@@ -351,6 +351,13 @@ export function parseTimelineEmbedPayload(raw: string): TimelineEmbedSpec | null
   };
 }
 
+/** Structured outcome an embed produces; hosts persist it through their widget channel. */
+export interface EmbedOutcome {
+  readonly kind: string;
+  readonly summary: string;
+  readonly data: Record<string, unknown>;
+}
+
 export interface SheetEmbedSpec {
   readonly title?: string | undefined;
   readonly columns: readonly string[];

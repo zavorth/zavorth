@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslator } from '../../../i18n';
+import { EmbedCard } from './EmbedCard';
 import {
   buildSheetValuesPrompt,
+  type EmbedOutcome,
   type SheetEmbedSpec,
 } from './richEmbedParsers';
 
@@ -9,6 +11,8 @@ export interface SheetEmbedProps {
   readonly spec: SheetEmbedSpec;
   /** Sends the edited values back into the conversation as intent. */
   readonly onSendValues?: ((prompt: string) => void) | undefined;
+  /** Reports the structured outcome to the host (widget store persistence). */
+  readonly onOutcome?: ((outcome: EmbedOutcome) => void) | undefined;
 }
 
 function parseNumericCell(value: string): number | null {
@@ -23,7 +27,7 @@ function parseNumericCell(value: string): number | null {
  * inline, declared sum columns recompute live, and the operator (or the
  * host, when no send handler exists) keeps the values in the transcript.
  */
-export const SheetEmbed: React.FC<SheetEmbedProps> = ({ spec, onSendValues }) => {
+export const SheetEmbed: React.FC<SheetEmbedProps> = ({ spec, onSendValues, onOutcome }) => {
   const t = useTranslator();
   const [rows, setRows] = useState<readonly (readonly string[])[]>(spec.rows);
   const editable = useMemo(() => new Set(spec.editableColumns), [spec.editableColumns]);
@@ -45,16 +49,22 @@ export const SheetEmbed: React.FC<SheetEmbedProps> = ({ spec, onSendValues }) =>
     setRows((prev) => prev.map((row, idx) => (idx === rowIndex ? row.map((cell, c) => (c === colIndex ? value : cell)) : row)));
   };
 
+  const handleSend = (): void => {
+    const prompt = buildSheetValuesPrompt(spec, rows);
+    onOutcome?.({
+      kind: 'sheet',
+      summary: prompt.split('\n')[0] ?? spec.title ?? 'Sheet',
+      data: {
+        title: spec.title ?? '',
+        columns: [...spec.columns],
+        rows: rows.map((row) => [...row]),
+      },
+    });
+    onSendValues?.(prompt);
+  };
+
   return (
-    <div
-      data-testid="rich-embed-sheet"
-      className="my-3 overflow-hidden rounded-xl border border-zv-line/55 bg-zv-raised/35"
-    >
-      {spec.title && (
-        <div className="border-b border-zv-line/45 px-3 py-2 text-[12.5px] font-medium text-zv-primary">
-          {spec.title}
-        </div>
-      )}
+    <EmbedCard testId="rich-embed-sheet" title={spec.title} iconName="chrome.list-details">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-[12px]">
           <thead>
@@ -104,18 +114,18 @@ export const SheetEmbed: React.FC<SheetEmbedProps> = ({ spec, onSendValues }) =>
           )}
         </table>
       </div>
-      {onSendValues && (
+      {(onSendValues || onOutcome) && (
         <div className="flex justify-end border-t border-zv-line/45 px-3 py-2">
           <button
             type="button"
             data-testid="sheet-send-values"
-            onClick={() => onSendValues(buildSheetValuesPrompt(spec, rows))}
+            onClick={handleSend}
             className="rounded-full bg-zv-primary px-4 py-1 text-[12px] font-semibold text-zv-canvas transition-opacity hover:opacity-90 cursor-pointer"
           >
             {t('action.done')}
           </button>
         </div>
       )}
-    </div>
+    </EmbedCard>
   );
 };
