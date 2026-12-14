@@ -14,6 +14,11 @@ import {
 import { sanitizeTrustPlaneText } from '../../../../../contracts/security/TrustPlaneTextContract.js';
 
 import { isNaturalFirstLlmReplyRun } from '../NaturalFirstLlmFallbackService.js';
+import {
+  DEFAULT_TOKEN_ECONOMY,
+  planTurnTokenEconomy,
+  type TurnTokenEconomyPlan,
+} from './TurnTokenEconomy.js';
 import { planProviderNativeTools } from '../../../../../../src/domain/providers/infrastructure/llm/ProviderNativeToolPlanner.js';
 import { ZavorthAgentMaturityService } from '../../../application/ZavorthAgentMaturityService.js';
 import { ZavorthEffortGovernanceService } from '../../../../governance/application/ZavorthEffortGovernanceService.js';
@@ -49,6 +54,11 @@ export type AgentRunPreparedLlmRequest = {
   options: LlmRunOptions;
   evidenceTexts: string[];
   toolReceiptCount: number;
+  /** Unified per-turn economy plan plus the prompt-budget decision receipt. */
+  tokenEconomy?: {
+    plan: TurnTokenEconomyPlan;
+    prompt: ContextPromptReceipt;
+  };
 };
 
 /**
@@ -153,12 +163,21 @@ export type ContextPromptBlock = {
 };
 
 /** Total characters allowed for the assembled context section of the system prompt. */
-export const CONTEXT_PROMPT_BUDGET_CHARS = 9000;
+export const CONTEXT_PROMPT_BUDGET_CHARS = DEFAULT_TOKEN_ECONOMY.promptContextChars;
 
-export function applyContextPromptBudget(
+export type ContextPromptReceipt = {
+  readonly version: 'context-prompt-budget/v1';
+  readonly budgetChars: number;
+  readonly inputChars: number;
+  readonly outputChars: number;
+  /** Labels of blocks removed by the budget, lowest priority first. */
+  readonly droppedLabels: readonly string[];
+};
+
+export function applyContextPromptBudgetWithReceipt(
   blocks: readonly ContextPromptBlock[],
   budgetChars: number = CONTEXT_PROMPT_BUDGET_CHARS,
-): string {
+): { text: string; receipt: ContextPromptReceipt } {
   const kept = blocks
     .map((block) => {
       const text = String(block.text || '').trim();
@@ -169,16 +188,35 @@ export function applyContextPromptBudget(
       };
     })
     .filter((block): block is ContextPromptBlock => block !== null);
-  let total = kept.reduce((sum, block) => sum + block.text.length + 1, 0);
+  const inputChars = kept.reduce((sum, block) => sum + block.text.length + 1, 0);
+  let total = inputChars;
+  const droppedLabels: string[] = [];
   while (total > budgetChars && kept.length > 0) {
     let dropIndex = 0;
     for (let i = 1; i < kept.length; i += 1) {
       if (kept[i].priority <= kept[dropIndex].priority) dropIndex = i;
     }
     total -= kept[dropIndex].text.length + 1;
+    droppedLabels.push(kept[dropIndex].label);
     kept.splice(dropIndex, 1);
   }
-  return kept.map((block) => block.text).join('\n');
+  return {
+    text: kept.map((block) => block.text).join('\n'),
+    receipt: {
+      version: 'context-prompt-budget/v1',
+      budgetChars,
+      inputChars,
+      outputChars: total,
+      droppedLabels,
+    },
+  };
+}
+
+export function applyContextPromptBudget(
+  blocks: readonly ContextPromptBlock[],
+  budgetChars: number = CONTEXT_PROMPT_BUDGET_CHARS,
+): string {
+  return applyContextPromptBudgetWithReceipt(blocks, budgetChars).text;
 }
 
 export class AgentRunLlmRequestBuilder {
@@ -196,11 +234,25 @@ export class AgentRunLlmRequestBuilder {
   }
 
   public prepare(run: UniversalAgentRun, request: UniversalAgentRequest): AgentRunPreparedLlmRequest {
+    const plan = planTurnTokenEconomy({
+      runMetadata: run.metadata as Record<string, unknown>,
+      requestMetadata: request.metadata as Record<string, unknown> | undefined,
+    });
+    let prompt: ContextPromptReceipt | null = null;
+    const messages = this.buildMessages(run, request, {
+      plan,
+      onPromptReceipt: (receipt) => {
+        prompt = receipt;
+      },
+    });
     return {
-      messages: this.buildMessages(run, request),
+      messages,
       options: this.buildOptions(run, request),
       evidenceTexts: this.buildEvidenceTexts(run),
       toolReceiptCount: this.countToolReceipts(run),
+      ...(prompt
+        ? { tokenEconomy: { plan, prompt } }
+        : {}),
     };
   }
 
@@ -245,7 +297,18 @@ export class AgentRunLlmRequestBuilder {
     };
   }
 
-  public buildMessages(run: UniversalAgentRun, request: UniversalAgentRequest): ChatMessage[] {
+  public buildMessages(
+    run: UniversalAgentRun,
+    request: UniversalAgentRequest,
+    economy?: {
+      plan: TurnTokenEconomyPlan;
+      onPromptReceipt?: (receipt: ContextPromptReceipt) => void;
+    },
+  ): ChatMessage[] {
+    const economyPlan = economy?.plan ?? planTurnTokenEconomy({
+      runMetadata: run.metadata as Record<string, unknown>,
+      requestMetadata: request.metadata as Record<string, unknown> | undefined,
+    });
     const capabilityContext = resolveSurfaceCapabilityContext({
       channel: request.channel || 'unknown',
       chatId: request.metadata?.chatId ? String(request.metadata.chatId) : null,
@@ -292,7 +355,7 @@ export class AgentRunLlmRequestBuilder {
     const outputStylePrompt = getGlobalAgentOutputStyleService().buildSystemPromptInjection(
       run.sessionId,
     );
-    const contextPrompt = applyContextPromptBudget([
+    const budgetedContext = applyContextPromptBudgetWithReceipt([
       { label: 'corePersonality', priority: 2, maxChars: 2000, text: corePersonalityPrompt },
       { label: 'outputStyle', priority: 2, maxChars: 1500, text: outputStylePrompt },
       { label: 'maturity', priority: 3, maxChars: 800, text: this.maturity.buildSnapshot({ run, request }).prompt },
@@ -306,7 +369,9 @@ export class AgentRunLlmRequestBuilder {
       { label: 'intelligenceFabricDraftGuidance', priority: 2, maxChars: 1200, text: this.buildIntelligenceFabricDraftGuidancePrompt(run.metadata) },
       { label: 'autoSkillInvocation', priority: 8, maxChars: 7000, text: this.buildAutoSkillInvocationPrompt(run.metadata) },
       { label: 'desktopProfile', priority: 1, maxChars: 1000, text: this.buildDesktopProfilePrompt(run.metadata) },
-    ]);
+    ], economyPlan.promptContextChars);
+    economy?.onPromptReceipt?.(budgetedContext.receipt);
+    const contextPrompt = budgetedContext.text;
     const systemPromptBase = [
       'You are Zavorth, a local-first governed runtime for AI agents.',
       'Reply in the same language the user used. If the user explicitly asks for another language, follow that request.',

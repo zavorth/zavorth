@@ -44,6 +44,9 @@ import { withLlmAbortSource } from './LlmAbortSource.js';
 import { AgentRunLlmRequestBuilder } from './AgentRunLlmRequestBuilder.js';
 import { StructuredWorkspaceDraftParser, type StructuredWorkspaceDraft } from '../StructuredWorkspaceDraftParser.js';
 import { AgentRunNativeToolLoopService } from './AgentRunNativeToolLoopService.js';
+import { applyToolSchemaBudget, planTurnTokenEconomy } from './TurnTokenEconomy.js';
+import { isIntrinsicMetaTool } from '../IntrinsicMetaTools.js';
+import { resolveToolDeclarativeMetadata } from '../../../../../domain/ecosystem/tools/ToolDeclarativeMetadata.js';
 import type { AgentRunSteeringStream, AgentRunSteeringStreamFrame } from './AgentRunSteeringStream.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import { logger } from '../../../../../logger.js';
@@ -330,6 +333,30 @@ export class AgentRunLlmRuntimeExecutor {
       messages.splice(1, 0, { role: 'system', content: `Plugin pre-step instructions:\n${preStepInstructions}` });
     }
     const nativeTools = this.nativeToolLoop.resolveNativeTools(run, request);
+    // Unified turn token economy: one plan for prompt, tool schemas and
+    // history. The provider payload may be compacted or trimmed; execution,
+    // grounding and policy keep the full native set.
+    const economyPlan = prepared.tokenEconomy?.plan ?? planTurnTokenEconomy({
+      runMetadata: run.metadata as Record<string, unknown>,
+      requestMetadata: request.metadata as Record<string, unknown> | undefined,
+    });
+    const discoveryRecommended = (run.metadata.naturalCapabilityDiscovery as { recommendedToolNames?: unknown } | undefined)?.recommendedToolNames;
+    const intentNames = new Set<string>([
+      ...(request.requestedTools || []),
+      ...(Array.isArray(discoveryRecommended) ? discoveryRecommended.map((name) => String(name)) : []),
+    ]);
+    // Only the intrinsic governance surface is exempt from the budget;
+    // always-exposed declarations rank high but can still be compacted or
+    // trimmed (they remain executable and listed in the prompt).
+    const protectedNames = new Set<string>(
+      nativeTools.filter((tool) => isIntrinsicMetaTool(tool.name)).map((tool) => tool.name),
+    );
+    const schemaBudget = applyToolSchemaBudget(nativeTools, {
+      budgetChars: economyPlan.toolSchemaChars,
+      protectedNames,
+      intentNames,
+    });
+    const providerTools = schemaBudget.tools;
     const assistantStreamState = this.createAssistantStreamState(run, request);
     let options = this.withRuntimeAssistantStream(run, prepared.options, assistantStreamState);
     options.toolPolicy = {
@@ -365,6 +392,7 @@ export class AgentRunLlmRuntimeExecutor {
       run,
       messages,
       nativeTools,
+      providerTools,
       options,
     });
     const initialResult = interruptibleInitial.result;
@@ -393,6 +421,7 @@ export class AgentRunLlmRuntimeExecutor {
       messages,
       initialResult,
       tools: nativeTools,
+      providerTools,
       options,
       run,
       request,
@@ -530,6 +559,16 @@ pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
         nativeToolLoop: {
           toolsExposed: nativeTools.map((tool) => tool.name),
           ...toolLoop.stats,
+        },
+        tokenEconomy: {
+          version: 'token-economy-receipt/v1',
+          plan: economyPlan,
+          prompt: prepared.tokenEconomy?.prompt ?? null,
+          tools: schemaBudget.receipt,
+          history: {
+            compactions: toolLoop.stats.compactions,
+            truncatedToolMessages: toolLoop.stats.truncatedToolMessages,
+          },
         },
         executorPipeline: pipeline.snapshot(),
         hallucinationMitigation: {
@@ -691,10 +730,12 @@ pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
     run: UniversalAgentRun;
     messages: ChatMessage[];
     nativeTools: ToolDefinition[];
+    providerTools?: ToolDefinition[];
     options: LlmRunOptions;
   }): Promise<InterruptibleLlmCallResult> {
+    const providerTools = input.providerTools ?? input.nativeTools;
     if (!this.llmRuntime || !this.steeringStream) {
-      const direct = this.llmRuntime!.chatDetailed(input.messages, input.nativeTools, input.options).catch(
+      const direct = this.llmRuntime!.chatDetailed(input.messages, providerTools, input.options).catch(
         (error: unknown) => {
           throw withLlmAbortSource(error, {
             steeringInterrupts: 0,
@@ -721,7 +762,7 @@ pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
         ? this.withNonEnumerableAbortSignal(input.options, abortController.signal)
         : input.options;
       abortSignalUsed = abortSignalUsed || Boolean(abortController);
-      const pending = this.llmRuntime.chatDetailed(input.messages, input.nativeTools, callOptions);
+      const pending = this.llmRuntime.chatDetailed(input.messages, providerTools, callOptions);
       pending.catch(() => undefined);
       const watchController = new AbortController();
       const steering = this.waitForNextAssimilableSteeringFrame(input.run.id, cursor, watchController.signal);
@@ -791,7 +832,7 @@ pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
     }
 
     return {
-      result: await this.llmRuntime.chatDetailed(input.messages, input.nativeTools, input.options).catch((error: unknown) => {
+      result: await this.llmRuntime.chatDetailed(input.messages, providerTools, input.options).catch((error: unknown) => {
         throw withLlmAbortSource(error, {
           steeringInterrupts: interruptCount,
           externalSignalAborted: input.options.signal?.aborted === true,

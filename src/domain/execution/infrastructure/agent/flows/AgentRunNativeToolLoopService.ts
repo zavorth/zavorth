@@ -64,6 +64,7 @@ import {
   truthy,
   uniqueToolDefinitions,
 } from './AgentRunNativeToolLoopUtils.js';
+import { planTurnTokenEconomy } from './TurnTokenEconomy.js';
 import { resolveAgentJudgmentOps } from '../../../application/agent-judgment-ports/AgentJudgmentResolver.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import { logger } from '../../../../../logger.js';
@@ -242,7 +243,7 @@ const HARD_NATIVE_TOOL_ROUNDS = 12;
 const MAX_NATIVE_TOOL_CALLS_PER_ROUND = 8;
 
 const MAX_CATALOG_MATERIALIZED_TOOLS = 4;
-const NATIVE_TOOL_CONTEXT_CHARS = 60_000;
+
 
 
 const TOOL_EFFECT_REGISTRY = new ToolEffectRegistry();
@@ -365,6 +366,13 @@ export class AgentRunNativeToolLoopService {
     messages: ChatMessage[];
     initialResult: LlmRuntimeResult;
     tools: ToolDefinition[];
+    /**
+     * Provider-facing tool payload when it differs from the executable set
+     * (the turn token economy may compact or drop schemas). Execution,
+     * grounding and policy always use `tools`; only the model payload uses
+     * this. Defaults to `tools`.
+     */
+    providerTools?: ToolDefinition[];
     options: LlmRunOptions;
     run: UniversalAgentRun;
     request?: UniversalAgentRequest;
@@ -565,7 +573,7 @@ export class AgentRunNativeToolLoopService {
               { reason: 'emulated-tool-name-grounding' },
             ),
           );
-          result = await this.llmRuntime.chatDetailed(input.messages, input.tools, input.options).catch(
+          result = await this.llmRuntime.chatDetailed(input.messages, input.providerTools ?? input.tools, input.options).catch(
             (error: unknown) => {
               throw withLlmAbortSource(error, {
                 externalSignalAborted: input.options.signal?.aborted === true,
@@ -576,9 +584,7 @@ export class AgentRunNativeToolLoopService {
           continue;
         }
         stats.rounds += 1;
-        if (emulatedToolCalls.length > 0) {
-          stats.emulatedExecuted += toolCalls.length;
-        }
+        const isEmulatedRound = emulatedToolCalls.length > 0;
         input.messages.push({
           role: 'assistant',
           content: emulatedCleanContent,
@@ -887,6 +893,9 @@ export class AgentRunNativeToolLoopService {
               stats.successfulRetries += 1;
             }
             stats.executed += 1;
+            if (isEmulatedRound) {
+              stats.emulatedExecuted += 1;
+            }
             roundCalls.push({
               toolCallId: toolCall.id,
               name: toolCall.name,
@@ -977,10 +986,15 @@ export class AgentRunNativeToolLoopService {
         if (input.options.signal?.aborted) {
           break;
         }
+        const economyPlan = planTurnTokenEconomy({
+          runMetadata: input.run.metadata as Record<string, unknown>,
+          requestMetadata: input.request?.metadata as Record<string, unknown> | undefined,
+        });
         const compaction = await this.compactMessagesForNextTurn(
           input.messages,
-          this.resolveContextBudgetChars(input.run, input.request),
+          economyPlan.historyChars,
           input.options,
+          economyPlan.intraTurnCompactionTokens,
         );
         stats.compactions += compaction.compacted ? 1 : 0;
         stats.truncatedToolMessages += compaction.truncatedToolMessages;
@@ -992,7 +1006,7 @@ export class AgentRunNativeToolLoopService {
           durationMs: Math.max(0, Date.now() - roundStartedAt),
           calls: roundCalls,
         });
-        result = await this.llmRuntime.chatDetailed(input.messages, input.tools, input.options).catch(
+        result = await this.llmRuntime.chatDetailed(input.messages, input.providerTools ?? input.tools, input.options).catch(
           (error: unknown) => {
             throw withLlmAbortSource(error, {
               externalSignalAborted: input.options.signal?.aborted === true,
@@ -1083,7 +1097,7 @@ export class AgentRunNativeToolLoopService {
       ...input.input.options,
       maxTokens: escalateContinuationBudget(input.input.options.maxTokens),
     };
-    const recovered = await this.llmRuntime.chatDetailed(input.input.messages, input.input.tools, continuationOptions).catch(
+    const recovered = await this.llmRuntime.chatDetailed(input.input.messages, input.input.providerTools ?? input.input.tools, continuationOptions).catch(
       (error: unknown) => {
         throw withLlmAbortSource(error, {
           externalSignalAborted: input.input.options.signal?.aborted === true,
@@ -1159,6 +1173,7 @@ export class AgentRunNativeToolLoopService {
     messages: ChatMessage[],
     maxChars: number,
     options?: LlmRunOptions,
+    intraTurnCompactionTokens?: number,
   ): Promise<{ compacted: boolean; truncatedToolMessages: number }> {
     if (estimateMessagesChars(messages) <= maxChars) {
       return { compacted: false, truncatedToolMessages: 0 };
@@ -1166,6 +1181,7 @@ export class AgentRunNativeToolLoopService {
     let truncatedToolMessages = 0;
     const pipelineResult = this.tokenEconomyPipeline.compactTurnMessages(messages, maxChars, {
       preservedRecentTurns: 4,
+      ...(intraTurnCompactionTokens ? { maxBudgetTokens: intraTurnCompactionTokens } : {}),
     });
     if (pipelineResult.compacted) {
       truncatedToolMessages += pipelineResult.clearedToolOutputs + pipelineResult.compactedOlderMessages;
@@ -1306,13 +1322,11 @@ export class AgentRunNativeToolLoopService {
   }
 
   private resolveContextBudgetChars(run: UniversalAgentRun, request?: UniversalAgentRequest): number {
-    return Math.max(
-      12_000,
-      numberFromUnknown(request?.metadata?.nativeToolContextChars) ||
-        numberFromUnknown(run.metadata.nativeToolContextChars) ||
-        numberFromUnknown(process.env.ZAVORTH_NATIVE_TOOL_CONTEXT_CHARS) ||
-        NATIVE_TOOL_CONTEXT_CHARS,
-    );
+    // Single economy policy: request > run > env > default, with the floor.
+    return planTurnTokenEconomy({
+      runMetadata: run.metadata as Record<string, unknown>,
+      requestMetadata: request?.metadata as Record<string, unknown> | undefined,
+    }).historyChars;
   }
 
   private inferAdaptiveRoundBudget(run: UniversalAgentRun, request?: UniversalAgentRequest): number {

@@ -399,6 +399,71 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
     );
   });
 
+  it('budgets the provider tool payload while execution keeps the full set, and records the economy receipt', async () => {
+    const bulky = (name: string): ToolDefinition => ({
+      name,
+      description: `Tool ${name} ${'d '.repeat(400)}`,
+      parameters: {
+        type: 'object',
+        properties: { path: { type: 'string', description: 'p '.repeat(300) } },
+        required: ['path'],
+      },
+      metadata: { declarative: { category: 'meta', tags: ['introspect'], exposure: 'always', requiredTrustLevel: 'read_only' } },
+    });
+    const tools = [bulky('system_introspect'), bulky('agent_manager'), bulky('browser_runtime')];
+    const llmRuntime = {
+      chatDetailed: jest
+        .fn()
+        .mockResolvedValueOnce({
+          providerName: 'gemini',
+          modelName: 'test-model',
+          route: route(),
+          response: {
+            content: '',
+            toolCalls: [{ id: 'call-meta', name: 'system_introspect', arguments: {} }],
+            finishReason: 'tool_calls',
+          },
+        })
+        .mockResolvedValueOnce({
+          providerName: 'gemini',
+          modelName: 'test-model',
+          route: route(),
+          response: { content: 'Done.', toolCalls: [], finishReason: 'stop' },
+        }),
+      getPreferredProviderName: jest.fn(() => 'gemini'),
+    };
+    const toolRuntime = {
+      getToolDefinitions: jest.fn(() => tools),
+      executeTool: jest.fn().mockResolvedValue('introspection'),
+      hasTool: jest.fn((name: string) => tools.some((tool) => tool.name === name)),
+      isAvailable: jest.fn(() => true),
+    };
+    const executor = new AgentRunLlmRuntimeExecutor({
+      llmRuntime: asPartial(llmRuntime),
+      toolRuntime,
+    });
+
+    const result = await executor.executeIfAvailable(
+      run(),
+      { ...request(), metadata: { toolSchemaBudgetChars: 900 } },
+    );
+
+    const nativeExposed = (result?.metadata?.nativeToolLoop as { toolsExposed?: string[] } | undefined)?.toolsExposed ?? [];
+    expect(nativeExposed).toEqual(expect.arrayContaining(['system_introspect', 'agent_manager', 'browser_runtime']));
+    const providerPayload = llmRuntime.chatDetailed.mock.calls[0][1] as ToolDefinition[];
+    expect(JSON.stringify(providerPayload).length).toBeLessThan(JSON.stringify(tools).length);
+    expect(providerPayload.map((tool) => tool.name)).toContain('system_introspect');
+    // Every round of the loop uses the same budgeted payload.
+    const secondPayload = llmRuntime.chatDetailed.mock.calls[1][1] as ToolDefinition[];
+    expect(secondPayload.map((tool) => tool.name)).toEqual(providerPayload.map((tool) => tool.name));
+
+    const receipt = result?.metadata?.tokenEconomy as Record<string, unknown> | undefined;
+    expect(receipt?.version).toBe('token-economy-receipt/v1');
+    expect(receipt?.plan).toEqual(expect.objectContaining({ toolSchemaChars: 900 }));
+    expect((receipt?.tools as Record<string, unknown>).budgetChars).toBe(900);
+    expect((receipt?.history as Record<string, unknown>).compactions).toEqual(expect.any(Number));
+  });
+
   it('aggregates provider-reported token usage across all model rounds into run metadata', async () => {
     const llmRuntime = {
       chatDetailed: jest
