@@ -735,6 +735,11 @@ export class AgentRunNativeToolLoopService {
             'create_file',
             'write_file',
             'edit_file',
+            'execute_code',
+            'zavorth_delegate',
+            'delegate_task',
+            'subagent_spawn',
+            'capability_invoke',
           ]).has(normalizedToolName);
           const responseContentHaveUntrustedMarker = containsUntrustedContentMarker(result.response.content);
           const influencedByUntrustedContent =
@@ -1087,7 +1092,7 @@ export class AgentRunNativeToolLoopService {
 
   /** Normalized end-of-turn state: one shape for every surface. */
   /**
-   * Phase 5 item 2: after a tool actually writes workspace files, run the
+   * After a tool actually writes workspace files, run the
    * embedded LSP over exactly those files and hand the diagnostics back in
    * the same tool result, so the model fixes type/syntax errors in the next
    * round instead of at the end. Bounded (10 files, 30 diagnostics), never

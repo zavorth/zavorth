@@ -13,6 +13,10 @@ export const CANONICAL_TURN1_TOOL_ALIASES: Readonly<Record<string, string>> = {
   create_file: 'workspace.write',
   edit_file: 'workspace.edit',
   session_search: 'zavorth_session_search',
+  capability_discovery: 'capability_search',
+  zavorth_tool_catalog: 'capability_search',
+  activate_capabilities: 'capability_invoke',
+  zavorth_tool_plan: 'capability_describe',
 };
 
 /**
@@ -242,7 +246,7 @@ export function validateArgumentsAgainstSchema(
       continue;
     }
     if (typeof spec.$ref === 'string' && spec.$ref.length > 0) {
-      // Fail-open on external $ref pointers per Phase 3A contract.
+      // Fail-open on external $ref pointers: the contract treats them as opaque.
       continue;
     }
     if (value === null) {

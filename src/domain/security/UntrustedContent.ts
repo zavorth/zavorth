@@ -177,10 +177,13 @@ const TIER1_LOCAL_WORKSPACE_TOOLS = new Set([
   'capability_search',
   'capability_describe',
   'capability_invoke',
+  'capability_discovery',
+  'zavorth_tool_catalog',
+  'zavorth_tool_plan',
+  'zavorth_action',
   'skills_list',
   'skills_view',
   'system_introspect',
-  'zavorth_tool_plan',
   'zavorth_show_widget',
 ]);
 
