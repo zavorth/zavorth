@@ -1871,36 +1871,97 @@ export async function updateEffortLevel(effort: string): Promise<boolean> {
   return true;
 }
 
-export async function updatePermissionMode(mode: string): Promise<boolean> {
+export type PermissionModeSyncResult = {
+  readonly status: 'applied' | 'pending_approval' | 'denied';
+  readonly mode: string;
+  readonly proposalId?: string;
+  readonly reasonKey?: string;
+};
+
+export const permissionModeUpdateResultStore = atom<PermissionModeSyncResult | null>(null);
+
+function normalizePermissionSyncResponse(raw: unknown, requestedMode: string): PermissionModeSyncResult {
+  if (raw === true) {
+    return { status: 'applied', mode: requestedMode };
+  }
+  if (raw && typeof raw === 'object') {
+    const obj = raw as Record<string, unknown>;
+    if (obj.status === 'applied' || obj.status === 'pending_approval' || obj.status === 'denied') {
+      return {
+        status: obj.status,
+        mode: typeof obj.mode === 'string' ? obj.mode : requestedMode,
+        proposalId: typeof obj.proposalId === 'string' ? obj.proposalId : undefined,
+        reasonKey: typeof obj.reasonKey === 'string' ? obj.reasonKey : undefined,
+      };
+    }
+    if (obj.ok === true) {
+      return { status: 'applied', mode: requestedMode };
+    }
+  }
+  return { status: 'denied', mode: requestedMode, reasonKey: 'runtime.mode.denied' };
+}
+
+export async function updatePermissionModeDetailed(mode: string): Promise<PermissionModeSyncResult> {
   const previous = permissionModeStore.get();
   permissionModeStore.set(mode);
   if (desktopBridge.isElectron) {
     try {
-      const applied = await desktopBridge.sendIpc<boolean>(IPC_CHANNELS.RUNTIME_SET_PERMISSION, {
-        mode,
-        sessionKey: activeSessionIdStore.get(),
-      });
-      if (applied === true) return true;
+      const raw = await desktopBridge.sendIpc<boolean | PermissionModeSyncResult>(
+        IPC_CHANNELS.RUNTIME_SET_PERMISSION,
+        {
+          mode,
+          sessionKey: activeSessionIdStore.get(),
+        },
+      );
+      const outcome = normalizePermissionSyncResponse(raw, mode);
+      permissionModeUpdateResultStore.set(outcome);
+      if (outcome.status === 'applied') {
+        return outcome;
+      }
       permissionModeStore.set(previous);
-      return false;
+      return outcome;
     } catch (err) {
       permissionModeStore.set(previous);
+      const denied: PermissionModeSyncResult = {
+        status: 'denied',
+        mode,
+        reasonKey: 'runtime.mode.sync_failed',
+      };
+      permissionModeUpdateResultStore.set(denied);
       rendererLogger.error('[SessionBus] Failed to sync permission with backend:', err);
-      return false;
+      return denied;
     }
   }
   try {
-    await fetchGatewayHttpJson('/api/runtime/mode', {
+    const raw = await fetchGatewayHttpJson<PermissionModeSyncResult>('/api/runtime/mode', {
       method: 'POST',
       body: JSON.stringify({
         mode,
         sessionId: activeSessionIdStore.get(),
       }),
     });
+    const outcome = normalizePermissionSyncResponse(raw, mode);
+    permissionModeUpdateResultStore.set(outcome);
+    if (outcome.status !== 'applied') {
+      permissionModeStore.set(previous);
+    }
+    return outcome;
   } catch (err) {
-    rendererLogger.warn('[SessionBus] Permission mode persisted locally; Gateway sync deferred:', err);
+    permissionModeStore.set(previous);
+    const denied: PermissionModeSyncResult = {
+      status: 'denied',
+      mode,
+      reasonKey: 'runtime.mode.sync_failed',
+    };
+    permissionModeUpdateResultStore.set(denied);
+    rendererLogger.warn('[SessionBus] Failed to sync permission mode over HTTP:', err);
+    return denied;
   }
-  return true;
+}
+
+export async function updatePermissionMode(mode: string): Promise<boolean> {
+  const outcome = await updatePermissionModeDetailed(mode);
+  return outcome.status === 'applied';
 }
 
 export async function updateActiveWorkspace(project: WorkspaceProject): Promise<void> {

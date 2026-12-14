@@ -77,7 +77,7 @@ export class ModeApprovalCoordinatorBridge implements CentralApprovalPort {
 
   /** Resolve by the user-visible ref (requestId) or the internal proposal id. */
   resolveByRef(ref: string, approved: boolean, actor: string): void {
-    const entry = [...this.proposals.entries()].find(([, p]) => p.ref === ref || [...this.proposals.entries()].some(([id]) => id === ref));
+    const entry = [...this.proposals.entries()].find(([id, p]) => id === ref || p.ref === ref);
     if (!entry || entry[1].status !== 'pending') {
       throw new Error(`INVALID_SPEC: no pending central proposal "${ref}"`);
     }
@@ -103,7 +103,7 @@ export class ModeApprovalCoordinatorBridge implements CentralApprovalPort {
 
   /** Check if a ref belongs to a mode proposal (for gateway port routing). */
   isModeRef(ref: string): boolean {
-    return [...this.proposals.values()].some((p) => p.ref === ref || [...this.proposals.entries()].some(([id]) => id === ref));
+    return this.proposals.has(ref) || [...this.proposals.values()].some((p) => p.ref === ref);
   }
 
   /**

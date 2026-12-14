@@ -23,6 +23,10 @@ export interface EffectiveMode {
   readonly tools: readonly string[];
   /** Whether network egress survived the composition. */
   readonly network: boolean;
+  /** Whether SSRF-guarded read-only web access survived the composition. */
+  readonly networkRead: boolean;
+  /** Whether mutating external network egress survived the composition. */
+  readonly networkEgress: boolean;
   /** The approval policy the effective mode must honor. */
   readonly approval: ModeSpec['security']['approval'];
   /** Which layer constrained the tier most — for observability. */

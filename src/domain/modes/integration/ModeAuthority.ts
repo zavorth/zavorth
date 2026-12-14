@@ -10,32 +10,57 @@
  * approval flow before it ever lands here.
  */
 import type { ModePolicyProvider, SessionPolicies } from '../../../../packages/code/shared/src/modes/ModeSwitchService.js';
-import { TIER_RANK, type SecurityTier } from '../../../../packages/code/shared/src/modes/SecurityTier.js';
+import { leastTier, TIER_RANK, type SecurityTier } from '../../../../packages/code/shared/src/modes/SecurityTier.js';
 import type { TierSink } from './ModeShadowSync.js';
 import { ModeDivergenceLog } from './ModeDivergenceLog.js';
 
 export class ModeAuthority implements ModePolicyProvider {
   private ceiling: SecurityTier;
+  private readonly sessionCeilings = new Map<string, SecurityTier>();
 
   constructor(
     private readonly globalTier: TierSink,
     private readonly divergence: ModeDivergenceLog,
     private readonly base: ModePolicyProvider | undefined = undefined,
   ) {
-    // The live global tier IS the user authority — read it, never guess it.
+    // The live global tier IS the admin user authority ceiling — read it, never guess it.
     this.ceiling = globalTier.getTier();
   }
 
   policiesFor(sessionId: string): SessionPolicies {
-    const base = this.base?.policiesFor(sessionId) ?? { userAuthority: { ceiling: this.ceiling } };
+    const sessionOverride = this.sessionCeilings.get(sessionId);
+    const effectiveCeiling = sessionOverride
+      ? leastTier(this.ceiling, sessionOverride)
+      : this.ceiling;
+    const base = this.base?.policiesFor(sessionId) ?? { userAuthority: { ceiling: effectiveCeiling } };
     return {
       ...base,
-      userAuthority: { ceiling: this.ceiling },
+      userAuthority: { ceiling: effectiveCeiling },
     };
   }
 
-  currentCeiling(): SecurityTier {
+  currentCeiling(sessionId?: string): SecurityTier {
+    if (sessionId) {
+      const sessionOverride = this.sessionCeilings.get(sessionId);
+      if (sessionOverride) {
+        return leastTier(this.ceiling, sessionOverride);
+      }
+    }
     return this.ceiling;
+  }
+
+  /**
+   * Sets a per-session ceiling clamped by the global admin ceiling so Session A
+   * changing posture never leaks into Session B, Telegram, cron, or Spark.
+   */
+  setSessionCeiling(sessionId: string, tier: SecurityTier): SecurityTier {
+    const clamped = leastTier(this.ceiling, tier);
+    this.sessionCeilings.set(sessionId, clamped);
+    return clamped;
+  }
+
+  clearSessionCeiling(sessionId: string): void {
+    this.sessionCeilings.delete(sessionId);
   }
 
   /**

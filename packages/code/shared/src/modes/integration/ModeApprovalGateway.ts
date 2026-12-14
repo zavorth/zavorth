@@ -178,7 +178,7 @@ export class ModeApprovalGateway {
    * Throws INVALID_SPEC when the ref matches nothing pending.
    */
   resolveByRef(ref: string, approved: boolean, actor: string): void {
-    const proposalId = this.requestsByProposal.get(ref) ?? (this.proposalsByRequest.get(ref) ?? ref);
+    const proposalId = this.proposalsByRequest.get(ref) ?? ref;
     if (!proposalId) {
       throw new ModeSpecError(ModeErrorCode.InvalidSpec, `no pending central proposal "${ref}"`);
     }

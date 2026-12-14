@@ -54,6 +54,7 @@ import { PluggablePaymentRailRegistry } from '../../../../value-hub/application/
 import type { ValueHubApprovalIntegrationService } from '../../../../value-hub/chat/ValueHubApprovalIntegrationService.js';
 import { ServiceRegistry } from '../../../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../../bootstrap/ServiceTokens.js';
+import { normalizeExecutionMode, type PermissionModeUpdateResult } from '@zavorth/core';
 import { SessionEventLog } from '../../../../sessions/infrastructure/SessionEventLog.js';
 import { getGovernanceSurfaceStateStore } from '../../../../governance/infrastructure/approvals/GovernanceSurfaceStateStore.js';
 import { formatBoundedToolError } from '../../../../execution/application/services/ToolErrorRedactionService.js';
@@ -1664,6 +1665,46 @@ async function dispatchDesktopCanonicalApiRoutes(
     const next = [entry, ...tables.filter((t) => t.id !== entry.id)];
     writeJsonFileAtomic(tablesPath, next);
     ctx.writeJson(res, { ok: true, table: entry, tables: next }, 201);
+    return true;
+  }
+
+  if (pathname === '/api/runtime/mode' && method === 'POST') {
+    const body = (await ctx.readJsonBody(req)) as {
+      mode?: unknown;
+      sessionId?: unknown;
+      approved?: unknown;
+    } | null;
+    const normalized = normalizeExecutionMode(body?.mode);
+    if (!normalized) {
+      const denied: PermissionModeUpdateResult = {
+        status: 'denied',
+        mode: 'workspace_auto',
+        reasonKey: 'runtime.mode.invalid',
+      };
+      ctx.writeJson(res, { ok: false, ...denied }, 400);
+      return true;
+    }
+    if (normalized === 'full_access' && body?.approved !== true) {
+      const pending: PermissionModeUpdateResult = {
+        status: 'pending_approval',
+        mode: normalized,
+        proposalId: `mode-prop-${Date.now().toString(36)}`,
+        reasonKey: 'runtime.mode.approval_required',
+      };
+      ctx.writeJson(res, { ok: true, ...pending }, 202);
+      return true;
+    }
+    const store = getGovernanceSurfaceStateStore(stateDir);
+    const sessionKey = typeof body?.sessionId === 'string' && body.sessionId.trim()
+      ? body.sessionId.trim()
+      : 'default';
+    const current = store.getAllowances(path.join(stateDir, 'conversation-allowances.json'));
+    store.setAllowances({ ...current, [`mode:${sessionKey}`]: normalized });
+    const applied: PermissionModeUpdateResult = {
+      status: 'applied',
+      mode: normalized,
+    };
+    ctx.writeJson(res, { ok: true, ...applied }, 200);
     return true;
   }
 

@@ -81,11 +81,21 @@ export class ModePolicyComposer {
       (capability) => tierGrants(tier, capability) && !denies.has(capability),
     );
 
-    const network =
-      spec.security.network &&
-      tierGrants(tier, 'network') &&
+    const sandboxAllowsNetwork = input.sandbox?.allowNetwork ?? true;
+    const networkRead =
+      (spec.security.networkRead ?? true) &&
+      tierGrants(tier, 'network_read') &&
+      !denies.has('network_read') &&
+      sandboxAllowsNetwork;
+
+    const networkEgress =
+      (spec.security.networkEgress ?? spec.security.network) &&
+      (tierGrants(tier, 'network_egress') || tierGrants(tier, 'network')) &&
+      !denies.has('network_egress') &&
       !denies.has('network') &&
-      (input.sandbox?.allowNetwork ?? true);
+      sandboxAllowsNetwork;
+
+    const network = networkEgress;
 
     return {
       modeId: spec.id as EffectiveMode['modeId'],
@@ -94,6 +104,8 @@ export class ModePolicyComposer {
       capabilities,
       tools: toolsForCapabilities(capabilities),
       network,
+      networkRead,
+      networkEgress,
       approval: spec.security.approval,
       constrainedBy,
     };

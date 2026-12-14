@@ -115,6 +115,8 @@ export const modeSpecSchema = z
         requestedTier: securityTierNameSchema,
         ceiling: securityTierNameSchema,
         network: z.boolean(),
+        networkRead: z.boolean().optional(),
+        networkEgress: z.boolean().optional(),
         approval: approvalPolicySchema,
       })
       .strict(),

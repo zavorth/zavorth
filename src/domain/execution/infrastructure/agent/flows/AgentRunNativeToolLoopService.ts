@@ -744,9 +744,12 @@ export class AgentRunNativeToolLoopService {
             effectMapping.decision.action === 'allow' &&
             effectMapping.analysis.readOnly &&
             isSafeObservationTool(toolCall.name, effectRegistry);
-          const sessionTrustMode = String(
-            input.run.metadata?.trustSlider ?? input.run.metadata?.trustMode ?? '',
-          ).toLowerCase();
+          const rawTrust = input.run.metadata?.trustSlider ?? input.run.metadata?.trustMode ?? '';
+          const sessionTrustMode = (
+            typeof rawTrust === 'object' && rawTrust !== null && 'level' in rawTrust
+              ? String((rawTrust as { level?: unknown }).level ?? '')
+              : String(rawTrust)
+          ).trim().toLowerCase();
           const capabilityNegotiationApproved =
             input.run.metadata?.capabilityNegotiationApproved === true ||
             (input.request?.metadata as Record<string, unknown> | undefined)?.capabilityNegotiationApproved === true;

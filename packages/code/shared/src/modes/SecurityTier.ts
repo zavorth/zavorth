@@ -27,12 +27,13 @@ export const TIER_RANK: Readonly<Record<SecurityTier, number>> = {
 
 /** The stable capability vocabulary a tier grants, transitively. */
 export const TIER_CAPABILITIES: Readonly<Record<SecurityTier, readonly string[]>> = {
-  [SecurityTier.ReadOnly]: ['read_files', 'search_files', 'analyze_code', 'read_git_history'],
+  [SecurityTier.ReadOnly]: ['read_files', 'search_files', 'analyze_code', 'read_git_history', 'network_read'],
   [SecurityTier.Workspace]: [
     'read_files',
     'search_files',
     'analyze_code',
     'read_git_history',
+    'network_read',
     'write_files',
     'write_plan_file',
   ],
@@ -41,6 +42,7 @@ export const TIER_CAPABILITIES: Readonly<Record<SecurityTier, readonly string[]>
     'search_files',
     'analyze_code',
     'read_git_history',
+    'network_read',
     'write_files',
     'write_plan_file',
     'execute_commands',
@@ -52,12 +54,14 @@ export const TIER_CAPABILITIES: Readonly<Record<SecurityTier, readonly string[]>
     'search_files',
     'analyze_code',
     'read_git_history',
+    'network_read',
     'write_files',
     'write_plan_file',
     'execute_commands',
     'run_tests',
     'delegate',
     'network',
+    'network_egress',
     'delete',
   ],
 };

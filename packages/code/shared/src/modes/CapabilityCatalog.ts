@@ -23,6 +23,8 @@ export const CAPABILITY_TOOLS: Readonly<Record<string, readonly string[]>> = {
   read_state: ['read'],
   // Tier-gated, not tool-mapped: the ExecutionGateway enforces these.
   network: [],
+  network_read: [],
+  network_egress: [],
   delete: [],
 };
 
