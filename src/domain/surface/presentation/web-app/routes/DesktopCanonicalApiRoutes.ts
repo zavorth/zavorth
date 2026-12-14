@@ -55,7 +55,7 @@ import type { ValueHubApprovalIntegrationService } from '../../../../value-hub/c
 import { ServiceRegistry } from '../../../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../../bootstrap/ServiceTokens.js';
 import { normalizeExecutionMode, type PermissionModeUpdateResult } from '@zavorth/core';
-import { SessionEventLog } from '../../../../sessions/infrastructure/SessionEventLog.js';
+import { getSharedSessionEventLog } from '../../../../sessions/infrastructure/SessionEventLog.js';
 import { getGovernanceSurfaceStateStore } from '../../../../governance/infrastructure/approvals/GovernanceSurfaceStateStore.js';
 import { formatBoundedToolError } from '../../../../execution/application/services/ToolErrorRedactionService.js';
 import { logger } from '../../../../../logger.js';
@@ -1794,7 +1794,7 @@ async function dispatchDesktopCanonicalApiRoutes(
       ctx.writeJson(res, { ok: false, error: 'sessionId is required' }, 400);
       return true;
     }
-    const log = new SessionEventLog(path.join(stateDir, 'session-events'));
+    const log = getSharedSessionEventLog(path.join(stateDir, 'session-events'));
     ctx.writeJson(res, { ok: true, messages: log.deriveConversationMessages(sessionId) }, 200);
     return true;
   }
@@ -1808,7 +1808,7 @@ async function dispatchDesktopCanonicalApiRoutes(
       ctx.writeJson(res, { ok: false, error: 'sessionId, kind, and messageId are required' }, 400);
       return true;
     }
-    const log = new SessionEventLog(path.join(stateDir, 'session-events'));
+    const log = getSharedSessionEventLog(path.join(stateDir, 'session-events'));
     if (kind === 'turn.user') {
       const event = log.append(sessionId, { kind: 'turn.user', messageId, content: String(body?.content ?? '') });
       ctx.writeJson(res, { ok: true, event }, 200);

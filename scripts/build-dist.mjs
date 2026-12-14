@@ -528,23 +528,52 @@ function copyNativeAddon() {
   fs.copyFileSync(foundAddon, path.join(nativeDir, 'better_sqlite3.node'));
   success(`Native addon staged: native/better_sqlite3.node`);
 
-  // Stage better-sqlite3 (+ optional better-sqlite3-multiple-ciphers for SQLCipher)
-  // and their JS helper chain so require() resolves at runtime via NODE_PATH.
-  const modulesToStage = [
-    'better-sqlite3',
-    'better-sqlite3-multiple-ciphers',
-    'bindings',
-    'file-uri-to-path',
-  ];
-  for (const mod of modulesToStage) {
+  // Collect transitive runtime dependencies so externalized packages resolve
+  // cleanly inside dist-standalone/node_modules without missing leaf modules.
+  const collectTransitiveDeps = (seedModules) => {
+    const visited = new Set();
+    const queue = [...seedModules];
+    while (queue.length > 0) {
+      const mod = queue.shift();
+      if (!mod || visited.has(mod)) continue;
+      const source = resolveStagedModuleSource(mod);
+      if (!fs.existsSync(source)) continue;
+      visited.add(mod);
+      const pkgJsonPath = path.join(source, 'package.json');
+      if (fs.existsSync(pkgJsonPath)) {
+        try {
+          const modPkg = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf8'));
+          for (const depName of Object.keys(modPkg.dependencies || {})) {
+            if (!visited.has(depName)) {
+              queue.push(depName);
+            }
+          }
+        } catch {
+          // Ignore malformed third-party package.json during transitive walk.
+        }
+      }
+    }
+    return [...visited];
+  };
+
+  const requiredModules = ['better-sqlite3', 'bindings', 'file-uri-to-path'];
+  const optionalModules = ['better-sqlite3-multiple-ciphers'];
+  const allToStage = collectTransitiveDeps([...requiredModules, ...optionalModules]);
+
+  for (const mod of requiredModules) {
+    if (!allToStage.includes(mod)) {
+      fail(`Required module '${mod}' not found in node_modules. Run \`npm install\` first.`);
+    }
+  }
+
+  for (const mod of allToStage) {
     const source = resolveStagedModuleSource(mod);
     const target = path.join(distStandalone, 'node_modules', mod);
     if (fs.existsSync(source)) {
+      fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.rmSync(target, { recursive: true, force: true });
       fs.cpSync(source, target, { recursive: true, dereference: true });
       success(`JS module staged: node_modules/${mod}/`);
-    } else {
-      fail(`Required module '${mod}' not found in node_modules. Run \`npm install\` first.`);
     }
   }
 }
