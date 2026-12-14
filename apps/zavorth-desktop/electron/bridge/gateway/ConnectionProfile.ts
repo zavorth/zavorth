@@ -148,6 +148,57 @@ export function buildGatewayWsUrl(baseUrl: string, token: string): string {
   return `${wsScheme}://${parsed.host}${prefix}/api/ws?token=${encodeURIComponent(token)}`;
 }
 
+/** Numeric HTTP status attached to a structured error, NaN when absent. */
+export function readStatusCode(error: unknown): number {
+  return Number(error && typeof error === 'object' ? (error as { statusCode?: unknown }).statusCode : NaN);
+}
+
+/** True only when a gateway explicitly rejected the current OAuth session. */
+export function isGatewayAuthRejection(error: unknown): boolean {
+  if (error && typeof error === 'object' && (error as { needsOauthLogin?: unknown }).needsOauthLogin === true) {
+    return true;
+  }
+
+  const statusCode = readStatusCode(error);
+
+  return statusCode === 401 || statusCode === 403;
+}
+
+export class GatewayTicketFailureError extends Error {
+  readonly needsOauthLogin?: true;
+  readonly isReauthRequired?: true;
+  readonly statusCode?: number;
+
+  constructor(message: string, options: { needsOauthLogin?: boolean; statusCode?: number; cause?: unknown } = {}) {
+    super(message, options.cause !== undefined ? { cause: options.cause } : undefined);
+    this.name = 'GatewayTicketFailureError';
+    if (options.needsOauthLogin) {
+      this.needsOauthLogin = true;
+      this.isReauthRequired = true;
+    }
+    if (options.statusCode !== undefined && Number.isInteger(options.statusCode)) {
+      this.statusCode = options.statusCode;
+    }
+  }
+}
+
+/**
+ * Wrap a ticket-mint failure: auth rejections become the sign-in copy tagged
+ * `needsOauthLogin` + `isReauthRequired` (a confirmed reauth failure, not a
+ * hint — the boot is marked non-retryable); structured HTTP status survives
+ * the wrapper for downstream classification.
+ */
+export function gatewayTicketFailure(error: unknown, authMessage: string, transportMessage: string): GatewayTicketFailureError {
+  const needsOauthLogin = isGatewayAuthRejection(error);
+  const sourceStatus = readStatusCode(error);
+
+  return new GatewayTicketFailureError(needsOauthLogin ? authMessage : transportMessage, {
+    ...(needsOauthLogin ? { needsOauthLogin: true } : {}),
+    ...(Number.isInteger(sourceStatus) ? { statusCode: sourceStatus } : {}),
+    cause: error,
+  });
+}
+
 export function buildGatewayWsUrlWithTicket(baseUrl: string, ticket: string): string {
   const parsed = new URL(baseUrl);
   const wsScheme = parsed.protocol === 'https:' ? 'wss' : 'ws';

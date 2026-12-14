@@ -742,6 +742,7 @@ export const IPC_CHANNELS = {
   GATEWAY_SWITCH_ENDPOINT: 'zavorth:gateway:switchEndpoint',
   GATEWAY_LIST_ENDPOINTS: 'zavorth:gateway:listEndpoints',
   GATEWAY_PROBE_ENDPOINT: 'zavorth:gateway:probeEndpoint',
+  GATEWAY_NATIVE_OAUTH_LOGIN: 'zavorth:gateway:nativeOauthLogin',
   PROFILE_SWITCH: 'zavorth:profile:switch',
   PROFILE_LIST: 'zavorth:profile:list',
   PROFILE_UPSERT: 'zavorth:profile:upsert',
@@ -1258,6 +1259,14 @@ export interface ProfileDescriptor {
   readonly kind?: 'local' | 'remote' | 'cloud' | 'ssh';
   readonly managedLocal?: boolean;
   readonly isDefault?: boolean;
+}
+
+export interface NativeOauthLoginResult {
+  readonly ok: boolean;
+  readonly provider?: string;
+  readonly userId?: string;
+  readonly errorCode?: string;
+  readonly error?: string;
 }
 
 export interface ProfileEnsureBackendRequest {

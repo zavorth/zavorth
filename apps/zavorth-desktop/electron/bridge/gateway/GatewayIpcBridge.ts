@@ -1,4 +1,16 @@
-import { ipcMain, IpcMainEvent, IpcMainInvokeEvent, BrowserWindow, powerMonitor, session } from 'electron';
+import {
+  app,
+  ipcMain,
+  IpcMainEvent,
+  IpcMainInvokeEvent,
+  BrowserWindow,
+  powerMonitor,
+  safeStorage,
+  session,
+  shell,
+} from 'electron';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   DESKTOP_DEVICE_IDENTITY_FILE,
   gatewayHttpBaseUrl,
@@ -13,6 +25,27 @@ import {
   type PooledRemoteEntry,
 } from './RemoteLiveness.js';
 import { setActiveGatewayProfile } from '../../services/WslPathBridgeService.js';
+import {
+  loadNativeTokenSet,
+  persistNativeTokenSet,
+  type NativeTokenStoreIo,
+} from './NativeTokenStore.js';
+import {
+  createNativeAccessTokenCoordinator,
+  type INativeAccessTokenCoordinator,
+} from './NativeAccessToken.js';
+import {
+  nativeRefreshUrl,
+  parseTokenResponse,
+  resolveLoginStrategy,
+  tokenNeedsRefresh,
+} from './NativeOAuth.js';
+import { resolveJsonBody as resolveNativeJsonBody } from './NativeAuthDecisions.js';
+import { runNativeLogin } from './NativeOauthLogin.js';
+import { mintGatewayWsTicket } from './OauthRestRequest.js';
+import { resolveRemoteOauthTicket } from './RemoteOauthTicket.js';
+import { ReauthLatch } from './ReauthLatch.js';
+import { isGatewayAuthRejection, normalizeRemoteBaseUrl } from './ConnectionProfile.js';
 import { routeIdentityForProfile } from './ConnectionRouteIdentity.js';
 import {
   attachRemoteRequestHeaderListener,
@@ -275,6 +308,100 @@ export function initializeGatewayIpcBridge(
     });
   const profileBackendManager = new ProfileBackendManager(backendPool, options?.profileLauncher);
 
+  // Native OAuth token persistence (safeStorage-encrypted, per gateway) and
+  // the single-flight refresh coordinator built on top of it.
+  const nativeTokenStorePath = path.join(app.getPath('userData'), 'native-oauth-tokens.json');
+  const nativeTokenIo: NativeTokenStoreIo = {
+    encrypt: (plaintext) =>
+      safeStorage.isEncryptionAvailable()
+        ? { encoding: 'safeStorage', value: safeStorage.encryptString(plaintext).toString('base64') }
+        : null,
+    decrypt: (secret) => {
+      try {
+        const value = (secret as { value?: unknown })?.value;
+        return typeof value === 'string' && value
+          ? safeStorage.decryptString(Buffer.from(value, 'base64'))
+          : '';
+      } catch {
+        return '';
+      }
+    },
+    readStoreText: () => fs.readFileSync(nativeTokenStorePath, 'utf8'),
+    writeStoreText: (text) => {
+      fs.mkdirSync(path.dirname(nativeTokenStorePath), { recursive: true });
+      fs.writeFileSync(nativeTokenStorePath, text, { encoding: 'utf8', mode: 0o600 });
+    },
+    rememberLog: (message) => console.warn(message),
+  };
+  const normalizeNativeBaseUrl = (rawBaseUrl: string): string =>
+    normalizeRemoteBaseUrl(gatewayHttpBaseUrl({ url: rawBaseUrl }));
+  const nativeTokenCoordinator: INativeAccessTokenCoordinator = createNativeAccessTokenCoordinator({
+    loadTokens: (baseUrl) => loadNativeTokenSet(baseUrl, nativeTokenIo),
+    storeTokens: (baseUrl, tokens) => persistNativeTokenSet(baseUrl, tokens, nativeTokenIo),
+    clearTokens: (baseUrl) => persistNativeTokenSet(baseUrl, null, nativeTokenIo),
+    normalizeBaseUrl: normalizeNativeBaseUrl,
+    tokenNeedsRefresh,
+    isRefreshAuthRejection: (error) => isGatewayAuthRejection(error),
+    refreshTokens: async (baseUrl, tokens) => {
+      const response = await fetch(nativeRefreshUrl(baseUrl), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(resolveNativeJsonBody({ refresh_token: tokens.refreshToken })),
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!response.ok) {
+        throw Object.assign(new Error(`${response.status}: ${await response.text()}`), {
+          statusCode: response.status,
+        });
+      }
+      return parseTokenResponse((await response.json()) as unknown);
+    },
+  });
+  const reauthLatch = new ReauthLatch();
+
+  const fetchJsonWithBearer = async (
+    url: string,
+    _token: string | null,
+    options: Record<string, unknown>,
+  ): Promise<unknown> => {
+    const bearer = typeof options.bearer === 'string' ? options.bearer : null;
+    const headers = {
+      ...((options.headers as Record<string, string> | undefined) ?? {}),
+      ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+    };
+    const response = await fetch(url, {
+      method: typeof options.method === 'string' ? options.method : 'POST',
+      headers,
+      signal: AbortSignal.timeout(typeof options.timeoutMs === 'number' ? options.timeoutMs : 8_000),
+    });
+    if (!response.ok) {
+      throw Object.assign(new Error(`${response.status}: ${await response.text()}`), {
+        statusCode: response.status,
+      });
+    }
+    return (await response.json()) as unknown;
+  };
+
+  const issueRealtimeTicket = async (profile: DesktopGatewayProfile): Promise<string | null> => {
+    if (profile.authMode !== 'oauth') {
+      return issueGatewayRealtimeTicket(profile);
+    }
+    const httpBase = gatewayHttpBaseUrl(profile);
+    return resolveRemoteOauthTicket(httpBase, profile.headers ? normalizeRemoteHeaders(profile.headers) : {}, {
+      hasNativeSession: (baseUrl) => loadNativeTokenSet(normalizeNativeBaseUrl(baseUrl), nativeTokenIo) !== null,
+      mintGatewayWsTicket: (baseUrl, headers) =>
+        mintGatewayWsTicket(
+          baseUrl,
+          {
+            ensureNativeAccessToken: (url, ensureOptions) => nativeTokenCoordinator.ensure(url, ensureOptions),
+            fetchJson: fetchJsonWithBearer,
+            fetchJsonViaOauthSession: (url, fetchOptions) => fetchJsonWithBearer(url, null, fetchOptions),
+          },
+          headers,
+        ),
+    });
+  };
+
   // Create WebSocket transport to gateway.
   // The control WebSocket lives on the Gateway host (default port 18789), not
   // on the AI gateway web app — the environment, then the stored connection
@@ -535,6 +662,7 @@ export function initializeGatewayIpcBridge(
       if (operation !== connectionMutationSequence) throw new Error('Connection switch was superseded');
       saveDesktopProfileRegistry(nextRegistry);
       setActiveGatewayProfile(nextConnection.id);
+      reauthLatch.reset();
 
       const previousClient = gatewayClient;
       gatewayTransport = candidate.transport;
@@ -557,6 +685,9 @@ export function initializeGatewayIpcBridge(
       }
       return ready;
     } catch (error) {
+      if (reauthLatch.trigger(error) && mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('gateway:reauth-required', { profileId: nextConnection.id });
+      }
       if (stepTimer) clearTimeout(stepTimer);
       try {
         await candidate.transport.disconnect();
@@ -625,7 +756,7 @@ export function initializeGatewayIpcBridge(
   ipcMain.on(GATEWAY_IPC_CHANNELS.CALL, handleGatewayCall);
 
   ipcMain.handle(GATEWAY_IPC_CHANNELS.REALTIME_TICKET, async () => ({
-    ticket: await issueGatewayRealtimeTicket(activeConnection),
+    ticket: await issueRealtimeTicket(activeConnection),
   }));
 
   // Connection handlers
@@ -919,6 +1050,82 @@ export function initializeGatewayIpcBridge(
     },
   );
 
+  ipcMain.handle(
+    IPC_CHANNELS.GATEWAY_NATIVE_OAUTH_LOGIN,
+    async (
+      _event: IpcMainInvokeEvent,
+      payload: { readonly profileId?: string },
+    ): Promise<{ ok: boolean; provider?: string; userId?: string; errorCode?: string; error?: string }> => {
+      const profileId = typeof payload?.profileId === 'string' ? payload.profileId.trim() : '';
+      const profile = profileRegistry.profiles.find((candidate) => candidate.id === profileId);
+
+      if (!profile) {
+        return { ok: false, errorCode: 'profile.not_found', error: 'Profile not found.' };
+      }
+
+      const httpBase = gatewayHttpBaseUrl(profile);
+      let statusBody: unknown = null;
+
+      try {
+        const response = await fetch(`${httpBase}/api/status`, { signal: AbortSignal.timeout(10_000) });
+        if (response.ok) {
+          statusBody = (await response.json()) as unknown;
+        }
+      } catch (error) {
+        return {
+          ok: false,
+          errorCode: 'auth.status_unreachable',
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
+
+      if (resolveLoginStrategy(statusBody, {}) !== 'native') {
+        return {
+          ok: false,
+          errorCode: 'auth.native_unavailable',
+          error: 'This gateway does not offer native sign-in. Use the embedded sign-in flow instead.',
+        };
+      }
+
+      const checkpoint = nativeTokenCoordinator.beginLogin(httpBase);
+
+      try {
+        const tokens = await runNativeLogin(httpBase, {
+          openExternal: (url) => shell.openExternal(url),
+          postJson: async (url, body, options) => {
+            const response = await fetch(url, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(resolveNativeJsonBody(body)),
+              signal: AbortSignal.timeout(options?.timeoutMs ?? 15_000),
+            });
+            if (!response.ok) {
+              throw Object.assign(new Error(`${response.status}: ${await response.text()}`), {
+                statusCode: response.status,
+              });
+            }
+            return (await response.json()) as unknown;
+          },
+          rememberLog: (message) => console.warn(message),
+        });
+
+        if (!checkpoint()) {
+          return { ok: false, errorCode: 'auth.superseded', error: 'Sign-in was superseded by a newer attempt.' };
+        }
+
+        nativeTokenCoordinator.storeTokens(httpBase, tokens);
+        reauthLatch.reset();
+        return { ok: true, provider: tokens.provider, userId: tokens.userId };
+      } catch (error) {
+        return {
+          ok: false,
+          errorCode: 'auth.login_failed',
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
+    },
+  );
+
   ipcMain.handle(IPC_CHANNELS.PROFILE_LIST, (): readonly ProfileDescriptor[] => {
     return registeredProfiles;
   });
@@ -1136,6 +1343,7 @@ export function initializeGatewayIpcBridge(
     ipcMain.removeHandler(IPC_CHANNELS.GATEWAY_LIST_ENDPOINTS);
     ipcMain.removeHandler(IPC_CHANNELS.GATEWAY_SWITCH_ENDPOINT);
     ipcMain.removeHandler(IPC_CHANNELS.GATEWAY_PROBE_ENDPOINT);
+    ipcMain.removeHandler(IPC_CHANNELS.GATEWAY_NATIVE_OAUTH_LOGIN);
     ipcMain.removeHandler(IPC_CHANNELS.PROFILE_LIST);
     ipcMain.removeHandler(IPC_CHANNELS.PROFILE_UPSERT);
     ipcMain.removeHandler(IPC_CHANNELS.PROFILE_ENSURE_BACKEND);

@@ -41,8 +41,15 @@ const testState = vi.hoisted(() => {
 
 vi.mock('electron', () => ({
   BrowserWindow: class {},
+  app: { getPath: () => '.' },
   session: { defaultSession: { webRequest: { onBeforeSendHeaders: vi.fn() } } },
   powerMonitor: { on: vi.fn(), removeListener: vi.fn() },
+  safeStorage: {
+    isEncryptionAvailable: () => false,
+    encryptString: () => Buffer.from(''),
+    decryptString: () => '',
+  },
+  shell: { openExternal: vi.fn(async () => undefined) },
   ipcMain: {
     handle: (channel: string, handler: IpcHandler) => testState.handlers.set(channel, handler),
     removeHandler: (channel: string) => {
