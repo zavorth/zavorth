@@ -44,6 +44,8 @@ import type {
   SessionHistoryParams,
   SessionSendParams,
   SessionRewindParams,
+  MessageReactParams,
+  MessageReactResult,
   AgentListParams,
   AgentListResult,
   AgentCreateParams,
@@ -869,6 +871,15 @@ export class GatewayClientImpl implements GatewayClient {
     }[];
   }> {
     return this.#transport.call('reaction.list', params);
+  }
+
+  /**
+   * React to one persisted chat message. Unlike the conversation
+   * `reaction.toggle` family, this addresses a transcript row (or the newest
+   * row of a given role) and returns the authoritative reaction list.
+   */
+  async reactToMessage(params: MessageReactParams): Promise<MessageReactResult> {
+    return this.#transport.call('message.react', params);
   }
 
   async setConversationFollow(params: {

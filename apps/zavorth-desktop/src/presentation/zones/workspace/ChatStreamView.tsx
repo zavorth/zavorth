@@ -54,6 +54,12 @@ import {
   retryFailedTurn,
   selectedModelStore,
 } from '../../../core/session/SessionBus';
+import { desktopBridge } from '../../../core/bridge/DesktopBridge';
+import {
+  IPC_CHANNELS,
+  type ChatPopoutOpenPayload,
+  type ChatPopoutOpenResult,
+} from '../../../core/contracts/IpcContracts';
 import {
   openRightPaneTab,
   toggleZenFocusMode,
@@ -104,9 +110,34 @@ import { roomPolicyLabel } from '../../../core/gateway/roomPolicyLabel';
 import { useRoomMembers } from '../../../core/gateway/useRoomMembers';
 import { useUnifiedChat, type UnifiedChatMessage } from '../../../core/gateway/useUnifiedChat';
 import { refreshAssistantAvatar } from '../../../core/personalization/AssistantAvatarStore';
+import {
+  $agentReactionsByRow,
+  applyPersistedReactions,
+  isTapbackReaction,
+  migrateLegacyReaction,
+  persistedRowId,
+  reactionRequestParams,
+  readMessageReactResult,
+  TAPBACK_DOWN,
+  TAPBACK_REACTIONS,
+  TAPBACK_UP,
+  tapbackLabelKey,
+  toggleUserReaction,
+} from '../../../core/conversation/reactions';
+import { getRendererGatewayClient } from '../../../core/gateway/RendererGatewayClient';
 import { $sessionSlices, patchSessionSlice } from '../../../core/session/sessionSliceStore';
 import { $activeReasoningTelemetry } from '../../../core/tokens/tokenomicsStore';
-import type { ToolCallExecution, WorkspaceMessage, WorkspaceSession } from '../../../core/session/types';
+import type { MessageRole, ToolCallExecution, WorkspaceMessage, WorkspaceSession } from '../../../core/session/types';
+import {
+  THREAD_SCROLL_BOTTOM,
+  getThreadScrollPosition,
+  saveThreadScrollPosition,
+  threadScrollStorageKey,
+  threadScrollTargetTop,
+  type ThreadScrollState,
+} from '../../../core/session/threadScroll';
+import { gatewayStatusStore } from '../../../core/shell/LayoutBus';
+
 import { RoomRuleControls } from './RoomRuleControls';
 import { RoomTranscriptView } from './RoomTranscriptView';
 import { EmptySessionView } from './EmptySessionView';
@@ -174,10 +205,6 @@ export interface ChatStreamViewProps {
   readonly onOpenFiles?: () => void;
   readonly onInspectToolCall?: (tool: unknown) => void;
 }
-
-/** The six iOS-style tapbacks (legacy set): one reaction per message, re-tap retracts. */
-export const TAPBACK_REACTIONS = ['❤️', '👍', '👎', '😂', '‼️', '❓'] as const;
-export type TapbackReaction = (typeof TAPBACK_REACTIONS)[number];
 
 export const DEFAULT_WINDOW_SIZE = 120;
 export const WINDOW_INCREMENT_PAGE = 100;
@@ -530,6 +557,12 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const [reactionsEnabled] = useState<boolean>(() =>
     readScopedSetting('chat.reactions_enabled', true, { scope: 'global' }),
   );
+  const agentReactionsByRow = useStore($agentReactionsByRow);
+  // Durable row ids learned from `message.react` responses, so the second tap
+  // on a live message addresses the persisted row directly instead of asking
+  // the backend to guess the newest one.
+  const rowIdByMessageIdRef = useRef(new Map<string, number>());
+  const reactionSeqRef = useRef(new Map<string, number>());
   const [reactionsByMessageId, setReactionsByMessageId] = useState<Readonly<Record<string, string>>>(() => {
     try {
       if (typeof localStorage !== 'undefined') {
@@ -539,8 +572,8 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           const migrated: Record<string, string> = {};
           for (const [msgId, value] of Object.entries(parsed)) {
             // Legacy thumbs-only values migrate to their tapback glyphs.
-            const glyph = value === 'up' ? '👍' : value === 'down' ? '👎' : value;
-            if (TAPBACK_REACTIONS.includes(glyph as (typeof TAPBACK_REACTIONS)[number])) {
+            const glyph = migrateLegacyReaction(value);
+            if (isTapbackReaction(glyph)) {
               migrated[msgId] = glyph;
             }
           }
@@ -550,6 +583,17 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     } catch (error) { rendererLogger.debug('ignore storage failure', error); }
     return {};
   });
+  const reactionsByMessageIdRef = useRef(reactionsByMessageId);
+  reactionsByMessageIdRef.current = reactionsByMessageId;
+
+  const persistLocalReactions = useCallback((next: Readonly<Record<string, string>>) => {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('zavorth:message-reactions', JSON.stringify(next));
+      }
+    } catch (error) { rendererLogger.debug('ignore storage failure', error); }
+  }, []);
+
   const [isTranscriptSearchOpen, setIsTranscriptSearchOpen] = useState(false);
   const [isChatDragOver, setIsChatDragOver] = useState(false);
   const [activeTimelineTurnId, setActiveTimelineTurnId] = useState<string | null>(null);
@@ -762,36 +806,10 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     }
   }, [isStreaming, rawMessages]);
 
-  // Windowing state: start with DEFAULT_WINDOW_SIZE (120)
+  // Windowing state: start with DEFAULT_WINDOW_SIZE (120). The per-session
+  // reading position is restored by the scroll effect that lives beside the
+  // scroll refs below, because it needs the persistence helpers.
   const [visibleCount, setVisibleCount] = useState<number>(DEFAULT_WINDOW_SIZE);
-
-  // Reset window size on session change; restore this session's reading
-  // position (distance from bottom) after layout settles.
-  useEffect(() => {
-    setVisibleCount(DEFAULT_WINDOW_SIZE);
-    const saved = targetSessionId ? scrollBySessionRef.current.get(targetSessionId) : undefined;
-    if (!saved) {
-      return;
-    }
-    const frame = requestAnimationFrame(() => {
-      const container = containerRef.current;
-      if (!container) return;
-      if (saved.following) {
-        container.scrollTop = container.scrollHeight;
-        followIntentRef.current = resumeFollowIntent();
-        isNearBottomRef.current = true;
-        setIsFollowPaused(false);
-        setShowJumpToBottom(false);
-      } else {
-        container.scrollTop = Math.max(0, container.scrollHeight - container.clientHeight - saved.distanceFromBottom);
-        setIsFollowPaused(true);
-        setShowJumpToBottom(rawMessages.length > 0);
-      }
-    });
-    return () => cancelAnimationFrame(frame);
-    // rawMessages intentionally excluded: restore runs once per switch.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targetSessionId]);
 
   const { visibleMessages, hiddenCount } = useMemo(
     () => computeTranscriptWindow(rawMessages, visibleCount),
@@ -900,23 +918,73 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   );
 
   const toggleMessageReaction = useCallback(
-    (msgId: string, reaction: string) => {
-      setReactionsByMessageId((prev) => {
-        const next: Record<string, string> = { ...prev };
-        if (next[msgId] === reaction) {
-          delete next[msgId];
-        } else {
-          next[msgId] = reaction;
-        }
-        try {
-          if (typeof localStorage !== 'undefined') {
-            localStorage.setItem('zavorth:message-reactions', JSON.stringify(next));
-          }
-        } catch (error) { rendererLogger.debug('ignore storage failure', error); }
-        return next;
-      });
+    (msgId: string, reaction: string, role: MessageRole) => {
+      const snapshot = reactionsByMessageIdRef.current;
+      const previousEmoji = snapshot[msgId];
+      const nextEmoji = toggleUserReaction(previousEmoji, reaction);
+
+      const optimistic: Record<string, string> = { ...snapshot };
+      if (nextEmoji) optimistic[msgId] = nextEmoji;
+      else delete optimistic[msgId];
+      reactionsByMessageIdRef.current = optimistic;
+      setReactionsByMessageId(optimistic);
+      persistLocalReactions(optimistic);
+
+      const client = getRendererGatewayClient();
+      if (!client || !targetSessionId || client.state !== 'connected') return;
+
+      // One sequence per message: a slow answer from an earlier tap must never
+      // overwrite the intent of a later one.
+      const seq = (reactionSeqRef.current.get(msgId) ?? 0) + 1;
+      reactionSeqRef.current.set(msgId, seq);
+
+      const rowId = persistedRowId(msgId) ?? rowIdByMessageIdRef.current.get(msgId) ?? null;
+      void client
+        .reactToMessage(
+          reactionRequestParams({
+            sessionId: targetSessionId,
+            rowId,
+            ...(rowId === null
+              ? { newestRole: role === 'user' ? ('user' as const) : ('assistant' as const) }
+              : {}),
+            emoji: nextEmoji,
+            author: 'user',
+          }),
+        )
+        .then((raw) => {
+          if (reactionSeqRef.current.get(msgId) !== seq) return;
+          const { rowId: confirmedRowId, reactions } = readMessageReactResult(raw);
+          if (confirmedRowId === null) return;
+          rowIdByMessageIdRef.current.set(msgId, confirmedRowId);
+          const { userEmoji } = applyPersistedReactions(confirmedRowId, reactions);
+          const authoritative: Record<string, string> = { ...reactionsByMessageIdRef.current };
+          if (userEmoji) authoritative[msgId] = userEmoji;
+          else delete authoritative[msgId];
+          reactionsByMessageIdRef.current = authoritative;
+          setReactionsByMessageId(authoritative);
+          persistLocalReactions(authoritative);
+        })
+        .catch((error: unknown) => {
+          if (reactionSeqRef.current.get(msgId) !== seq) return;
+          const rollback: Record<string, string> = { ...reactionsByMessageIdRef.current };
+          if (previousEmoji) rollback[msgId] = previousEmoji;
+          else delete rollback[msgId];
+          reactionsByMessageIdRef.current = rollback;
+          setReactionsByMessageId(rollback);
+          persistLocalReactions(rollback);
+          rendererLogger.warn('[reactions] message.react failed', error);
+          toast.error(t('chat.reaction.failed'));
+        });
     },
-    [],
+    [persistLocalReactions, targetSessionId, t, toast],
+  );
+
+  const agentReactionsForMessage = useCallback(
+    (msgId: string) => {
+      const rowId = persistedRowId(msgId) ?? rowIdByMessageIdRef.current.get(msgId);
+      return rowId ? (agentReactionsByRow[String(rowId)] ?? []) : [];
+    },
+    [agentReactionsByRow],
   );
 
   const handlePrefillComposer = useCallback((text: string) => {
@@ -929,13 +997,88 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const followIntentRef = useRef<FollowIntentState>(createFollowIntentState());
   const isNearBottomRef = useRef(true);
-  // Per-session reading position (distance from bottom + follow intent),
-  // restored on switch-back. In-memory for this slice.
-  const scrollBySessionRef = useRef(new Map<string, { readonly distanceFromBottom: number; readonly following: boolean }>());
+  // Hot cache of each session's reading position; disk is the durable copy.
+  const scrollBySessionRef = useRef(new Map<string, ThreadScrollState>());
   const targetSessionIdRef = useRef(targetSessionId);
   targetSessionIdRef.current = targetSessionId;
   const [showJumpToBottom, setShowJumpToBottom] = useState(false);
   const [isFollowPaused, setIsFollowPaused] = useState(false);
+
+  const currentScrollStorageKey = useCallback(
+    () =>
+      threadScrollStorageKey({
+        mode: gatewayStatusStore.get().mode,
+        profileName: gatewayStatusStore.get().profileName,
+      }),
+    [],
+  );
+
+  const readThreadScrollState = useCallback(
+    (sessionId: string): ThreadScrollState => {
+      const cached = scrollBySessionRef.current.get(sessionId);
+      if (cached) return cached;
+      const persisted = getThreadScrollPosition(sessionId, currentScrollStorageKey());
+      if (persisted) {
+        scrollBySessionRef.current.set(sessionId, persisted);
+        return persisted;
+      }
+      return THREAD_SCROLL_BOTTOM;
+    },
+    [currentScrollStorageKey],
+  );
+
+  const scrollPersistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingScrollWriteRef = useRef<{
+    readonly sessionId: string;
+    readonly state: ThreadScrollState;
+    readonly storageKey: string;
+  } | null>(null);
+
+  // Writes coalesce; the storage key is captured with the state so a profile
+  // switch between scroll and flush cannot file the position under the wrong
+  // profile.
+  const flushScrollPersist = useCallback(() => {
+    if (scrollPersistTimerRef.current !== null) {
+      clearTimeout(scrollPersistTimerRef.current);
+      scrollPersistTimerRef.current = null;
+    }
+    const pending = pendingScrollWriteRef.current;
+    pendingScrollWriteRef.current = null;
+    if (pending) {
+      saveThreadScrollPosition(pending.sessionId, pending.state, pending.storageKey);
+    }
+  }, []);
+
+  useEffect(() => flushScrollPersist, [flushScrollPersist]);
+
+  // Reset window size on session change and restore this session's reading
+  // position after layout settles. Flushing first files the outgoing session's
+  // last scroll under its own key before the incoming one can replace it.
+  useEffect(() => {
+    flushScrollPersist();
+    setVisibleCount(DEFAULT_WINDOW_SIZE);
+    if (!targetSessionId) return;
+    const saved = readThreadScrollState(targetSessionId);
+    const frame = requestAnimationFrame(() => {
+      const container = containerRef.current;
+      if (!container) return;
+      container.scrollTop = threadScrollTargetTop(saved, container);
+      if (saved.kind === 'bottom') {
+        followIntentRef.current = resumeFollowIntent();
+        isNearBottomRef.current = true;
+        setIsFollowPaused(false);
+        setShowJumpToBottom(false);
+      } else {
+        followIntentRef.current = pauseFollowOnUserInput(createFollowIntentState(), 'user-scroll');
+        isNearBottomRef.current = false;
+        setIsFollowPaused(true);
+        setShowJumpToBottom(rawMessages.length > 0);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+    // rawMessages intentionally excluded: restore runs once per switch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetSessionId, flushScrollPersist, readThreadScrollState]);
 
   const handleJumpToTurn = useCallback((turnId: string) => {
     const container = containerRef.current;
@@ -994,12 +1137,21 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     setShowJumpToBottom(!next.following && rawMessages.length > 0);
     const sessionId = targetSessionIdRef.current;
     if (sessionId) {
-      scrollBySessionRef.current.set(sessionId, {
-        distanceFromBottom: Math.max(0, distanceToBottom),
-        following: next.following,
-      });
+      const state: ThreadScrollState = next.following
+        ? THREAD_SCROLL_BOTTOM
+        : { kind: 'offset', fromBottom: Math.max(0, distanceToBottom) };
+      scrollBySessionRef.current.set(sessionId, state);
+      pendingScrollWriteRef.current = {
+        sessionId,
+        state,
+        storageKey: currentScrollStorageKey(),
+      };
+      if (scrollPersistTimerRef.current !== null) {
+        clearTimeout(scrollPersistTimerRef.current);
+      }
+      scrollPersistTimerRef.current = setTimeout(flushScrollPersist, 250);
     }
-  }, [rawMessages.length]);
+  }, [rawMessages.length, currentScrollStorageKey, flushScrollPersist]);
 
   const scrollToBottom = useCallback(() => {
     if (containerRef.current) {
@@ -1008,8 +1160,18 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
       isNearBottomRef.current = true;
       setIsFollowPaused(false);
       setShowJumpToBottom(false);
+      const sessionId = targetSessionIdRef.current;
+      if (sessionId) {
+        scrollBySessionRef.current.set(sessionId, THREAD_SCROLL_BOTTOM);
+        pendingScrollWriteRef.current = {
+          sessionId,
+          state: THREAD_SCROLL_BOTTOM,
+          storageKey: currentScrollStorageKey(),
+        };
+        flushScrollPersist();
+      }
     }
-  }, []);
+  }, [currentScrollStorageKey, flushScrollPersist]);
 
   // Stick to bottom on new messages if following
   useEffect(() => {
@@ -1866,13 +2028,30 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                         data-testid="chat-open-popout"
                         onClick={() => {
                           setIsExportMenuOpen(false);
-                          if (typeof window !== 'undefined') {
-                            const params = new URLSearchParams();
-                            params.set('popout', '1');
-                            if (activeSession?.id) params.set('session', activeSession.id);
-                            const targetUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
-                            window.open(targetUrl, `zavorth-popout-${activeSession?.id || 'chat'}`, 'width=540,height=780,noopener');
+                          const sessionId = activeSession?.id ?? '';
+                          if (!desktopBridge.isElectron) {
+                            if (typeof window !== 'undefined') {
+                              const params = new URLSearchParams();
+                              params.set('popout', '1');
+                              if (sessionId) params.set('session', sessionId);
+                              const targetUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+                              window.open(
+                                targetUrl,
+                                `zavorth-popout-${sessionId || 'chat'}`,
+                                'width=540,height=780,noopener',
+                              );
+                            }
+                            return;
                           }
+                          void desktopBridge
+                            .sendIpc<ChatPopoutOpenResult, ChatPopoutOpenPayload>(
+                              IPC_CHANNELS.SESSION_OPEN_POPOUT,
+                              { sessionId },
+                            )
+                            .then((result) => {
+                              if (!result?.ok) toast.error(t('common.error'));
+                            })
+                            .catch(() => toast.error(t('common.error')));
                         }}
                         className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                       >
@@ -2153,6 +2332,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
       <div
         id="chat-messages-container"
         ref={containerRef}
+        data-find-scope="chat"
         onScroll={handleScroll}
         onWheel={handleContainerWheel}
         onTouchStart={handleContainerTouchStart}
@@ -2723,24 +2903,20 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                             {reactionsEnabled &&
                               TAPBACK_REACTIONS.map((reaction, reactionIndex) => {
                                 const isActive = reactionsByMessageId[msg.id] === reaction;
-                                const label =
-                                  reaction === '👍'
-                                    ? t('chat.action.helpful')
-                                    : reaction === '👎'
-                                      ? t('chat.action.notHelpful')
-                                      : reaction;
+                                const labelKey = tapbackLabelKey(reaction);
+                                const label = labelKey ? t(labelKey) : reaction;
                                 return (
                                   <button
                                     key={reaction}
                                     type="button"
                                     data-testid={
-                                      reaction === '👍'
+                                      reaction === TAPBACK_UP
                                         ? 'chat-msg-reaction-up'
-                                        : reaction === '👎'
+                                        : reaction === TAPBACK_DOWN
                                           ? 'chat-msg-reaction-down'
                                           : `chat-msg-reaction-${reactionIndex}`
                                     }
-                                    onClick={() => toggleMessageReaction(msg.id, reaction)}
+                                    onClick={() => toggleMessageReaction(msg.id, reaction, msg.role)}
                                     className={`p-0.5 transition-colors cursor-pointer text-[11px] leading-none ${
                                       isActive ? 'text-zv-accent' : 'hover:text-zv-primary'
                                     }`}
@@ -2748,9 +2924,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                                     aria-label={label}
                                     aria-pressed={isActive}
                                   >
-                                    {reaction === '👍' ? (
+                                    {reaction === TAPBACK_UP ? (
                                       <IconThumbUp size={11} />
-                                    ) : reaction === '👎' ? (
+                                    ) : reaction === TAPBACK_DOWN ? (
                                       <IconThumbDown size={11} />
                                     ) : (
                                       reaction
@@ -2758,6 +2934,16 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                                   </button>
                                 );
                               })}
+                            {agentReactionsForMessage(msg.id).map((entry) => (
+                              <span
+                                key={`agent-reaction-${entry.emoji}`}
+                                data-testid="chat-msg-agent-reaction"
+                                title={entry.emoji}
+                                className="px-1 text-[11px] leading-none text-zv-accent"
+                              >
+                                {entry.emoji}
+                              </span>
+                            ))}
                           </div>
                         ) : null}
                       </div>

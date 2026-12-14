@@ -35,6 +35,8 @@ export interface SidebarActiveFilterChip {
 export interface SessionSummary {
   readonly id: string;
   readonly title: string;
+  /** Last non-empty message text, folded into sidebar search. */
+  readonly preview?: string | undefined;
   readonly projectId?: string | undefined;
   readonly projectName?: string | undefined;
   readonly isPinned: boolean;
@@ -52,6 +54,8 @@ export interface SessionSummary {
   readonly environment?: SessionEnvironment | undefined;
   readonly source?: SessionSource | undefined;
   readonly worktreeBranch?: string | undefined;
+  readonly cwd?: string | undefined;
+  readonly todoProgress?: string | undefined;
   readonly diffAdditions?: number | undefined;
   readonly diffDeletions?: number | undefined;
   readonly dirtyCount?: number | undefined;

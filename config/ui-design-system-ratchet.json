@@ -100,6 +100,24 @@
         "emoji"
       ]
     },
+    "packages/zavorth-ui/src/features/chat/StatusStack.tsx": {
+      "reason": "Status marks: the composer status stack draws each state as a terminal-style character (pending, running, done, error), the same rationale that exempts the CLI status marks. The glyph is a state readout, not a decorative icon.",
+      "categories": [
+        "emoji"
+      ]
+    },
+    "apps/zavorth-desktop/src/core/conversation/reactions.ts": {
+      "reason": "Reaction data: the six tapbacks and the two legacy thumb glyphs are the message content the operator sends, not interface icons. Keeping every glyph in this one domain module is what lets the UI files stay free of inline emoji.",
+      "categories": [
+        "emoji"
+      ]
+    },
+    "apps/zavorth-desktop/src/core/session/goals.ts": {
+      "reason": "Protocol markers: the check mark is the prefix the backend writes into goal status lines. Matching it is parsing the wire text, not drawing an icon.",
+      "categories": [
+        "emoji"
+      ]
+    },
     "packages/zavorth-ui/src/primitives/Loader.tsx": {
       "reason": "Artwork: sovereign quantum telemetry orbital indicator drawn with SVG vector geometry.",
       "categories": [

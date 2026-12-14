@@ -61,6 +61,7 @@ import { initializeGatewayIpcBridge } from './bridge/gateway/GatewayIpcBridge.js
 import { registerSecretsVaultHandlers } from './bridge/SecretsVaultBridge.js';
 import { registerFindInPageHandlers, registerFindInPageWindow } from './find-in-page.js';
 import { registerSurfaceWindowHandlers } from './surfaces/SurfaceWindowManager.js';
+import { registerChatPopoutWindow } from './surfaces/chat-popout-window.js';
 import { createIslandWindowController } from './surfaces/island-window-controller.js';
 import { registerIslandIpc } from './surfaces/island-ipc.js';
 import {
@@ -127,6 +128,7 @@ let cleanupLocalizationBridge: (() => void) | null = null;
 let cleanupGatewayIpc: (() => void) | null = null;
 let cleanupFindInPage: (() => void) | null = null;
 let cleanupSurfaces: (() => void) | null = null;
+let cleanupChatPopout: (() => void) | null = null;
 let cleanupIslandIpc: (() => void) | null = null;
 let cleanupCompanionIpc: (() => void) | null = null;
 let cleanupPetOverlayIpc: (() => void) | null = null;
@@ -300,6 +302,8 @@ async function createMainWindow(): Promise<BrowserWindow> {
   cleanupVoiceBridge = null;
   cleanupExternalTerminalBridge?.();
   cleanupExternalTerminalBridge = null;
+  cleanupChatPopout?.();
+  cleanupChatPopout = null;
 
   const preloadPath = path.join(__dirname, 'preload.cjs');
   const asarIndexPath = path.join(__dirname, '../dist/index.html');
@@ -363,6 +367,15 @@ async function createMainWindow(): Promise<BrowserWindow> {
 
   const surfaceHandlers = registerSurfaceWindowHandlers(window, { isDev, devServerUrl });
   cleanupSurfaces = surfaceHandlers.cleanup;
+
+  const chatPopout = registerChatPopoutWindow({
+    isDev,
+    devServerUrl,
+    distHtmlPath,
+    preloadPath,
+    userDataPath: app.getPath('userData'),
+  });
+  cleanupChatPopout = chatPopout.cleanup;
 
   const onQuickEntrySubmit = (_event: Electron.IpcMainEvent, payload: unknown) => {
     if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
@@ -916,6 +929,10 @@ function disposeAllResources(): void {
   if (cleanupSurfaces) {
     cleanupSurfaces();
     cleanupSurfaces = null;
+  }
+  if (cleanupChatPopout) {
+    cleanupChatPopout();
+    cleanupChatPopout = null;
   }
   if (cleanupQuickEntryRelay) {
     cleanupQuickEntryRelay();

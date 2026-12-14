@@ -1,5 +1,7 @@
 import type { Channel, ClientId, Message } from '@zavorth/gateway-client-core';
 import type { WorkspaceMessage, WorkspaceSession } from '../session/types.js';
+import { resolveConversationBackend } from '../session/sessionOwnerStamp.js';
+import { getWorkspaceGatewayPort } from '../gateway/IWorkspaceGatewayPort.js';
 import { desktopConversationPersistence } from './DesktopConversationPersistence.js';
 import { channelForTarget } from './ConversationRecordFactory.js';
 import {
@@ -46,13 +48,18 @@ export function forgetWorkspaceSessionPersistence(sessionId: string): void {
 
 function channelForWorkspaceSession(session: WorkspaceSession): Channel {
   const selected = selectedConversationStore.get();
-  const target = selected?.kind === 'direct' && selected.id === session.id
-    ? selected
-    : createDirectConversationTarget({
-        id: session.id,
-        backend: 'local',
-        orgId: PERSONAL_ORG_ID,
-      });
+  const backend = resolveConversationBackend(
+    session.owner,
+    getWorkspaceGatewayPort().isLive(),
+  );
+  const target =
+    selected?.kind === 'direct' && selected.id === session.id && selected.backend === backend
+      ? selected
+      : createDirectConversationTarget({
+          id: session.id,
+          backend,
+          orgId: PERSONAL_ORG_ID,
+        });
   return {
     ...channelForTarget(target, LOCAL_USER_ID, session.createdAt),
     name: session.title,

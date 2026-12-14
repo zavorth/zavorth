@@ -118,6 +118,7 @@ import {
   spawnBotSession,
   splitSessionIdStore,
 } from '@/core/session/SessionBus';
+import { parsePopoutDeepLink } from '@/core/session/popoutDeepLink';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { chatStreamingStore, approvalsStore } from '@/core/gateway/GatewayStores';
 import { useDynamicFavicon } from '@/core/shell/dynamicFavicon';
@@ -137,7 +138,6 @@ import {
   setRightRailOpen,
   setSidebarOpen,
   sidebarOpenStore,
-  findBarQueryStore,
   toggleHudMode,
   toggleRightRail,
   toggleSidebar,
@@ -364,6 +364,31 @@ export const WorkspaceShell: React.FC = () => {
     };
   }, []);
 
+  // A popout window boots straight into the transcript it was opened for. The
+  // target may arrive with the gateway session list, so an absent id waits for
+  // the first list that contains it instead of opening a fresh session.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const deepLink = parsePopoutDeepLink(window.location.search);
+    if (!deepLink.popout || !deepLink.sessionId) return;
+    const targetSessionId = deepLink.sessionId;
+
+    const applyTarget = (): boolean => {
+      const exists =
+        sessionsStore.get().some((session) => session.id === targetSessionId) ||
+        botSessionsStore.get().some((session) => session.id === targetSessionId);
+      if (!exists) return false;
+      setActiveSession(targetSessionId);
+      return true;
+    };
+
+    if (applyTarget()) return;
+    const unsubscribe = sessionsStore.subscribe(() => {
+      if (applyTarget()) unsubscribe();
+    });
+    return unsubscribe;
+  }, []);
+
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.documentElement.style.zoom = String(workspaceLayout.uiScale);
@@ -441,8 +466,12 @@ export const WorkspaceShell: React.FC = () => {
       'view.toggleReview': () => toggleRightRail('changes'),
       'view.toggleHud': () => toggleHudMode(),
       'view.findInPage': () => openFindBar(),
-      'view.findNext': () => void window.zavorthDesktop?.findNext?.(findBarQueryStore.get()),
-      'view.findPrevious': () => void window.zavorthDesktop?.findPrevious?.(findBarQueryStore.get()),
+      'view.findNext': () => {
+        window.dispatchEvent(new CustomEvent('zavorth:find-step', { detail: 'next' }));
+      },
+      'view.findPrevious': () => {
+        window.dispatchEvent(new CustomEvent('zavorth:find-step', { detail: 'previous' }));
+      },
       'view.closeTab': () => {
         if (splitSessionIdStore.get()) {
           setSplitSession(null);

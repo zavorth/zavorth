@@ -798,7 +798,9 @@ async function verifyLiveFindBar(mainPage) {
     probe.id = 'zavorth-findbar-probe';
     probe.style.cssText = 'position:fixed;bottom:8px;left:8px;z-index:9999;font-size:12px;';
     probe.textContent = 'ZAVORTH_FINDBAR_PROBE_TOKEN ZAVORTH_FINDBAR_PROBE_TOKEN ZAVORTH_FINDBAR_PROBE_TOKEN';
-    document.body.appendChild(probe);
+    // Find is scoped to the active reading surface; a document-wide probe would
+    // prove the old native behavior and miss the transcript the user is in.
+    (document.querySelector('[data-find-scope]') ?? document.body).appendChild(probe);
   });
 
   await input.fill('ZAVORTH_FINDBAR_PROBE_TOKEN');

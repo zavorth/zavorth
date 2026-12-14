@@ -1,114 +1,108 @@
-import { useRef, useCallback } from 'react';
-import { sessionsStore, activeSessionIdStore } from '@/core/session/SessionBus';
+import { useCallback, useEffect, useRef } from 'react';
+import { activeSessionIdStore, findSessionById } from '@/core/session/SessionBus';
+import {
+  deriveUserPromptHistory,
+  isBrowsingPromptHistory,
+  resetPromptHistory,
+  stepPromptHistoryBack,
+  stepPromptHistoryForward,
+} from '@/core/composer/promptHistoryStore';
 
 /**
- * Manages keyboard-driven prompt history navigation within the composer textarea.
+ * Keyboard-driven prompt history for the composer textarea.
  *
- * - ArrowUp: recalls the previous user-sent message when cursor is at position 0 or input is empty.
- * - ArrowDown: navigates forward through history, restoring the in-progress draft on the last step.
- * - Maintains the current unsubmitted draft in memory across navigation so it can be restored.
+ * - ArrowUp on an empty composer (or while already browsing) recalls older
+ *   prompts; the in-progress draft is snapshotted on the first step.
+ * - ArrowDown walks back toward the present and, past the newest entry,
+ *   restores the snapshotted draft.
+ *
+ * The browse cursor lives in the per-session store, so a remount or a panel
+ * switch does not lose the user's place. Leaving a session resets its cursor:
+ * returning should start from the live draft, not from a stale recall.
  */
 export interface UsePromptHistoryOptions {
   readonly prompt: string;
   readonly setPrompt: (value: string) => void;
   readonly textareaRef: React.RefObject<HTMLTextAreaElement | null>;
+  /** Session whose history and browse cursor this composer owns. */
+  readonly sessionId?: string | null;
 }
 
 export interface UsePromptHistoryResult {
   readonly handleHistoryKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => boolean;
 }
 
+function userPromptHistory(sessionId: string | null | undefined): readonly string[] {
+  const session = sessionId ? findSessionById(sessionId) : undefined;
+  if (!session?.messages) return [];
+  return deriveUserPromptHistory(session.messages, (message) => message.content);
+}
+
 export function usePromptHistory({
   prompt,
   setPrompt,
   textareaRef,
+  sessionId,
 }: UsePromptHistoryOptions): UsePromptHistoryResult {
-  // -1 means "not navigating history" (at the live draft)
-  const historyIndexRef = useRef<number>(-1);
-  // Saved draft before entering history navigation
-  const savedDraftRef = useRef<string>('');
+  const boundSessionId = sessionId ?? activeSessionIdStore.get();
+  const previousSessionIdRef = useRef(boundSessionId);
 
-  const getUserMessages = useCallback((): readonly string[] => {
-    const sessionId = activeSessionIdStore.get();
-    const allSessions = [
-      ...sessionsStore.get(),
-    ];
-    const session = allSessions.find((s) => s.id === sessionId);
-    if (!session?.messages) return [];
-    return session.messages
-      .filter((m) => m.role === 'user')
-      .map((m) => m.content)
-      .reverse(); // most recent first
-  }, []);
+  useEffect(() => {
+    const previous = previousSessionIdRef.current;
+    if (previous !== boundSessionId) {
+      resetPromptHistory(previous);
+      previousSessionIdRef.current = boundSessionId;
+    }
+  }, [boundSessionId]);
+
+  const placeCaretAtEnd = useCallback(
+    (length: number) => {
+      requestAnimationFrame(() => {
+        const element = textareaRef.current;
+        if (!element) return;
+        element.selectionStart = length;
+        element.selectionEnd = length;
+      });
+    },
+    [textareaRef],
+  );
 
   const handleHistoryKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>): boolean => {
-      const textarea = textareaRef.current;
-      const cursorAtStart =
-        !textarea || textarea.selectionStart === 0 || prompt === '';
+      // Shift/Ctrl/Alt/Meta arrows belong to selection and word/line motion.
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return false;
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return false;
 
-      if (e.key === 'ArrowUp' && cursorAtStart) {
-        const history = getUserMessages();
-        if (history.length === 0) return false;
+      const browsing = isBrowsingPromptHistory(boundSessionId);
 
-        // Save draft when first entering history navigation
-        if (historyIndexRef.current === -1) {
-          savedDraftRef.current = prompt;
-        }
+      if (e.key === 'ArrowUp') {
+        const textarea = textareaRef.current;
+        const caretAtStart = !textarea || textarea.selectionStart === 0;
+        // Never hijack a typed draft; only an empty composer — or an active
+        // browse, where the prompt is a recalled entry — may step into history.
+        if (!browsing && (prompt.trim() !== '' || !caretAtStart)) return false;
 
-        const nextIndex = historyIndexRef.current + 1;
-        if (nextIndex < history.length) {
-          historyIndexRef.current = nextIndex;
-          const entry = history[nextIndex];
-          if (entry !== undefined) {
-            setPrompt(entry);
-            // Move cursor to end after state update
-            requestAnimationFrame(() => {
-              const el = textareaRef.current;
-              if (el) {
-                el.selectionStart = entry.length;
-                el.selectionEnd = entry.length;
-              }
-            });
-          }
-          return true;
-        }
-        return false;
-      }
+        const entry = stepPromptHistoryBack(
+          boundSessionId,
+          prompt,
+          userPromptHistory(boundSessionId),
+        );
+        if (entry === null) return false;
 
-      if (e.key === 'ArrowDown' && historyIndexRef.current >= 0) {
-        const nextIndex = historyIndexRef.current - 1;
-        if (nextIndex < 0) {
-          // Restore in-progress draft
-          historyIndexRef.current = -1;
-          setPrompt(savedDraftRef.current);
-          return true;
-        }
-
-        const history = getUserMessages();
-        historyIndexRef.current = nextIndex;
-        const entry = history[nextIndex];
-        if (entry !== undefined) {
-          setPrompt(entry);
-          requestAnimationFrame(() => {
-            const el = textareaRef.current;
-            if (el) {
-              el.selectionStart = entry.length;
-              el.selectionEnd = entry.length;
-            }
-          });
-        }
+        setPrompt(entry);
+        placeCaretAtEnd(entry.length);
         return true;
       }
 
-      // Any other key resets history navigation index to live
-      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') {
-        historyIndexRef.current = -1;
-      }
+      if (!browsing) return false;
+      const step = stepPromptHistoryForward(boundSessionId, userPromptHistory(boundSessionId));
+      if (step === null) return false;
 
-      return false;
+      setPrompt(step.text);
+      placeCaretAtEnd(step.text.length);
+      return true;
     },
-    [getUserMessages, prompt, setPrompt, textareaRef],
+    [boundSessionId, placeCaretAtEnd, prompt, setPrompt, textareaRef],
   );
 
   return { handleHistoryKeyDown };

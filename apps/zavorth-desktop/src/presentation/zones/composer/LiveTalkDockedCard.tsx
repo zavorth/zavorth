@@ -27,6 +27,12 @@ import {
   speakAssistantNarration,
   stopVoiceNarration,
 } from '@/core/voice/VoiceNarrationService';
+import { createBargeInDetector } from '@/core/voice/bargeInDetector';
+import {
+  isVoiceStopCommand,
+  isWakeWordEnabled,
+  matchWakeWord,
+} from '@/core/voice/voiceCommands';
 
 export type LiveTalkTurnPhase = 'listening' | 'thinking' | 'speaking';
 
@@ -36,6 +42,8 @@ export interface LiveTalkDockedCardProps {
   readonly onSubmitTranscript: (transcript: string) => void;
   readonly onPhaseChange?: (phase: LiveTalkTurnPhase) => void;
   readonly onEnd: () => void;
+  /** Sustained speech rode over playback; cancel the turn behind it. */
+  readonly onBargeIn?: () => void;
 }
 
 const SPEED_STEPS: readonly number[] = [0.85, 1.0, 1.25, 1.5];
@@ -56,6 +64,7 @@ export const LiveTalkDockedCard: React.FC<LiveTalkDockedCardProps> = ({
   onSubmitTranscript,
   onPhaseChange,
   onEnd,
+  onBargeIn,
 }) => {
   const t = useTranslator();
   const sessions = useStore(sessionsStore);
@@ -82,6 +91,10 @@ export const LiveTalkDockedCard: React.FC<LiveTalkDockedCardProps> = ({
   const prevPhaseRef = useRef<LiveTalkTurnPhase>('listening');
   const cameraHandleRef = useRef<LiveTalkHandle | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const bargeDetectorRef = useRef(createBargeInDetector());
+  const conversationStartedRef = useRef(false);
+  const wakeEnabledRef = useRef(false);
+  wakeEnabledRef.current = isWakeWordEnabled();
 
   const playbackRate = SPEED_STEPS[speedIndex] ?? 1.0;
 
@@ -89,8 +102,32 @@ export const LiveTalkDockedCard: React.FC<LiveTalkDockedCardProps> = ({
     onTranscript: (text) => {
       const clean = text.trim();
       if (!clean) return;
-      setLastTranscript(clean);
-      onSubmitTranscript(clean);
+
+      let payload = clean;
+      if (wakeEnabledRef.current && !conversationStartedRef.current) {
+        const wake = matchWakeWord(clean);
+        if (!wake.matched) {
+          // Hands-free is armed but this was not addressed to Zavorth.
+          return;
+        }
+        conversationStartedRef.current = true;
+        if (!wake.command) {
+          // The phrase alone opens the floor; the next utterance carries the
+          // actual request.
+          setLastTranscript(clean);
+          return;
+        }
+        payload = wake.command;
+      }
+
+      if (isVoiceStopCommand(payload)) {
+        setLastTranscript(payload);
+        handleEnd();
+        return;
+      }
+
+      setLastTranscript(payload);
+      onSubmitTranscript(payload);
     },
   });
 
@@ -102,6 +139,7 @@ export const LiveTalkDockedCard: React.FC<LiveTalkDockedCardProps> = ({
       setDevicesOpen(false);
       setClosing(false);
       setCameraError(null);
+      conversationStartedRef.current = false;
       cameraHandleRef.current?.stop();
       cameraHandleRef.current = null;
       dictation.stop();
@@ -148,6 +186,29 @@ export const LiveTalkDockedCard: React.FC<LiveTalkDockedCardProps> = ({
   }, [active, phase, onPhaseChange]);
 
   if (!active) return null;
+
+  useEffect(() => {
+    if (!active || !isSpeaking || !dictation.isRecording || micMuted) return;
+    const detector = bargeDetectorRef.current;
+    detector.reset();
+    let frame = 0;
+
+    const tick = (): void => {
+      const reading = detector.push(dictation.readLevel(), true, performance.now());
+      if (reading.speech) {
+        stopVoiceNarration();
+        onBargeIn?.();
+        return;
+      }
+      frame = window.requestAnimationFrame(tick);
+    };
+
+    frame = window.requestAnimationFrame(tick);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      detector.reset();
+    };
+  }, [active, dictation.isRecording, dictation.readLevel, isSpeaking, micMuted, onBargeIn]);
 
   const handleToggleMic = (): void => {
     const nextMuted = !micMuted;
@@ -202,6 +263,7 @@ export const LiveTalkDockedCard: React.FC<LiveTalkDockedCardProps> = ({
   const handleEnd = (): void => {
     if (closing) return;
     setClosing(true);
+    conversationStartedRef.current = false;
     dictation.stop();
     stopVoiceNarration();
     cameraHandleRef.current?.stop();

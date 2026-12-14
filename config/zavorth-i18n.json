@@ -13,7 +13,9 @@
     "apps/zavorth-desktop/electron"
   ],
   "catalogueExemptions": [
-    "packages/zavorth-ui/src/i18n"
+    "packages/zavorth-ui/src/i18n",
+    "apps/zavorth-desktop/src/core/conversation/reactions.ts",
+    "apps/zavorth-desktop/src/core/voice/voiceCommands.ts"
   ],
   "technicalCopyExemptions": [
     {

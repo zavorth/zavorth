@@ -1,6 +1,8 @@
 import type { ConversationPersistencePort, Message } from '@zavorth/gateway-client-core';
-import { botSessionsStore, sessionsStore } from '../session/SessionBus.js';
+import { botSessionsStore, findSessionById, sessionsStore } from '../session/SessionBus.js';
 import type { WorkspaceMessage, WorkspaceSession } from '../session/types.js';
+import { resolveConversationBackend } from '../session/sessionOwnerStamp.js';
+import { getWorkspaceGatewayPort } from '../gateway/IWorkspaceGatewayPort.js';
 import { createDirectConversationTarget, selectedConversationStore } from './ConversationStore.js';
 import {
   loadOlderConversationHistory,
@@ -11,8 +13,19 @@ type HistoryPersistence = Pick<ConversationPersistencePort, 'listMessagesPage'>;
 
 export function conversationTargetForSession(sessionId: string): ConversationHistoryTarget {
   const selected = selectedConversationStore.get();
-  if (selected?.kind === 'direct' && selected.id === sessionId) return selected;
-  return createDirectConversationTarget({ id: sessionId, backend: 'local' });
+  const session = findSessionById(sessionId);
+  const backend = resolveConversationBackend(
+    session?.owner,
+    getWorkspaceGatewayPort().isLive(),
+  );
+  // A cached selection is only reused when it names the same plane. A restored
+  // gateway session may still be selected with a local backend from boot, and
+  // resuming through that selection is exactly the same-named-local fallback
+  // the owner stamp exists to prevent.
+  if (selected?.kind === 'direct' && selected.id === sessionId && selected.backend === backend) {
+    return selected;
+  }
+  return createDirectConversationTarget({ id: sessionId, backend });
 }
 
 export async function loadOlderSessionMessages(

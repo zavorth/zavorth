@@ -67,17 +67,21 @@ import {
   renameSession,
   splitSessionIdStore,
   setSplitSession,
+  findSessionById,
 } from '../../../core/session/SessionBus';
 import { getWorkspaceGatewayPort } from '../../../core/gateway/IWorkspaceGatewayPort';
+import { resolveConversationBackend } from '../../../core/session/sessionOwnerStamp';
 import { openSettings } from '../../../core/settings/SettingsBus';
 import {
   $pendingPinAttachments,
   consumePendingPinAttachments,
   formatPinSummary,
 } from '../../../core/workspace/previewOverlayStore';
+import { queueAnnotatePins } from '../../../core/workspace/annotateEvidence';
 import { ConversationAllowancesBanner } from './ConversationAllowancesBanner';
 import { CameraCaptureModal } from './CameraCaptureModal';
 import { VoiceFanMenu } from './VoiceFanMenu';
+import { shouldInterceptTypedVoiceStop } from '@/core/voice/voiceCommands';
 import { grantConversationAllowance } from '../../../core/approval/ConversationAllowancesStore';
 import {
   buildContextMentionCandidates,
@@ -166,6 +170,23 @@ import { triggerHaptic } from '@zavorth/ui';
 import { MentionPopover } from './MentionPopover';
 import { ForgeProposalCardDock } from './ForgeProposalCardDock';
 import { SessionBranchTreePopover } from '../workspace/SessionBranchTreePopover';
+import { ComposerUrlDialog } from './ComposerUrlDialog';
+import { BranchSwitcherPopover } from './BranchSwitcherPopover';
+import {
+  $repoBranchesByCwd,
+  loadRepoBranches,
+} from '@/core/workspace/codingStatusStore';
+import { captureScreenAttachment } from '@/core/composer/captureScreenAttachment';
+import {
+  formatComposerUrlToken,
+  insertComposerToken,
+} from '@/core/composer/composerUrl';
+import {
+  createComposerDragGhost,
+  describeComposerDragGhost,
+  type ComposerDragGhost,
+  type ComposerDragGhostDescriptor,
+} from '@/core/composer/dragGhost';
 import { openSurface } from '@/core/shell/SurfaceBus';
 import {
   buildSkillSlashCandidates,
@@ -185,10 +206,25 @@ import {
   type HistoryRecallHit,
 } from '@/core/composer/historyRecallHelper';
 import {
+  $composerSuggestionsBySession,
+  clearComposerSuggestions,
+  composerSuggestionKey,
+  dismissComposerSuggestion,
+  offerComposerSuggestions,
+  type ComposerSuggestion,
+} from '@/core/composer/composerSuggestions';
+import { learnCompletion, predictCompletion } from '@/core/composer/predictiveSuggestions';
+import {
+  missingRequiredSlashArgument,
+  resolveSlashStage,
+  withSlashArgument,
+} from '@/core/composer/slashArgumentStages';
+import {
   clearSessionDraft,
   getSessionDraft,
   setSessionDraft,
 } from '@/core/composer/sessionDraftStore';
+import { resetPromptHistory } from '@/core/composer/promptHistoryStore';
 import { IPC_CHANNELS } from '../../../core/contracts/IpcContracts.js';
 import { LiveTalkDockedCard, type LiveTalkTurnPhase } from './LiveTalkDockedCard';
 import { ProviderIcon } from './ProviderIcons';
@@ -633,10 +669,14 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const mode = useStore(permissionModeStore);
   const pickedElement = useStore(pickedElementStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
+  const repoBranchesByCwd = useStore($repoBranchesByCwd);
   const projects = useStore(projectsStore);
   const isStreaming = useStore(isStreamingStore);
   const bots = useStore(botsStore);
   const statusStackGroups = useStore(statusStackGroupsStore);
+  const suggestionsBySession = useStore($composerSuggestionsBySession);
+  const suggestionPills = suggestionsBySession[activeSessionId] ?? [];
+  const dismissedSuggestionKeysRef = useRef<Set<string>>(new Set());
   const compactionNotice = useStore(compactionNoticeStore);
   const checkpoints = useStore(checkpointsStore);
   const roomMembers = useRoomMembers(openRoomId);
@@ -703,6 +743,10 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     if (pendingPinAttachments.length === 0) return;
     const consumed = consumePendingPinAttachments();
     if (consumed.length === 0) return;
+    // The receipt must list exactly the comments that ride the turn; queueing
+    // here (before the draft is sent) keeps it bound to this session and lets
+    // a later attach in the same turn accumulate instead of replacing.
+    queueAnnotatePins(consumed, activeSessionId || null);
     withDraftUndoPointRef.current(() => {
       setDraftUndoAttachments((prev) => {
         const next = [...prev];
@@ -724,7 +768,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         return next;
       });
     });
-  }, [pendingPinAttachments, setDraftUndoAttachments]);
+  }, [pendingPinAttachments, setDraftUndoAttachments, activeSessionId]);
 
   const activeServerRequest = useStore(activeServerRequestStore);
   const allServerRequests = useStore(serverRequestsStore);
@@ -754,14 +798,109 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const [isRoomSending, setIsRoomSending] = useState(false);
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
   const [isBranchTreeOpen, setIsBranchTreeOpen] = useState(false);
+  const [isUrlDialogOpen, setIsUrlDialogOpen] = useState(false);
+  const [urlDialogValue, setUrlDialogValue] = useState('');
   const [slashIndex, setSlashIndex] = useState(0);
   const [slashDismissed, setSlashDismissed] = useState(false);
+
+  // URL references and OS captures join the same draft the person is editing:
+  // the URL lands at the caret, the capture becomes an ordinary image
+  // attachment, and both respect the existing draft-undo point.
+  const insertTokenAtCaret = useCallback(
+    (token: string) => {
+      const textarea = textareaRef.current;
+      const next = insertComposerToken(
+        {
+          value: prompt,
+          selectionStart: textarea?.selectionStart ?? null,
+          selectionEnd: textarea?.selectionEnd ?? null,
+        },
+        token,
+      );
+      setPrompt(next.value);
+      requestAnimationFrame(() => {
+        const input = textareaRef.current;
+        if (!input) return;
+        input.focus({ preventScroll: true });
+        input.setSelectionRange(next.caret, next.caret);
+      });
+    },
+    [prompt],
+  );
+
+  const attachUrlReference = useCallback(
+    (url: string) => {
+      insertTokenAtCaret(formatComposerUrlToken(url));
+      setUrlDialogValue('');
+      setIsUrlDialogOpen(false);
+      triggerHaptic('success');
+    },
+    [insertTokenAtCaret],
+  );
+
+  const handleCaptureScreen = useCallback(async () => {
+    const outcome = await captureScreenAttachment();
+    if (!outcome.ok) {
+      triggerHaptic('error');
+      toast.error(t(outcome.errorKey));
+      return;
+    }
+    withDraftUndoPointRef.current(() => {
+      setAttachments((prev) => [...prev, outcome.attachment]);
+    });
+    triggerHaptic('success');
+  }, [t, toast]);
   const activeExecutionHarness = useStore($activeExecutionHarness);
   const activeHarnessOption = getExecutionHarnessOption(activeExecutionHarness);
   const allSessionsForRecall = useStore(sessionsStore);
   const [installedSkillSlashCandidates, setInstalledSkillSlashCandidates] = useState<
     readonly ComposerSlashCandidate[]
   >([]);
+
+  // Empty-composer pills: the prompts this session already sent, newest
+  // first, minus anything the person dismissed in this visit. They are a
+  // shortcut back into context, not an autopilot.
+  useEffect(() => {
+    if (!activeSessionId) return;
+    if (prompt.trim()) {
+      clearComposerSuggestions(activeSessionId);
+      return;
+    }
+    if (attachments.length > 0 || pickedElement) return;
+
+    const session = allSessionsForRecall.find((item) => item.id === activeSessionId);
+    if (!session) return;
+
+    const seen = new Set<string>();
+    const recent: ComposerSuggestion[] = [];
+    for (let index = session.messages.length - 1; index >= 0 && recent.length < 2; index -= 1) {
+      const message = session.messages[index];
+      if (!message || message.role !== 'user') continue;
+      const text = message.content.trim();
+      if (!text || seen.has(text)) continue;
+      const key = `history:${text}`;
+      if (dismissedSuggestionKeysRef.current.has(key)) continue;
+      seen.add(text);
+      recent.push({ id: text, provider: 'history', text, kind: 'prompt' });
+    }
+    offerComposerSuggestions(activeSessionId, recent);
+  }, [activeSessionId, prompt, attachments.length, pickedElement, allSessionsForRecall]);
+
+  const acceptSuggestionPill = (suggestion: ComposerSuggestion): void => {
+    setPrompt(suggestion.text);
+    clearComposerSuggestions(activeSessionId);
+    requestAnimationFrame(() => {
+      const element = textareaRef.current;
+      if (!element) return;
+      element.focus();
+      element.setSelectionRange(suggestion.text.length, suggestion.text.length);
+    });
+  };
+
+  const dismissSuggestionPill = (suggestion: ComposerSuggestion): void => {
+    dismissedSuggestionKeysRef.current.add(composerSuggestionKey(suggestion));
+    dismissComposerSuggestion(activeSessionId, composerSuggestionKey(suggestion));
+  };
 
   useEffect(() => {
     if (skillSlashCache && Date.now() - skillSlashCache.at < SKILL_SLASH_CACHE_TTL_MS) {
@@ -789,6 +928,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const [isPermissionOpen, setIsPermissionOpen] = useState(false);
   const [isConnectorsOpen, setIsConnectorsOpen] = useState(false);
   const [isWorkspaceMenuOpen, setIsWorkspaceMenuOpen] = useState(false);
+  const [isBranchSwitcherOpen, setIsBranchSwitcherOpen] = useState(false);
   const [isEffortPanelOpen, setIsEffortPanelOpen] = useState(false);
   const [isContextPopoverOpen, setIsContextPopoverOpen] = useState(false);
   const [webSearchSessions, setWebSearchSessions] = useState<Readonly<Record<string, boolean>>>(() => {
@@ -807,6 +947,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const permissionRef = useRef<HTMLDivElement>(null);
   const connectorsRef = useRef<HTMLDivElement>(null);
   const workspaceMenuRef = useRef<HTMLDivElement>(null);
+  const branchSwitcherRef = useRef<HTMLDivElement>(null);
   const effortPanelRef = useRef<HTMLDivElement>(null);
   const contextPopoverRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -821,6 +962,49 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     new Map(),
   );
   const dragDepthRef = useRef(0);
+  const dragGhostRef = useRef<ComposerDragGhost | null>(null);
+
+  const destroyDragGhost = useCallback(() => {
+    dragGhostRef.current?.destroy();
+    dragGhostRef.current = null;
+  }, []);
+
+  const dragGhostLabel = useCallback(
+    (descriptor: ComposerDragGhostDescriptor): string => {
+      if (descriptor.kind === 'files') {
+        return descriptor.fileCount > 1
+          ? `${t('composer.dropzone.title')} · ${descriptor.fileCount}`
+          : t('composer.dropzone.title');
+      }
+      return descriptor.kind === 'url' ? descriptor.host : descriptor.snippet;
+    },
+    [t],
+  );
+
+  // A chip follows the pointer while a supported payload hovers the composer,
+  // and disappears when the drag leaves, drops, or ends anywhere in the window.
+  const syncDragGhost = useCallback(
+    (event: React.DragEvent<HTMLDivElement>) => {
+      const descriptor = describeComposerDragGhost(event.dataTransfer);
+      if (!descriptor) return;
+      if (!dragGhostRef.current) {
+        dragGhostRef.current = createComposerDragGhost(dragGhostLabel(descriptor));
+      }
+      dragGhostRef.current.moveTo(event.clientX, event.clientY);
+    },
+    [dragGhostLabel],
+  );
+
+  useEffect(() => {
+    window.addEventListener('dragend', destroyDragGhost);
+    window.addEventListener('drop', destroyDragGhost);
+    return () => {
+      window.removeEventListener('dragend', destroyDragGhost);
+      window.removeEventListener('drop', destroyDragGhost);
+      destroyDragGhost();
+    };
+  }, [destroyDragGhost]);
+
   const injectedAttachment = useStore($composerAttachmentInjection);
   const lastAttachmentNonceRef = useRef(0);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -880,7 +1064,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     ): Promise<Awaited<ReturnType<typeof sendConversationMessage>>> => {
       const selected = selectedConversationStore.get();
       let sessionId = targetSessionId || activeSessionIdStore.get();
-      const backend = getWorkspaceGatewayPort().isLive() ? 'gateway' : 'local';
       // Baseline user-bubble counts so a failure can tell whether the
       // optimistic bubble was already appended during this attempt (see
       // DirectSendFailure). Captured after target resolution, before sending.
@@ -901,8 +1084,20 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         if (!sessionId && !(selected && selected.kind === 'direct' && (!targetSessionId || selected.sessionId === targetSessionId))) {
           sessionId = await createNewSession(messageText.trim().slice(0, 48) || 'New Session');
         }
+        // The row's exact owner decides the plane. A cached selection is only
+        // reused when it names that same plane, so a restored gateway session
+        // cannot be bound to the local plane by the boot-time selection.
+        const session = sessionId ? findSessionById(sessionId) : undefined;
+        const backend = resolveConversationBackend(
+          session?.owner,
+          getWorkspaceGatewayPort().isLive(),
+        );
+        const selectedMatches =
+          selected?.kind === 'direct' &&
+          (!targetSessionId || selected.sessionId === targetSessionId) &&
+          selected.backend === backend;
         const target =
-          selected && selected.kind === 'direct' && (!targetSessionId || selected.sessionId === targetSessionId)
+          selected && selectedMatches
             ? selected
             : sessionId
               ? createDirectConversationTarget({ id: sessionId, backend })
@@ -996,7 +1191,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
   }, [editingEntry]);
 
-  const { handleHistoryKeyDown } = usePromptHistory({ prompt, setPrompt, textareaRef });
+  const { handleHistoryKeyDown } = usePromptHistory({
+    prompt,
+    setPrompt,
+    textareaRef,
+    sessionId: activeSessionId,
+  });
 
   // Mention autocomplete
   const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null);
@@ -1126,6 +1326,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       if (effortPanelRef.current && !effortPanelRef.current.contains(target)) setIsEffortPanelOpen(false);
       if (connectorsRef.current && !connectorsRef.current.contains(target)) setIsConnectorsOpen(false);
       if (workspaceMenuRef.current && !workspaceMenuRef.current.contains(target)) setIsWorkspaceMenuOpen(false);
+      if (branchSwitcherRef.current && !branchSwitcherRef.current.contains(target)) setIsBranchSwitcherOpen(false);
       if (effortPanelRef.current && !effortPanelRef.current.contains(target)) setIsEffortPanelOpen(false);
       if (contextPopoverRef.current && !contextPopoverRef.current.contains(target)) setIsContextPopoverOpen(false);
     };
@@ -1188,6 +1389,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     setIsEffortPanelOpen(false);
     setIsConnectorsOpen(false);
     setIsWorkspaceMenuOpen(false);
+    setIsBranchSwitcherOpen(false);
     setIsEffortPanelOpen(false);
     setIsContextPopoverOpen(false);
   };
@@ -1206,6 +1408,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           isPermissionOpen ||
           isConnectorsOpen ||
           isWorkspaceMenuOpen ||
+          isBranchSwitcherOpen ||
           isEffortPanelOpen ||
           isContextPopoverOpen ||
           isMentionOpen;
@@ -1408,11 +1611,29 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
 
     const trimmed = prompt.trim();
+    if (
+      liveTalkOpen &&
+      shouldInterceptTypedVoiceStop({
+        text: trimmed,
+        voiceActive: true,
+        hasAttachments: attachments.length > 0 || Boolean(pickedElement),
+      })
+    ) {
+      setPrompt('');
+      setLiveTalkOpen(false);
+      return;
+    }
     if (trimmed.startsWith('/')) {
       const firstSpace = trimmed.indexOf(' ');
       const cmdId = (firstSpace === -1 ? trimmed : trimmed.slice(0, firstSpace)).toLowerCase();
       const rawArgs = firstSpace === -1 ? '' : trimmed.slice(firstSpace + 1).trim();
       if (slashCandidates.some((c) => c.id === cmdId)) {
+        const stage = resolveSlashStage(trimmed);
+        if (stage.spec.required && !stage.args) {
+          setSlashDismissed(false);
+          toast.info(t('composer.slash.argsRequired', { command: cmdId }));
+          return;
+        }
         executeInlineSlashCommand(cmdId, rawArgs);
         return;
       }
@@ -1478,6 +1699,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     const clearComposerAfterSend = () => {
       setPrompt((current) => (current.trim() === trimmed ? '' : current));
       clearSessionDraft(activeSessionId);
+      // A sent prompt is now part of the ring; the next ArrowUp starts fresh
+      // instead of stepping from a recall that no longer exists.
+      resetPromptHistory(activeSessionId);
       attachPickedElement(null);
       setAttachments([]);
       clearComposerQuotes();
@@ -1523,6 +1747,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       const cmdId = (firstSpace === -1 ? trimmed : trimmed.slice(0, firstSpace)).toLowerCase();
       const rawArgs = firstSpace === -1 ? '' : trimmed.slice(firstSpace + 1).trim();
       if (slashCandidates.some((c) => c.id === cmdId)) {
+        const stage = resolveSlashStage(trimmed);
+        if (stage.spec.required && !stage.args) {
+          setSlashDismissed(false);
+          toast.info(t('composer.slash.argsRequired', { command: cmdId }));
+          return;
+        }
         executeInlineSlashCommand(cmdId, rawArgs);
         return;
       }
@@ -1707,7 +1937,23 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   const isSlashOpen = slashQuery !== null && slashMatches.length > 0;
 
-  const ghostSuggestion = useMemo(() => {
+  const slashArgumentStage = useMemo(() => resolveSlashStage(prompt), [prompt]);
+
+  const predictiveCorpus = useMemo(() => {
+    const session = allSessionsForRecall.find((item) => item.id === activeSessionId);
+    return (session?.messages ?? [])
+      .filter((message) => message.role === 'user')
+      .map((message) => message.content);
+  }, [allSessionsForRecall, activeSessionId]);
+
+  interface GhostSuggestion {
+    readonly token: string;
+    readonly replacement: string;
+    readonly suffix: string;
+    readonly predictive?: boolean;
+  }
+
+  const ghostSuggestion = useMemo<GhostSuggestion | null>(() => {
     const trimmed = prompt.trim();
     if (!trimmed || prompt.endsWith(' ')) return null;
     if (trimmed.startsWith('/')) {
@@ -1738,8 +1984,17 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         };
       }
     }
+    const predicted = predictCompletion({ prefix: prompt, corpus: predictiveCorpus });
+    if (predicted && predicted.suggestion.startsWith(prompt) && predicted.suggestion.length > prompt.length) {
+      return {
+        token: prompt,
+        replacement: predicted.suggestion,
+        suffix: predicted.suggestion.slice(prompt.length),
+        predictive: true,
+      };
+    }
     return null;
-  }, [prompt, slashCandidates, mentionCandidates]);
+  }, [prompt, slashCandidates, mentionCandidates, predictiveCorpus]);
 
   const historyRecallMatch = useMemo(() => extractHistoryRecallQuery(prompt), [prompt]);
   const [remoteHistoryHits, setRemoteHistoryHits] = useState<readonly HistoryRecallHit[]>([]);
@@ -2060,6 +2315,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         const nextCaret = idx + ghostSuggestion.replacement.length;
         setPrompt(nextPrompt);
         setMentionQuery(null);
+        if (ghostSuggestion.predictive) {
+          learnCompletion(prompt.slice(0, idx), ghostSuggestion.replacement);
+        }
         requestAnimationFrame(() => {
           textareaRef.current?.focus();
           textareaRef.current?.setSelectionRange(nextCaret, nextCaret);
@@ -2109,6 +2367,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     e.stopPropagation();
     dragDepthRef.current += 1;
     setIsDragOver(true);
+    syncDragGhost(e);
   };
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
@@ -2117,6 +2376,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     e.stopPropagation();
     e.dataTransfer.dropEffect = 'copy';
     if (!isDragOver) setIsDragOver(true);
+    syncDragGhost(e);
   };
 
   const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
@@ -2126,6 +2386,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
     if (dragDepthRef.current === 0) {
       setIsDragOver(false);
+      destroyDragGhost();
     }
   };
 
@@ -2134,6 +2395,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     e.stopPropagation();
     dragDepthRef.current = 0;
     setIsDragOver(false);
+    destroyDragGhost();
 
     const files = Array.from(e.dataTransfer.files);
     if (files.length > 0) {
@@ -2282,6 +2544,14 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   // Turn count & context projection metrics
   const activeSession = getActiveSession();
+  const repoCwd = (activeSession?.cwd || activeWorkspace?.path || '').trim();
+  const repoBranchSnapshot = repoCwd ? repoBranchesByCwd[repoCwd] : undefined;
+
+  // The branch chip needs the current checkout; one listing per working
+  // directory keeps the label honest without polling git on every render.
+  useEffect(() => {
+    if (repoCwd) void loadRepoBranches(repoCwd);
+  }, [repoCwd]);
   const workspaceLabel =
     activeWorkspace?.name?.trim() ||
     activeWorkspace?.path?.split(/[\\/]/).filter(Boolean).pop() ||
@@ -2454,6 +2724,41 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             data-testid="group-composer-unavailable"
           >
             {t('statusbar.state.unavailable')}
+          </div>
+        )}
+        {/* Session-scoped prompt pills (empty composer) */}
+        {suggestionPills.length > 0 && (
+          <div
+            data-testid="composer-suggestion-pills"
+            className="flex flex-wrap items-center gap-1.5 px-1"
+          >
+            {suggestionPills.map((suggestion) => {
+              const key = composerSuggestionKey(suggestion);
+              return (
+                <span
+                  key={key}
+                  className="inline-flex max-w-full items-center gap-1 rounded-full border border-zv-line/60 bg-zv-surface/80 px-2 py-0.5 text-[11px] text-zv-secondary"
+                >
+                  <button
+                    type="button"
+                    onClick={() => acceptSuggestionPill(suggestion)}
+                    aria-label={t('composer.suggestions.accept')}
+                    title={suggestion.text}
+                    className="max-w-[280px] truncate hover:text-zv-primary transition-colors cursor-pointer"
+                  >
+                    {suggestion.text}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => dismissSuggestionPill(suggestion)}
+                    aria-label={t('composer.suggestions.dismiss')}
+                    className="shrink-0 rounded p-0.5 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+                  >
+                    <IconX size={10} />
+                  </button>
+                </span>
+              );
+            })}
           </div>
         )}
         {/* Gateway Lifecycle Status Stack, Compaction Notice & Checkpoints */}
@@ -2658,6 +2963,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 void dispatchThroughConversation(transcript).catch(reportDirectDispatchFailure);
               }}
               onEnd={() => setLiveTalkOpen(false)}
+              onBargeIn={() => {
+                if (isBusy) {
+                  cancelActiveStream();
+                  onStop?.();
+                }
+              }}
             />
             {/* Unified Composer Card: Integrated Attachments & Fluid Annotation Pill */}
             <div
@@ -2991,6 +3302,48 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 </div>
               )}
 
+              {/* Slash argument stage: the command is picked, show what it needs */}
+              {slashArgumentStage.stage === 'arguments' &&
+                slashCandidates.some((cmd) => cmd.id === slashArgumentStage.command) && (
+                  <div
+                    role="group"
+                    data-testid="composer-slash-arguments"
+                    aria-label={slashArgumentStage.command}
+                    className="zv-popover-enter absolute bottom-full left-0 mb-2 z-50 w-[296px] max-w-full rounded-xl border border-zv-line/45 bg-zv-surface/95 backdrop-blur-xl p-1.5 shadow-zv-md flex flex-col gap-1"
+                  >
+                    <div className="flex items-center justify-between px-1 text-[11px]">
+                      <span className="font-mono font-medium text-zv-primary">
+                        {slashArgumentStage.command}
+                      </span>
+                      <span className="text-zv-muted">{slashArgumentStage.hint}</span>
+                    </div>
+                    {slashArgumentStage.options.length > 0 && (
+                      <div className="flex flex-wrap gap-1 px-1">
+                        {slashArgumentStage.options.map((option) => (
+                          <button
+                            key={option}
+                            type="button"
+                            onMouseDown={(event) => {
+                              event.preventDefault();
+                              setPrompt(`${withSlashArgument(prompt, option)} `);
+                              requestAnimationFrame(() => {
+                                const element = textareaRef.current;
+                                if (!element) return;
+                                element.focus();
+                                const caret = element.value.length;
+                                element.setSelectionRange(caret, caret);
+                              });
+                            }}
+                            className="rounded-md border border-zv-line/70 px-1.5 py-0.5 font-mono text-[10.5px] text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+                          >
+                            {option}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
               {/* Input Row: Either Reference Voice Dictation Mode OR Standard Text Composer Row */}
               {isRecordingVoice ? (
                 <div className="px-2.5 py-2 flex flex-col gap-2">
@@ -3053,6 +3406,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                         else if (cmd === '/model') setIsModelOpen(true);
                         else if (cmd === '/export') handleExportSession();
                         else if (cmd === '/preview-select') onTriggerPick?.();
+                        else if (cmd === 'url') {
+                          triggerHaptic('open');
+                          setUrlDialogValue('');
+                          setIsUrlDialogOpen(true);
+                        }
+                        else if (cmd === 'screenshot') void handleCaptureScreen();
                         else if (cmd === '/connectors') setIsConnectorsOpen(true);
                         else if (cmd === '/split') {
                           setSplitSession(splitSessionIdStore.get() ? null : activeSessionId);
@@ -3209,6 +3568,14 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 />
               )}
 
+              <ComposerUrlDialog
+                open={isUrlDialogOpen}
+                value={urlDialogValue}
+                onChange={setUrlDialogValue}
+                onClose={() => setIsUrlDialogOpen(false)}
+                onSubmit={attachUrlReference}
+              />
+
               {isHistoryRecallOpen && historyRecallMatch && (
                 <div
                   data-testid="composer-history-recall-popover"
@@ -3346,6 +3713,34 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                           <span className="text-[12px]">{t('composer.openAnotherFolder')}</span>
                         </button>
                       </div>
+                    )}
+                  </div>
+                )}
+
+                {!compact && !isBotSession && repoCwd && repoBranchSnapshot?.ok && (
+                  <div className="relative min-w-0 shrink" ref={branchSwitcherRef}>
+                    <button
+                      type="button"
+                      data-testid="composer-branch-trigger"
+                      onClick={() => {
+                        const nextState = !isBranchSwitcherOpen;
+                        closeAllPopovers();
+                        setIsBranchSwitcherOpen(nextState);
+                      }}
+                      className="flex items-center gap-1 text-[11.5px] text-zv-secondary hover:text-zv-primary py-0.5 px-1.5 rounded-md hover:bg-zv-hover/70 transition-colors cursor-pointer select-none whitespace-nowrap max-w-full"
+                      title={repoBranchSnapshot.currentBranch ?? t('chat.action.branch')}
+                    >
+                      <IconGitBranch size={12} stroke={1.5} className="text-zv-muted shrink-0" />
+                      <span className="font-mono font-medium truncate max-w-[110px]">
+                        {repoBranchSnapshot.currentBranch ?? t('chat.action.branch')}
+                      </span>
+                    </button>
+
+                    {isBranchSwitcherOpen && (
+                      <BranchSwitcherPopover
+                        cwd={repoCwd}
+                        onClose={() => setIsBranchSwitcherOpen(false)}
+                      />
                     )}
                   </div>
                 )}

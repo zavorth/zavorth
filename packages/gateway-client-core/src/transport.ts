@@ -521,6 +521,8 @@ export interface GatewayClient {
     params: import('./protocol.js').SessionsUsageParams,
   ): Promise<import('./protocol.js').SessionsUsageResult>;
   sendMessage(params: SessionSendParams): Promise<SessionSendResult>;
+  /** React to a persisted transcript row (or the newest row of a role). */
+  reactToMessage(params: import('./protocol.js').MessageReactParams): Promise<import('./protocol.js').MessageReactResult>;
   closeSession(sessionId: SessionId): Promise<void>;
   deleteSession(sessionId: SessionId): Promise<void>;
   rewindSession(params: SessionRewindParams): Promise<SessionRewindResult>;

@@ -15,24 +15,8 @@ import {
   findBarQueryStore,
   setFindBarQuery,
 } from '@/core/shell/LayoutBus';
+import { createScopedFindPort } from '@/core/shell/scopedFindPort';
 import { activeSurfaceStore } from '@/core/shell/SurfaceBus';
-
-function createDesktopFindPort(): FindInPagePort {
-  return {
-    start(query: string) {
-      return window.zavorthDesktop?.findInPage?.(query) ?? 0;
-    },
-    next(query: string) {
-      return window.zavorthDesktop?.findNext?.(query) ?? 0;
-    },
-    previous(query: string) {
-      return window.zavorthDesktop?.findPrevious?.(query) ?? 0;
-    },
-    stop(action) {
-      return window.zavorthDesktop?.stopFindInPage?.(action);
-    },
-  };
-}
 
 export interface FindBarProps {
   readonly port?: FindInPagePort;
@@ -67,19 +51,33 @@ export const FindBar: React.FC<FindBarProps> = ({ port }) => {
   const pendingOpenFocusRef = useRef(false);
   const inertSnapshotRef = useRef<InertSnapshot>(INACTIVE_INERT);
   const onStateChangeRef = useRef<(state: FindInPageState) => void>(() => {});
+  const scopedResultRef = useRef<(result: FindInPageResult) => void>(() => {});
   const canNavigate = Boolean(query.trim()) && match.count > 0;
+
+  const resolvedPort = useMemo(
+    () =>
+      port ??
+      createScopedFindPort({
+        onResult: (result) => scopedResultRef.current(result),
+      }),
+    [port],
+  );
 
   const controller = useMemo(
     () =>
-      createFindInPageController(port ?? createDesktopFindPort(), {
+      createFindInPageController(resolvedPort, {
         onStateChange: (state) => onStateChangeRef.current(state),
         scheduleTimeout: (callback, ms) => {
           const timerId = window.setTimeout(callback, ms);
           return () => window.clearTimeout(timerId);
         },
       }),
-    [port],
+    [resolvedPort],
   );
+
+  scopedResultRef.current = (result: FindInPageResult) => {
+    controller.applyResult(result);
+  };
 
   onStateChangeRef.current = (state: FindInPageState) => {
     setMatch({ ordinal: state.ordinal, count: state.count });
@@ -128,16 +126,6 @@ export const FindBar: React.FC<FindBarProps> = ({ port }) => {
       }
     }
   };
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const unsubscribe = window.zavorthDesktop?.onFoundInPage?.((result: FindInPageResult) => {
-      controller.applyResult(result);
-    });
-    return () => {
-      unsubscribe?.();
-    };
-  }, [isOpen, controller]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -225,6 +213,23 @@ export const FindBar: React.FC<FindBarProps> = ({ port }) => {
     return () => {
       window.removeEventListener('keydown', handleCaptureKeyDown, { capture: true });
     };
+  }, [isOpen, controller, canNavigate]);
+
+  // Global Ctrl/Cmd+G reaches the shell keybind layer as a custom event; the
+  // bar only steps while open and a query has matches.
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleStep = (event: Event): void => {
+      if (!canNavigate) return;
+      const direction = (event as CustomEvent<'next' | 'previous'>).detail;
+      if (direction === 'next') {
+        void controller.next().catch(() => {});
+      } else if (direction === 'previous') {
+        void controller.previous().catch(() => {});
+      }
+    };
+    window.addEventListener('zavorth:find-step', handleStep);
+    return () => window.removeEventListener('zavorth:find-step', handleStep);
   }, [isOpen, controller, canNavigate]);
 
   if (!isOpen) {

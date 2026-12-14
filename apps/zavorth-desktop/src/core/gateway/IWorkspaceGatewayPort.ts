@@ -2,6 +2,7 @@ import { atom } from 'nanostores';
 import type { BotGroupSummary, BotIsolationMode, BotSummary, ChatAttachment } from '@zavorth/ui';
 import type {
   AgentSummary,
+  AnnotateEvidenceSubmission,
   ConnectionState,
   ConversationSendWireParams,
   ConversationSendWireResult,
@@ -126,7 +127,10 @@ export interface IWorkspaceGatewayPort {
     sessionId: string,
     content: string,
     attachments?: readonly ChatAttachment[],
-    options?: { readonly webSearchEnabled?: boolean },
+    options?: {
+      readonly webSearchEnabled?: boolean;
+      readonly annotateEvidence?: AnnotateEvidenceSubmission;
+    },
   ): Promise<SessionSendResult>;
   interruptSession(sessionId: string): Promise<void>;
   rewindSession(params: RewindSessionRequest): Promise<SessionRewindResult>;
@@ -348,7 +352,10 @@ export function createWorkspaceGatewayAdapter(
       sessionId: string,
       content: string,
       attachments?: readonly ChatAttachment[],
-      options?: { readonly webSearchEnabled?: boolean },
+      options?: {
+        readonly webSearchEnabled?: boolean;
+        readonly annotateEvidence?: AnnotateEvidenceSubmission;
+      },
     ): Promise<SessionSendResult> {
       return requireClient().sendMessage({
         sessionId: sessionId as SessionId,
@@ -359,6 +366,9 @@ export function createWorkspaceGatewayAdapter(
               metadata: { webSearchEnabled: options.webSearchEnabled },
               ...(options.webSearchEnabled ? { requestedTools: ['web_search'] } : {}),
             }
+          : {}),
+        ...(options?.annotateEvidence
+          ? { annotate_evidence: options.annotateEvidence }
           : {}),
       });
     },

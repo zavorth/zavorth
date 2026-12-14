@@ -104,10 +104,21 @@ export interface WorkspaceProject {
   readonly worktrees?: readonly WorkspaceProjectWorktree[];
 }
 
+/**
+ * The gateway that served a session row: endpoint identity plus gateway
+ * profile. An absent owner means the local persistence plane.
+ */
+export interface SessionOwnerStamp {
+  readonly connectionId: string;
+  readonly profile: string;
+}
+
 export interface WorkspaceSession {
   readonly id: string;
   readonly title: string;
   readonly isPinned: boolean;
+  /** The gateway that served this row; absent on local-plane rows. */
+  readonly owner?: SessionOwnerStamp;
   readonly workspaceId?: string;
   readonly workspaceName?: string;
   /** The agent this session belongs to, when the session is an agent's own. */

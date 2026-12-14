@@ -14,7 +14,7 @@ export type StatusGroupKind = 'error' | 'todos' | 'subagents' | 'queue' | 'files
 export interface StatusStackItem {
   readonly id: string;
   readonly label: string;
-  readonly status?: 'pending' | 'running' | 'done' | 'error';
+  readonly status?: 'pending' | 'running' | 'done' | 'error' | 'cancelled';
   readonly depth?: number;
   readonly href?: string;
 }
@@ -24,6 +24,11 @@ export interface StatusStackGroup {
   readonly title: string;
   readonly items: readonly StatusStackItem[];
   readonly collapsed?: boolean;
+  /**
+   * Header counter override. Todos use "done/total" so the group answers
+   * progress at a glance instead of repeating the item count.
+   */
+  readonly summary?: string;
 }
 
 export const STATUS_STACK_NESTING_STEP_REM = 0.25;

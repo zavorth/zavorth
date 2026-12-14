@@ -9,6 +9,7 @@ import type {
   SessionEnvironment,
   SessionEnvironmentFilter,
   SessionGroupByMode,
+  SessionOwnerStamp,
   SessionSortOrder,
   SessionSource,
   SidebarDisplayFlags,
@@ -46,6 +47,11 @@ import {
   type SavedSessionRecord,
 } from '../contracts/IpcContracts.js';
 import { isFeatureEnabled } from '../gateway/FeatureFlags.js';
+import { gatewayStatusStore } from '../shell/LayoutBus.js';
+import {
+  canReusePriorSessionFields,
+  resolveSessionOwner,
+} from './sessionOwnerStamp.js';
 import {
   chatMessagesStore,
   chatSessionIdStore,
@@ -311,6 +317,14 @@ export function getSplitSession(): WorkspaceSession | undefined {
   );
 }
 
+/** The session row from either store; undefined while a fresh id is unlisted. */
+export function findSessionById(id: string): WorkspaceSession | undefined {
+  return (
+    sessionsStore.get().find((session) => session.id === id) ??
+    botSessionsStore.get().find((session) => session.id === id)
+  );
+}
+
 export function setActiveSession(id: string): void {
   closeRoomChatSession();
   activeSessionIdStore.set(id);
@@ -474,61 +488,77 @@ $sessionSlices.subscribe((slices) => {
   mergeSliceUpdatesIntoSessions(slices);
 });
 
+/**
+ * Rebuilds the unified session rows from the stamped gateway cache. Cached
+ * fields (transcript, cwd, pin state) only ride along when the prior row came
+ * from the same exact owner; a profile/connection switch starts from the fresh
+ * row's truth instead of splicing a same-named session from the previous home.
+ */
+export function mergeGatewaySessionsIntoBus(): void {
+  const archivedIds = archivedSessionIdsStore.get();
+  const knownProjects = projectsStore.get();
+  const activeOwner = resolveSessionOwner(gatewayStatusStore.get()) ?? undefined;
+  const gatewaySessions = gatewaySessionsStore.get();
+  const existingById = new Map(sessionsStore.get().map((item) => [item.id, item]));
+  const mappedSessions = gatewaySessions.map((summary): WorkspaceSession => {
+    const owner = summary.owner ?? activeOwner;
+    const cached = existingById.get(summary.id);
+    const prior = canReusePriorSessionFields(cached?.owner, owner) ? cached : undefined;
+    const workspaceHint = summary.workspace ?? undefined;
+    const matchedProject = workspaceHint
+      ? knownProjects.find((p) => p.id === workspaceHint || p.path === workspaceHint)
+      : undefined;
+    const messages = prior?.messages ?? [];
+    return {
+      id: summary.id,
+      title: summary.title,
+      isPinned: prior?.isPinned ?? false,
+      workspaceId: prior?.workspaceId ?? matchedProject?.id,
+      workspaceName: prior?.workspaceName ?? matchedProject?.name,
+      botId: prior?.botId ?? summary.agentId,
+      statusIndicator: summary.status === 'active' ? 'blue' : 'none',
+      createdAt: summary.createdAt,
+      updatedAt: summary.updatedAt,
+      lastPromptAt: prior?.lastPromptAt ?? computeLastPromptAt(messages),
+      cwd: prior?.cwd ?? workspaceHint,
+      repoName: prior?.repoName,
+      worktreeBranch: prior?.worktreeBranch,
+      environment: prior?.environment,
+      source: prior?.source,
+      isArchived: summary.status === 'archived' || archivedIds.includes(summary.id),
+      messages,
+      subagents: prior?.subagents ?? [],
+      activeTasks: prior?.activeTasks ?? [],
+      ...(owner ? { owner } : {}),
+    };
+  });
+  sessionsStore.set(mappedSessions);
+  for (const session of mappedSessions) {
+    syncSessionToSlice(session);
+  }
+
+  const activeId = activeSessionIdStore.get();
+  const isBot = botSessionsStore.get().some((session) => session.id === activeId);
+  const isRoom = selectedConversationStore.get()?.kind === 'channel';
+  if (!isBot && !isRoom && !mappedSessions.some((session) => session.id === activeId)) {
+    const fallbackId = mappedSessions.find((s) => !s.isArchived)?.id ?? mappedSessions[0]?.id ?? '';
+    activeSessionIdStore.set(fallbackId);
+    $activeSliceSessionId.set(fallbackId || null);
+  }
+}
+
 /** Loads canonical gateway sessions and local SQLite cache into unified session state. */
 export async function initializeSessionsFromDatabase(): Promise<void> {
   const archivedIds = archivedSessionIdsStore.get();
-  const knownProjects = projectsStore.get();
 
   if (isFeatureEnabled('FEAT_REAL_SESSIONS') || getWorkspaceGatewayPort().isLive()) {
     await loadSessionsFromGateway();
-    const gatewaySessions = gatewaySessionsStore.get();
-    const existingById = new Map(sessionsStore.get().map((item) => [item.id, item]));
-    const mappedSessions = gatewaySessions.map((summary): WorkspaceSession => {
-      const prior = existingById.get(summary.id);
-      const workspaceHint = summary.workspace ?? undefined;
-      const matchedProject = workspaceHint
-        ? knownProjects.find((p) => p.id === workspaceHint || p.path === workspaceHint)
-        : undefined;
-      const messages = prior?.messages ?? [];
-      return {
-        id: summary.id,
-        title: summary.title,
-        isPinned: prior?.isPinned ?? false,
-        workspaceId: prior?.workspaceId ?? matchedProject?.id,
-        workspaceName: prior?.workspaceName ?? matchedProject?.name,
-        botId: prior?.botId ?? summary.agentId,
-        statusIndicator: summary.status === 'active' ? 'blue' : 'none',
-        createdAt: summary.createdAt,
-        updatedAt: summary.updatedAt,
-        lastPromptAt: prior?.lastPromptAt ?? computeLastPromptAt(messages),
-        cwd: prior?.cwd ?? workspaceHint,
-        repoName: prior?.repoName,
-        worktreeBranch: prior?.worktreeBranch,
-        environment: prior?.environment,
-        source: prior?.source,
-        isArchived: summary.status === 'archived' || archivedIds.includes(summary.id),
-        messages,
-        subagents: prior?.subagents ?? [],
-        activeTasks: prior?.activeTasks ?? [],
-      };
-    });
-    sessionsStore.set(mappedSessions);
-    for (const session of mappedSessions) {
-      syncSessionToSlice(session);
-    }
-
-    const activeId = activeSessionIdStore.get();
-    const isBot = botSessionsStore.get().some((session) => session.id === activeId);
-    const isRoom = selectedConversationStore.get()?.kind === 'channel';
-    if (!isBot && !isRoom && !mappedSessions.some((session) => session.id === activeId)) {
-      const fallbackId = mappedSessions.find((s) => !s.isArchived)?.id ?? mappedSessions[0]?.id ?? '';
-      activeSessionIdStore.set(fallbackId);
-      $activeSliceSessionId.set(fallbackId || null);
-    }
+    mergeGatewaySessionsIntoBus();
     return;
   }
 
   try {
+    const owner = resolveSessionOwner(gatewayStatusStore.get()) ?? undefined;
     const [records, gatewaySessions] = await Promise.all([
       desktopBridge.sessionListAll(),
       desktopBridge.sessionGatewayList(),
@@ -537,7 +567,10 @@ export async function initializeSessionsFromDatabase(): Promise<void> {
     const existingById = new Map(sessionsStore.get().map((item) => [item.id, item]));
     const sessions = gatewaySessions.map((summary): WorkspaceSession => {
       const record = cached.get(summary.key);
-      const prior = existingById.get(summary.key);
+      const cachedSession = existingById.get(summary.key);
+      const prior = canReusePriorSessionFields(cachedSession?.owner, owner)
+        ? cachedSession
+        : undefined;
       const mappedMessages = record ? mapRecordToSession(record).messages : prior?.messages ?? [];
       const workspaceId = record?.projectId ?? prior?.workspaceId;
       return {
@@ -560,6 +593,7 @@ export async function initializeSessionsFromDatabase(): Promise<void> {
         messages: mappedMessages,
         subagents: prior?.subagents ?? [],
         activeTasks: prior?.activeTasks ?? [],
+        ...(owner ? { owner } : {}),
       };
     });
     sessionsStore.set(sessions);
@@ -1048,10 +1082,27 @@ export function addMessageToActiveSession(message: WorkspaceMessage): void {
   appendMessageToSession(activeId, message);
 }
 
-async function createSessionViaGatewayOrBridge(title: string): Promise<string> {
+interface MintedSession {
+  readonly key: string;
+  readonly owner?: SessionOwnerStamp;
+}
+
+/** The exact owner a new gateway session will carry; undefined on the local plane. */
+function currentSessionOwner(): SessionOwnerStamp | undefined {
+  return resolveSessionOwner(gatewayStatusStore.get()) ?? undefined;
+}
+
+/**
+ * Mints a session on whichever plane is serving. The owner is captured before
+ * the async create, so the optimistic row records the route that actually
+ * minted it rather than whatever the window shows when the call resolves.
+ */
+async function mintSessionViaGatewayOrBridge(title: string): Promise<MintedSession> {
   const port = getWorkspaceGatewayPort();
   if (port.isLive() || isFeatureEnabled('FEAT_REAL_SESSIONS')) {
-    return createRealGatewaySession(title);
+    const owner = currentSessionOwner();
+    const key = await createRealGatewaySession(title);
+    return owner ? { key, owner } : { key };
   }
 
   const model = selectedModelStore.get();
@@ -1064,11 +1115,17 @@ async function createSessionViaGatewayOrBridge(title: string): Promise<string> {
   if (!result.key) {
     throw new Error('The gateway created no session.');
   }
-  return result.key;
+  return { key: result.key };
+}
+
+/** String-returning seam kept for `branchSession`'s injectable creator. */
+async function createSessionViaGatewayOrBridge(title: string): Promise<string> {
+  return (await mintSessionViaGatewayOrBridge(title)).key;
 }
 
 export async function createNewSession(title = 'New Session'): Promise<string> {
-  const key = await createSessionViaGatewayOrBridge(title);
+  const minted = await mintSessionViaGatewayOrBridge(title);
+  const key = minted.key;
   const newSession: WorkspaceSession = {
     id: key,
     title,
@@ -1079,6 +1136,7 @@ export async function createNewSession(title = 'New Session'): Promise<string> {
     messages: [],
     subagents: [],
     activeTasks: [],
+    ...(minted.owner ? { owner: minted.owner } : {}),
   };
   sessionsStore.set([newSession, ...sessionsStore.get()]);
   activeSessionIdStore.set(key);
@@ -1274,7 +1332,8 @@ export async function createNewSessionInWorkspace(
   title?: string,
 ): Promise<string> {
   const sessionTitle = title || `Task in ${workspaceName}`;
-  const key = await createSessionViaGatewayOrBridge(sessionTitle);
+  const minted = await mintSessionViaGatewayOrBridge(sessionTitle);
+  const key = minted.key;
   const project = projectsStore.get().find((p) => p.id === workspaceId);
   const newSession: WorkspaceSession = {
     id: key,
@@ -1289,6 +1348,7 @@ export async function createNewSessionInWorkspace(
     messages: [],
     subagents: [],
     activeTasks: [],
+    ...(minted.owner ? { owner: minted.owner } : {}),
   };
   sessionsStore.set([newSession, ...sessionsStore.get()]);
   activeSessionIdStore.set(key);
@@ -1319,6 +1379,9 @@ export async function branchSession(
   const key = await createSessionId(branchTitle);
   const now = Date.now();
   const clonedMessages = source.messages.map((msg) => ({ ...msg }));
+  // A branch lives where its source lives; a local source minted onto a live
+  // gateway takes that gateway's current owner.
+  const owner = source.owner ?? currentSessionOwner();
 
   const branched: WorkspaceSession = {
     id: key,
@@ -1333,6 +1396,7 @@ export async function branchSession(
     messages: clonedMessages,
     subagents: [],
     activeTasks: [],
+    ...(owner ? { owner } : {}),
   };
 
   sessionsStore.set([branched, ...sessionsStore.get()]);

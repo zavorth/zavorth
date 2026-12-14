@@ -162,17 +162,19 @@ export function useUnifiedChat(targetSessionId?: string): UnifiedChatResult {
   const gatewayStreaming = useStore(chatStreamingStore);
   const localStreaming = useStore(isStreamingStore);
 
-  // Determine which data source to use
-  const isGatewayLive = getWorkspaceGatewayPort().isLive();
-  const useGateway =
-    (isFeatureEnabled('FEAT_REAL_CHAT') || isGatewayLive) &&
-    Boolean(sessionId) &&
-    gatewayChatSessionId === sessionId;
-
   // Get active session
   const activeSession = useMemo(() => {
     return allLocalSessions.find((s) => s.id === sessionId) ?? null;
   }, [sessionId, allLocalSessions]);
+
+  // Determine which data source to use. A row stamped with an exact gateway
+  // owner reads the gateway plane even when the ambient selection still names
+  // the local one (a session restored at boot before it is opened).
+  const isGatewayLive = getWorkspaceGatewayPort().isLive();
+  const useGateway =
+    (isFeatureEnabled('FEAT_REAL_CHAT') || isGatewayLive) &&
+    Boolean(sessionId) &&
+    (gatewayChatSessionId === sessionId || Boolean(activeSession?.owner));
 
   // Get messages
   const messages = useMemo((): readonly UnifiedChatMessage[] => {

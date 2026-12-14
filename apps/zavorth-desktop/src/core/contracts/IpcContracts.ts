@@ -670,6 +670,7 @@ export const IPC_CHANNELS = {
   SESSION_UPDATE_META: 'zavorth:session:update-meta',
   SESSION_GATEWAY_LIST: 'zavorth:session:gateway-list',
   SESSION_GATEWAY_CREATE: 'zavorth:session:gateway-create',
+  SESSION_OPEN_POPOUT: 'zavorth:session:open-popout',
   MARKETPLACE_LIST_PLUGINS: 'zavorth:marketplace:list-plugins',
   MARKETPLACE_TOGGLE_PLUGIN: 'zavorth:marketplace:toggle-plugin',
   MARKETPLACE_LIST_SKILLS: 'zavorth:marketplace:list-skills',
@@ -1238,6 +1239,16 @@ export interface ScreenCaptureResult {
   readonly thumbnailDataUrl?: string;
   readonly byteSize?: number;
   readonly errorCode?: string;
+}
+
+/** Renderer request to open one chat transcript in its own native window. */
+export interface ChatPopoutOpenPayload {
+  readonly sessionId: string;
+}
+
+export interface ChatPopoutOpenResult {
+  readonly ok: boolean;
+  readonly error?: string;
 }
 
 export interface QuickEntryHostStatus {

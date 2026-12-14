@@ -757,6 +757,32 @@ export interface SessionSendParams {
   readonly metadata?: Readonly<Record<string, unknown>>;
   /** Explicit tool requests for this turn (e.g. ['web_search']). */
   readonly requestedTools?: readonly string[];
+  /**
+   * Structured annotation evidence riding the turn it fed. The runtime owns
+   * the durable receipt; the desktop only forwards the boundary shape.
+   */
+  readonly annotate_evidence?: AnnotateEvidenceSubmission | null;
+}
+
+/**
+ * Boundary shape of annotation evidence on `chat.send` / `prompt.submit`.
+ * Mirrors the proof-ledger contract minus the packed prompt (the message
+ * itself carries it).
+ */
+export interface AnnotateEvidenceSubmission {
+  readonly version: 'annotate-evidence/v1';
+  readonly evidenceId: string;
+  readonly sessionId: string | null;
+  readonly pageUrl: string | null;
+  readonly createdAt: string;
+  readonly pinCount: number;
+  readonly items: readonly {
+    readonly number: number;
+    readonly kind: 'area' | 'element';
+    readonly identity: string;
+    readonly note: string;
+  }[];
+  readonly annotationsHash: string;
 }
 
 export interface SessionSendResult {
@@ -1795,6 +1821,28 @@ export interface MessageReactionPayload {
   readonly sessionId: SessionId;
   readonly rowId: RowId;
   readonly reaction: string;
+}
+
+/** `message.react` params: a durable row id, or `newest_role` for a live row. */
+export interface MessageReactParams {
+  readonly session_id: string;
+  readonly profile?: string | null;
+  readonly row_id?: number | null;
+  readonly newest_role?: string | null;
+  readonly emoji?: string | null;
+  readonly author?: 'user' | 'agent' | null;
+}
+
+export interface MessageReactionEntry {
+  readonly emoji: string;
+  readonly author: string;
+  readonly at?: number | null;
+  readonly seen?: boolean | null;
+}
+
+export interface MessageReactResult {
+  readonly row_id: number;
+  readonly reactions: readonly MessageReactionEntry[];
 }
 
 export interface ToolStartPayload {

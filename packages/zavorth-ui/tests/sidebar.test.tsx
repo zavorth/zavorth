@@ -43,6 +43,10 @@ const MOCK_SESSIONS: readonly SessionSummary[] = [
     createdAt: NOW - 86400000 * 1.5,
     updatedAt: NOW - 86400000 * 1.2,
     totalTokens: 8500,
+    cwd: 'C:\\DEV WORKSPACE\\Projetos\\Ação',
+    worktreeBranch: 'feat/sidebar-search',
+    preview: 'Refinar a busca de sessões',
+    source: 'automation',
   },
   {
     id: 's-4',
@@ -172,6 +176,13 @@ describe('SessionsSidebar', () => {
 
     if (searchInput) {
       await changeInput(searchInput, 'Investigation');
+
+      expect(view.container.textContent).toContain('Yesterday Bug Investigation');
+      expect(view.container.textContent).not.toContain('Design System Audit');
+
+      // The search also reaches cwd/branch/preview and folds accents, so a
+      // path typed without its diacritics still finds the session.
+      await changeInput(searchInput, 'acao');
 
       expect(view.container.textContent).toContain('Yesterday Bug Investigation');
       expect(view.container.textContent).not.toContain('Design System Audit');

@@ -5,8 +5,17 @@ import {
   orderStatusStackGroups,
   type StatusGroupKind,
   type StatusStackGroup,
+  type StatusStackItem,
 } from '@zavorth/core';
 import { Icon } from '../../icons';
+
+const STATUS_GLYPH: Readonly<Record<NonNullable<StatusStackItem['status']>, string>> = {
+  pending: '○',
+  running: '•',
+  done: '✓',
+  error: '!',
+  cancelled: '–',
+};
 
 export interface StatusStackProps {
   readonly groups: readonly StatusStackGroup[];
@@ -67,7 +76,7 @@ export const StatusStack: React.FC<StatusStackProps> = ({ groups, onDismissItem 
                 <span>{group.title}</span>
               </span>
               <span className="font-mono text-[10px] text-[var(--zv-alias-text-muted)]">
-                {group.items.length}
+                {group.summary ?? group.items.length}
               </span>
             </button>
 
@@ -95,7 +104,18 @@ export const StatusStack: React.FC<StatusStackProps> = ({ groups, onDismissItem 
                           {item.label}
                         </a>
                       ) : (
-                        <span className="truncate">{item.label}</span>
+                        <span className="flex min-w-0 items-center gap-1">
+                          {item.status && (
+                            <span
+                              aria-hidden="true"
+                              data-status={item.status}
+                              className="shrink-0 font-mono text-[10px] text-[var(--zv-alias-text-muted)]"
+                            >
+                              {STATUS_GLYPH[item.status]}
+                            </span>
+                          )}
+                          <span className="truncate">{item.label}</span>
+                        </span>
                       )}
                       {onDismissItem && (
                         <button

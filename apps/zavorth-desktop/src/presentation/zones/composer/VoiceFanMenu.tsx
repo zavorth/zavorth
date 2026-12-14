@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { IconEar, IconMicrophone, IconVolume } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
 import { rendererLogger } from '../../../core/logging/rendererLogger.js';
+import { isWakeWordEnabled, setWakeWordEnabled } from '../../../core/voice/voiceCommands.js';
 
 const AUTO_SPEAK_KEY = 'zavorth.composer.autoSpeak.v1';
-const WAKE_WORD_KEY = 'zavorth.composer.wakeWord.v1';
 
 function readBoolPref(key: string): boolean {
   if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') return false;
@@ -37,7 +37,7 @@ export const VoiceFanMenu: React.FC<VoiceFanMenuProps> = ({
   const t = useTranslator();
   const [fanOpen, setFanOpen] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState<boolean>(() => readBoolPref(AUTO_SPEAK_KEY));
-  const [wakeWord, setWakeWord] = useState<boolean>(() => readBoolPref(WAKE_WORD_KEY));
+  const [wakeWord, setWakeWord] = useState<boolean>(() => isWakeWordEnabled());
 
   return (
     <div
@@ -84,7 +84,7 @@ export const VoiceFanMenu: React.FC<VoiceFanMenuProps> = ({
             onClick={() => {
               const next = !wakeWord;
               setWakeWord(next);
-              writeBoolPref(WAKE_WORD_KEY, next);
+              setWakeWordEnabled(next);
             }}
             title="Hands-free voice trigger (Hey Zavorth)"
             aria-label="Hands-free voice trigger (Hey Zavorth)"

@@ -6,6 +6,7 @@ import type {
   ChatAttachmentKind,
 } from '@zavorth/ui';
 import type {
+  AnnotateEvidenceSubmission,
   ConnectionState,
   ConversationSendWireParams,
   ConversationSendWireResult,
@@ -32,6 +33,9 @@ import { assembleStreamingSandboxedDocument } from '../prism/streamingStabilizer
 import { openFileInStudio } from '../studio/StudioStore';
 import { parseSlideDeckDocument } from '../studio/slideDeckParser';
 import { openRightPaneTab } from '../workspace/workspaceLayoutStorage';
+import {
+  prepareAnnotateSend,
+} from '../workspace/annotateEvidence';
 import type { DesktopWidgetSpec } from '../prism/contracts';
 import { normalizeSessionLiveSteps } from '../session/liveStepsNormalizer';
 import { applyGoalStatusText } from '../session/goals';
@@ -57,6 +61,7 @@ export type ErrorPayload = GatewayEventMap['error'];
 import type {
   BackgroundTask,
   MessageDeliveryStatus,
+  SessionOwnerStamp,
   SubagentSession,
   ToolCallExecution,
   WorkspaceMessage,
@@ -88,6 +93,12 @@ import {
   serverRequestsStore,
 } from './serverRequestsStore';
 import type { RoomRulePatch } from './roomRules';
+import { gatewayStatusStore } from '../shell/LayoutBus';
+import {
+  resolveSessionOwner,
+  sessionOwnersEqual,
+  stampSessionOwner,
+} from '../session/sessionOwnerStamp';
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -640,22 +651,52 @@ export async function loadBotsFromGateway(): Promise<void> {
 // Sessions Store (Real Gateway Data)
 // ============================================================================
 
-export const gatewaySessionsStore = atom<readonly SessionSummary[]>([]);
+/**
+ * A gateway summary plus the owner captured before the list was requested. The
+ * wire protocol deliberately says nothing about Desktop-local connection ids;
+ * the tag is renderer bookkeeping and never leaves this process boundary.
+ */
+export type OwnedSessionSummary = SessionSummary & {
+  readonly owner?: SessionOwnerStamp;
+};
+
+export const gatewaySessionsStore = atom<readonly OwnedSessionSummary[]>([]);
 export const gatewaySessionsLoadingStore = atom<boolean>(false);
 export const gatewaySessionsErrorStore = atom<string | null>(null);
 
+/** Monotonic list sequence so a stale page never repopulates a newer home. */
+let sessionsLoadSequence = 0;
+
 export async function loadSessionsFromGateway(): Promise<void> {
+  const sequence = ++sessionsLoadSequence;
   gatewaySessionsLoadingStore.set(true);
   gatewaySessionsErrorStore.set(null);
 
+  // Capture the serving owner BEFORE the request. A profile/connection switch
+  // that lands while the list is in flight must not re-stamp the response as
+  // the new home — the rows belong to whichever gateway actually served them.
+  const requestedOwner = resolveSessionOwner(gatewayStatusStore.get()) ?? undefined;
+
   try {
     const sessions = await getWorkspaceGatewayPort().listSessions();
-    gatewaySessionsStore.set(sessions);
+    if (sequence !== sessionsLoadSequence) return;
+
+    const activeOwner = resolveSessionOwner(gatewayStatusStore.get()) ?? undefined;
+    if (!sessionOwnersEqual(requestedOwner, activeOwner)) {
+      // The home changed mid-flight; this page is foreign to the current one.
+      // The switch itself reloads the list under the new owner.
+      return;
+    }
+
+    gatewaySessionsStore.set(
+      sessions.map((session) => stampSessionOwner(session, requestedOwner)),
+    );
   } catch (error) {
+    if (sequence !== sessionsLoadSequence) return;
     gatewaySessionsErrorStore.set(formatError(error, 'Failed to load sessions'));
     rendererLogger.error('[GatewayStores] Failed to load sessions:', error);
   } finally {
-    gatewaySessionsLoadingStore.set(false);
+    if (sequence === sessionsLoadSequence) gatewaySessionsLoadingStore.set(false);
   }
 }
 
@@ -663,13 +704,46 @@ export async function createGatewaySession(title: string): Promise<string> {
   return getWorkspaceGatewayPort().createSession({ title, kind: 'chat' });
 }
 
+/**
+ * The single funnel every session send crosses (`sendChatMessage`,
+ * `dispatchPromptToSession`, retry, bot delivery). Pending annotation evidence
+ * is consumed here so no caller can forget it and none can double-prepend:
+ * the packed comment block becomes the head of this turn, the boundary receipt
+ * rides the same wire call, and the queue clears only after the gateway
+ * accepts. A failed send leaves the evidence pending for the retry.
+ */
 export async function sendMessageToGateway(
   sessionId: string,
   content: string,
   attachments?: readonly ChatAttachment[],
-  options?: { readonly webSearchEnabled?: boolean },
+  options?: {
+    readonly webSearchEnabled?: boolean;
+    /** Explicit evidence (already consumed elsewhere); bypasses the pending queue. */
+    readonly annotateEvidence?: AnnotateEvidenceSubmission;
+  },
 ): Promise<SessionSendResult> {
-  return getWorkspaceGatewayPort().sendSessionMessage(sessionId, content, attachments, options);
+  const envelope = options?.annotateEvidence
+    ? { content, evidence: options.annotateEvidence, commit: () => undefined }
+    : prepareAnnotateSend(sessionId, content);
+
+  const wireOptions =
+    envelope.evidence || options?.webSearchEnabled !== undefined
+      ? {
+          ...(options?.webSearchEnabled !== undefined
+            ? { webSearchEnabled: options.webSearchEnabled }
+            : {}),
+          ...(envelope.evidence ? { annotateEvidence: envelope.evidence } : {}),
+        }
+      : undefined;
+
+  const result = await getWorkspaceGatewayPort().sendSessionMessage(
+    sessionId,
+    envelope.content,
+    attachments,
+    wireOptions,
+  );
+  envelope.commit();
+  return result;
 }
 
 export async function getSessionHistoryFromGateway(
@@ -720,12 +794,21 @@ export interface ChatMessage {
   readonly widgetIds?: readonly string[];
 }
 
-import type { StatusStackItem } from '@zavorth/core';
+import type { StatusStackGroup, StatusStackItem } from '@zavorth/core';
 import {
   activeGroupIdStore,
   activeGroupMembersStore,
   chatSessionIdStore,
 } from '../conversation/ConversationStore.js';
+import { applyIncomingAgentReaction } from '../conversation/reactions.js';
+import {
+  $todosBySession,
+  clearAllSessionTodos,
+  clearActiveSessionTodos,
+  hydrateTodosFromStorage,
+  setSessionTodos,
+} from '../session/todosStore.js';
+import { formatTodoProgress, nextTodosFromEvent, todoTree, type TodoItem } from '../session/todos.js';
 import {
   compactionNoticeStore,
   statusStackGroupsStore,
@@ -737,6 +820,38 @@ export { activeGroupIdStore, activeGroupMembersStore, chatSessionIdStore };
 let activeChatHandlersCleanup: (() => void) | null = null;
 const activeTaskStatusItems = new Map<string, StatusStackItem>();
 const activeSubagentStatusItems = new Map<string, StatusStackItem>();
+
+const TODO_ITEM_STATUS: Readonly<
+  Record<TodoItem['status'], NonNullable<StatusStackItem['status']>>
+> = {
+  pending: 'pending',
+  in_progress: 'running',
+  completed: 'done',
+  cancelled: 'cancelled',
+};
+
+function todosToStatusGroup(todos: readonly TodoItem[]): StatusStackGroup | null {
+  if (todos.length === 0) return null;
+  const summary = formatTodoProgress(todos);
+  return {
+    kind: 'todos',
+    title: 'Todos',
+    ...(summary ? { summary } : {}),
+    items: todoTree(todos).map(({ item, depth }) => ({
+      id: item.id,
+      label: item.content,
+      status: TODO_ITEM_STATUS[item.status],
+      ...(depth > 0 ? { depth } : {}),
+    })),
+  };
+}
+
+/** Publish the active session's plan into the composer status stack. */
+function syncTodoStatusStack(): void {
+  const sessionId = chatSessionIdStore.get();
+  const todos = sessionId ? ($todosBySession.get()[sessionId] ?? []) : [];
+  updateStatusStackGroup(todosToStatusGroup(todos) ?? { kind: 'todos', title: 'Todos', items: [] });
+}
 
 const pendingSessionSubscriptions = new Map<string, Promise<void>>();
 const subscribedSessionIds = new Set<string>();
@@ -1282,6 +1397,9 @@ function subscribeMessageAndReasoningEvents(
           isFailedComplete ? 'failed' : 'read',
           isRelevantSession(event.sessionId),
         );
+        // An unfinished plan at turn end is stale — the turn stopped without a
+        // final todo update. A finished list lingers on its own.
+        clearActiveSessionTodos(event.sessionId);
       }
 
       const directAttachments = normalizeIncomingAttachments(
@@ -1930,42 +2048,45 @@ function subscribeToolAndTelemetryEvents(
       }
     }),
 
+    client.on('message.reaction', (payload) => {
+      const event = payload as {
+        readonly sessionId?: string;
+        readonly rowId?: string | number;
+        readonly reaction?: string;
+      };
+      if (!event?.sessionId || !event.rowId) return;
+      if (typeof event.reaction !== 'string' || !event.reaction.trim()) return;
+      if (!isRelevantSession(event.sessionId)) return;
+      applyIncomingAgentReaction(String(event.rowId), event.reaction);
+    }),
+
     client.on('todo.updated', (payload) => {
-      const event = payload as { readonly sessionId?: string; readonly todos?: readonly unknown[] };
+      const event = payload as {
+        readonly sessionId?: string;
+        readonly todos?: readonly unknown[];
+        readonly revision?: number;
+      };
       if (!event?.sessionId) return;
       const slice = ensureSessionSlice(event.sessionId);
       const nextLiveSteps = normalizeSessionLiveSteps(event, slice.liveSteps);
       patchSessionSlice(event.sessionId, { liveSteps: nextLiveSteps });
-      if (isRelevantSession(event.sessionId) && Array.isArray(event.todos)) {
-        const items: StatusStackItem[] = [];
-        for (const entry of event.todos) {
-          if (!entry || typeof entry !== 'object') continue;
-          const rec = entry as Record<string, unknown>;
-          const id = typeof rec.id === 'string' ? rec.id : String(items.length);
-          const label =
-            (typeof rec.text === 'string' && rec.text) ||
-            (typeof rec.title === 'string' && rec.title) ||
-            id;
-          const st = rec.status;
-          items.push({
-            id,
-            label,
-            status:
-              st === 'done' || st === 'completed'
-                ? 'done'
-                : st === 'error' || st === 'failed'
-                  ? 'error'
-                  : st === 'running' || st === 'in_progress'
-                    ? 'running'
-                    : 'pending',
-          });
-        }
-        updateStatusStackGroup({
-          kind: 'todos',
-          title: 'Todos',
-          items,
-        });
-      }
+
+      const raw = asRecord(payload);
+      const current = $todosBySession.get()[event.sessionId] ?? [];
+      const todos = nextTodosFromEvent(current, {
+        ...(Array.isArray(event.todos) ? { todos: event.todos } : {}),
+        ...(raw.result !== undefined ? { result: raw.result } : {}),
+        ...(raw.args !== undefined ? { args: raw.args } : {}),
+        ...(raw.arguments !== undefined ? { arguments: raw.arguments } : {}),
+      });
+      if (!todos) return;
+      const revision =
+        typeof event.revision === 'number'
+          ? event.revision
+          : typeof raw.revision === 'number'
+            ? raw.revision
+            : null;
+      setSessionTodos(event.sessionId, todos, revision);
     }),
 
     client.on('session.info', (payload) => {
@@ -2145,6 +2266,10 @@ export function setupChatEventHandlers(
     ...subscribeToolAndTelemetryEvents(client, isRelevantSession),
   ];
 
+  hydrateTodosFromStorage();
+  unsubscribers.push($todosBySession.listen(syncTodoStatusStack));
+  syncTodoStatusStack();
+
   const cleanup = () => {
     for (const unsub of unsubscribers) {
       unsub();
@@ -2175,6 +2300,7 @@ export function openChatSession(sessionId: string): void {
   activeGroupMembersStore.set(null);
   activeTaskStatusItems.clear();
   activeSubagentStatusItems.clear();
+  syncTodoStatusStack();
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
   roomMessagesStore.set([]);

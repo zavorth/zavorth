@@ -2,6 +2,8 @@ import React from 'react';
 import { useTranslator } from '@zavorth/ui';
 import {
   IconAt,
+  IconCamera,
+  IconLink,
   IconPaperclip,
   IconPlug,
   IconSlash,
@@ -55,6 +57,32 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
       >
         <IconAt size={14} className="text-zv-muted group-hover:text-zv-primary shrink-0" />
         <span className="font-medium text-zv-primary truncate">{t('composer.commandMenu.mentions')}</span>
+      </button>
+
+      <button
+        type="button"
+        data-testid="composer-menu-url"
+        onClick={() => {
+          onSelectCommand('url');
+          onClose();
+        }}
+        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group cursor-pointer"
+      >
+        <IconLink size={14} className="text-zv-muted group-hover:text-zv-primary shrink-0" />
+        <span className="font-medium text-zv-primary truncate">{t('codex.addSource.labelUrl')}</span>
+      </button>
+
+      <button
+        type="button"
+        data-testid="composer-menu-screenshot"
+        onClick={() => {
+          onSelectCommand('screenshot');
+          onClose();
+        }}
+        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group cursor-pointer"
+      >
+        <IconCamera size={14} className="text-zv-muted group-hover:text-zv-primary shrink-0" />
+        <span className="font-medium text-zv-primary truncate">{t('composer.quickScreenshot')}</span>
       </button>
 
       <button

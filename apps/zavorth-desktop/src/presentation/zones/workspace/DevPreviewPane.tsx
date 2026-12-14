@@ -48,6 +48,16 @@ import {
   toggleAnnotationMode,
   type AnnotateIdentity,
 } from '@/core/workspace/previewOverlayStore';
+import {
+  createPreviewActDriver,
+  createWebviewPreviewActEngine,
+  createWebviewPreviewActInput,
+} from '@/core/workspace/previewActDriver';
+import { previewActRuntime } from '@/core/workspace/previewActEngine';
+import {
+  registerPreviewActTarget,
+  setActivePreviewActTarget,
+} from '@/core/workspace/previewActTargets';
 import { SourcesRightPane } from './SourcesRightPane';
 import { $watchesList } from '@/core/watches/watchesStore';
 import { useTranslator, type MessageKey } from '@zavorth/ui';
@@ -783,6 +793,28 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
       };
     });
   }, [isActive, activeUrl, readerData, isLiveElectronWebview]);
+
+  // Preview-act target: the live guest page registers itself so an agent can
+  // inventory and drive the page. Re-registered when the guest remounts —
+  // the driver holds no stale webview across a mode or URL change.
+  useEffect(() => {
+    if (!isLiveElectronWebview) return;
+    const webview = webviewRef.current;
+    if (!webview) return;
+
+    const surfaceId = 'preview-main';
+    const engine = createWebviewPreviewActEngine(webview, previewActRuntime.toString());
+    const driver = createPreviewActDriver({
+      engine,
+      input: createWebviewPreviewActInput(webview),
+    });
+    const unregister = registerPreviewActTarget({ id: surfaceId, driver });
+    return () => {
+      unregister();
+      setActivePreviewActTarget(null);
+    };
+  }, [activeUrl, isLiveElectronWebview]);
+
   const canGoBack = isLiveElectronWebview
     ? webviewCanGoBack || historyState.index > 0
     : historyState.index > 0;
@@ -1338,7 +1370,10 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
             }}
           />
         ) : desktopBridge.isElectron ? (
-          <div className={`h-full transition-all duration-200 ${viewportMode === 'mobile' ? 'w-[390px] max-w-full mx-auto border-x border-zv-line shadow-sm' : 'w-full'}`}>
+          <div
+            className={`h-full transition-all duration-200 ${viewportMode === 'mobile' ? 'w-[390px] max-w-full mx-auto border-x border-zv-line shadow-sm' : 'w-full'}`}
+            onPointerDown={() => setActivePreviewActTarget('preview-main')}
+          >
             {React.createElement('webview', {
               ref: webviewRef,
               src: activeUrl,

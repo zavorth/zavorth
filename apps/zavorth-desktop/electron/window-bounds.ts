@@ -22,20 +22,28 @@ export const DEFAULT_WINDOW_BOUNDS: PersistedWindowBounds = {
   isMaximized: false,
 };
 
-const MIN_WINDOW_WIDTH = 960;
-const MIN_WINDOW_HEIGHT = 640;
+export interface WindowBoundsLimits {
+  readonly minWidth: number;
+  readonly minHeight: number;
+}
+
+export const DEFAULT_WINDOW_LIMITS: WindowBoundsLimits = {
+  minWidth: 960,
+  minHeight: 640,
+};
 
 /** Validates and clamps persisted window bounds against active displays. */
 export function sanitizeWindowBounds(
   raw: unknown,
   displays: readonly { readonly workArea: WindowWorkArea }[],
   defaults: PersistedWindowBounds = DEFAULT_WINDOW_BOUNDS,
+  limits: WindowBoundsLimits = DEFAULT_WINDOW_LIMITS,
 ): PersistedWindowBounds {
   const rec = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const rawWidth = typeof rec.width === 'number' && Number.isFinite(rec.width) ? Math.round(rec.width) : defaults.width;
   const rawHeight = typeof rec.height === 'number' && Number.isFinite(rec.height) ? Math.round(rec.height) : defaults.height;
-  const width = Math.max(MIN_WINDOW_WIDTH, rawWidth);
-  const height = Math.max(MIN_WINDOW_HEIGHT, rawHeight);
+  const width = Math.max(limits.minWidth, rawWidth);
+  const height = Math.max(limits.minHeight, rawHeight);
   const isMaximized = Boolean(rec.isMaximized);
 
   const rawX = typeof rec.x === 'number' && Number.isFinite(rec.x) ? Math.round(rec.x) : undefined;
@@ -75,15 +83,17 @@ export function sanitizeWindowBounds(
 export function readWindowBounds(
   filePath: string,
   displays: readonly { readonly workArea: WindowWorkArea }[],
+  defaults: PersistedWindowBounds = DEFAULT_WINDOW_BOUNDS,
+  limits: WindowBoundsLimits = DEFAULT_WINDOW_LIMITS,
 ): PersistedWindowBounds {
   try {
     if (!fs.existsSync(filePath)) {
-      return DEFAULT_WINDOW_BOUNDS;
+      return defaults;
     }
     const raw = JSON.parse(fs.readFileSync(filePath, 'utf8')) as unknown;
-    return sanitizeWindowBounds(raw, displays, DEFAULT_WINDOW_BOUNDS);
+    return sanitizeWindowBounds(raw, displays, defaults, limits);
   } catch {
-    return DEFAULT_WINDOW_BOUNDS;
+    return defaults;
   }
 }
 

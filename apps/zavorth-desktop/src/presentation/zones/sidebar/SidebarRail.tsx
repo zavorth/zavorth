@@ -76,6 +76,7 @@ import {
 } from '@/core/session/SessionBus';
 import { workspaceDiffStore } from '@/core/workspace/WorkspaceFilesBus';
 import { $worktreesByCwd } from '@/core/workspace/codingStatusStore';
+import { $todoProgressBySession } from '@/core/session/todosStore';
 import { $channelsStore } from '@/core/channels/ChannelsBus';
 import { getWorkspaceGatewayPort } from '@/core/gateway/IWorkspaceGatewayPort';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
@@ -126,6 +127,17 @@ function extractPathBasename(targetPath?: string): string | undefined {
   const trimmed = targetPath.trim();
   if (!trimmed) return undefined;
   return trimmed.split(/[\\/]/).filter(Boolean).pop();
+}
+
+const SEARCH_PREVIEW_MAX_LENGTH = 160;
+
+/** Last non-empty message text, used as the row's searchable preview. */
+function previewText(messages: readonly { readonly content: string }[]): string | undefined {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const content = messages[index]?.content.trim();
+    if (content) return content.slice(0, SEARCH_PREVIEW_MAX_LENGTH);
+  }
+  return undefined;
 }
 
 function isRemoteGatewayTransport(): boolean {
@@ -201,6 +213,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   const archivedIds = useStore(archivedSessionIdsStore);
   const workspaceDiff = useStore(workspaceDiffStore);
   const worktreesByCwd = useStore($worktreesByCwd);
+  const todoProgressBySession = useStore($todoProgressBySession);
   const channels = useStore($channelsStore);
 
   const [activeContextMenuProjectId, setActiveContextMenuProjectId] = useState<string | null>(null);
@@ -440,6 +453,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
       return {
         id: s.id,
         title: s.title,
+        preview: previewText(s.messages),
         projectId: s.workspaceId,
         projectName: s.workspaceName ?? matchingProject?.name,
         isPinned: s.isPinned,
@@ -456,6 +470,8 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
         environment,
         source,
         worktreeBranch,
+        ...(s.cwd ? { cwd: s.cwd } : {}),
+        ...(todoProgressBySession[s.id] ? { todoProgress: todoProgressBySession[s.id] } : {}),
         diffAdditions: showSessionDiff ? workspaceDiff.totalAdditions : undefined,
         diffDeletions: showSessionDiff ? workspaceDiff.totalDeletions : undefined,
         dirtyCount: showSessionDiff

@@ -14,6 +14,8 @@ export interface VoiceDictationController {
   readonly error: string | null;
   readonly toggle: () => Promise<void>;
   readonly stop: () => void;
+  /** Normalized RMS of the live microphone, 0..1. Zero when not recording. */
+  readonly readLevel: () => number;
 }
 
 interface BrowserSpeechRecognitionEvent {
@@ -65,6 +67,9 @@ export function useVoiceDictation(options: UseVoiceDictationOptions): VoiceDicta
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const speechRecRef = useRef<BrowserSpeechRecognition | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const sampleBufferRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
   const onTranscriptRef = useRef(onTranscript);
   const onErrorRef = useRef(onError);
 
@@ -78,8 +83,25 @@ export function useVoiceDictation(options: UseVoiceDictationOptions): VoiceDicta
       }
       streamRef.current = null;
     }
+    void audioContextRef.current?.close().catch(() => undefined);
+    audioContextRef.current = null;
+    analyserRef.current = null;
+    sampleBufferRef.current = null;
     mediaRecorderRef.current = null;
     chunksRef.current = [];
+  }, []);
+
+  const readLevel = useCallback((): number => {
+    const analyser = analyserRef.current;
+    const buffer = sampleBufferRef.current;
+    if (!analyser || !buffer) return 0;
+    analyser.getByteTimeDomainData(buffer);
+    let sum = 0;
+    for (let index = 0; index < buffer.length; index += 1) {
+      const centered = (buffer[index] ?? 128) - 128;
+      sum += centered * centered;
+    }
+    return Math.min(1, Math.sqrt(sum / buffer.length) / 128);
   }, []);
 
   const stop = useCallback(() => {
@@ -172,6 +194,25 @@ export function useVoiceDictation(options: UseVoiceDictationOptions): VoiceDicta
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
+      try {
+        const AudioCtxCtor =
+          typeof window !== 'undefined'
+            ? window.AudioContext ||
+              (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+            : undefined;
+        if (AudioCtxCtor) {
+          const context = new AudioCtxCtor();
+          const source = context.createMediaStreamSource(stream);
+          const analyser = context.createAnalyser();
+          analyser.fftSize = 256;
+          source.connect(analyser);
+          audioContextRef.current = context;
+          analyserRef.current = analyser;
+          sampleBufferRef.current = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
+        }
+      } catch (meterError: unknown) {
+        rendererLogger.debug('[useVoiceDictation] Microphone meter unavailable:', meterError);
+      }
       const mime = audioMimeType();
       const recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
       chunksRef.current = [];
@@ -241,5 +282,6 @@ export function useVoiceDictation(options: UseVoiceDictationOptions): VoiceDicta
     error,
     toggle,
     stop,
+    readLevel,
   };
 }

@@ -41,8 +41,10 @@ import {
   type SupportedServerRequestMethod,
 } from './serverRequestsStore.js';
 import { readActiveSurfaceWindow } from '../workspace/ambientPanelContext.js';
+import { handlePreviewActServerRequest } from '../workspace/previewActGateway.js';
 import { requestMissingTranslations } from '../i18n/LocaleBus.js';
 import { rendererLogger } from '../logging/rendererLogger.js';
+import { refreshGatewayStatus } from '../shell/LayoutBus.js';
 
 const REGISTERED_SERVER_REQUEST_METHODS: readonly SupportedServerRequestMethod[] = [
   'approval',
@@ -111,6 +113,9 @@ async function dispatchIncomingServerRequest(
     });
     return windowResult ?? { ok: false, reason: 'No active side-panel surface is open.' };
   }
+  if (method === 'preview.act') {
+    return handlePreviewActServerRequest(params);
+  }
   return handleIncomingServerRequest(method as SupportedServerRequestMethod, params);
 }
 
@@ -138,6 +143,11 @@ export function handleApprovalServerRequest(
 export function registerGatewayServerRequestHandlers(client: GatewayClient): () => void {
   const unsubscribers = REGISTERED_SERVER_REQUEST_METHODS.map((method) =>
     client.onServerRequest(method, (params) => dispatchIncomingServerRequest(method, params)),
+  );
+  unsubscribers.push(
+    client.onServerRequest('preview.act', (params) =>
+      dispatchIncomingServerRequest('preview.act', params),
+    ),
   );
   return () => {
     for (const unsub of unsubscribers) {
@@ -209,6 +219,9 @@ export async function initializeGateway(options: GatewayInitOptions = {}): Promi
 
     await client.waitUntilReady();
     syncGatewayConnectionState(client.state);
+    // Connection facts (endpoint + profile) are the session owner identity, so
+    // they must be current before the first list stamps its rows.
+    await refreshGatewayStatus();
 
     await loadHarnessData();
 

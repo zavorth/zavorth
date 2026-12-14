@@ -47,6 +47,7 @@ import {
   DATE_GROUP_LABELS,
   groupSessionsByDate,
 } from './types';
+import { sessionMatchesSearch } from './sessionSearch';
 
 export interface SessionsSidebarProps {
   readonly sessions: readonly SessionSummary[];
@@ -344,14 +345,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
       : sessions.filter((s) => !s.isArchived);
 
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      list = list.filter(
-        (s) =>
-          s.title.toLowerCase().includes(q) ||
-          (s.projectName && s.projectName.toLowerCase().includes(q)) ||
-          (s.repoName && s.repoName.toLowerCase().includes(q)) ||
-          (s.modelId && s.modelId.toLowerCase().includes(q)),
-      );
+      list = list.filter((session) => sessionMatchesSearch(session, searchQuery));
     }
 
     return [...list].sort((a, b) => {
@@ -727,6 +721,15 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          {session.todoProgress && (
+            <span
+              data-testid={`session-todo-progress-${session.id}`}
+              className="font-mono text-[9.5px] tabular-nums text-zv-muted shrink-0"
+              title={t('sidebar.todoProgress')}
+            >
+              {session.todoProgress}
+            </span>
+          )}
           {session.hasDraft && !isConfirmingDelete && (
             <span
               data-testid={`session-draft-indicator-${session.id}`}

@@ -325,6 +325,12 @@ export async function upsertGatewayProfile(
 async function reloadGatewayStoresAfterConnectionSwitch(): Promise<void> {
   const { reloadGatewayBoundStoresForProfileSwitch } = await import('../gateway/GatewayStores');
   await reloadGatewayBoundStoresForProfileSwitch();
+  // The unified session store is a view of the freshly reloaded gateway cache;
+  // leaving it untouched would keep the previous profile's rows visible under
+  // the new home. The merge is owner-guarded, so only same-owner cache fields
+  // ride along.
+  const { mergeGatewaySessionsIntoBus } = await import('../session/SessionBus');
+  mergeGatewaySessionsIntoBus();
 }
 
 let gatewaySwitchSequence = 0;
