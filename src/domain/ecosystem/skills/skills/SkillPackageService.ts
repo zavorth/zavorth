@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { randomUUID } from 'node:crypto';
+import { resolveZavorthDataDir } from '../../../../shared/config/index.js';
 import type { ZavorthPackageManifest } from '../../../../contracts/package/ZavorthPackageManifest.js';
 
 export const SKILL_PACKAGE_MUTATION_ACTIONS = [
@@ -76,7 +77,7 @@ export class SkillPackageService {
   constructor(options: SkillPackageServiceOptions = {}) {
     this.skillsRoot = options.skillsRoot ?? path.join(process.cwd(), 'skills');
     this.libraryRoot = options.libraryRoot ?? path.join(process.cwd(), 'skill-library');
-    this.stateDir = options.stateDir ?? path.join(process.cwd(), 'data', 'runtime', 'skill-packages');
+    this.stateDir = options.stateDir ?? resolveZavorthDataDir(process.cwd(), 'runtime', 'skill-packages');
     this.now = options.now ?? (() => new Date());
   }
 
@@ -333,28 +334,35 @@ export class SkillPackageService {
     }
     const state = this.loadState();
     const skills: SkillSummary[] = [];
-    for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
-      if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name === 'node_modules') {
-        continue;
+
+    const walk = (dir: string, depth: number): void => {
+      if (depth > 3) return;
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name === 'node_modules') {
+          continue;
+        }
+        const directory = path.join(dir, entry.name);
+        const skillMd = path.join(directory, 'SKILL.md');
+        if (fs.existsSync(skillMd)) {
+          const content = fs.readFileSync(skillMd, 'utf-8');
+          const metadata = this.parseMetadata(content, entry.name);
+          skills.push({
+            id: entry.name,
+            name: metadata.name,
+            description: metadata.description,
+            version: metadata.version,
+            root: rootName,
+            directory,
+            enabled: state[entry.name]?.enabled ?? true,
+            duplicated: false,
+          });
+        } else {
+          walk(directory, depth + 1);
+        }
       }
-      const directory = path.join(root, entry.name);
-      const skillMd = path.join(directory, 'SKILL.md');
-      if (!fs.existsSync(skillMd)) {
-        continue;
-      }
-      const content = fs.readFileSync(skillMd, 'utf-8');
-      const metadata = this.parseMetadata(content, entry.name);
-      skills.push({
-        id: entry.name,
-        name: metadata.name,
-        description: metadata.description,
-        version: metadata.version,
-        root: rootName,
-        directory,
-        enabled: state[entry.name]?.enabled ?? true,
-        duplicated: false,
-      });
-    }
+    };
+
+    walk(root, 0);
     return skills.sort((a, b) => a.name.localeCompare(b.name));
   }
 

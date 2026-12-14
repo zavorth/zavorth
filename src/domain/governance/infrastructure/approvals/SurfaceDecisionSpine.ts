@@ -65,12 +65,35 @@ export type SurfaceDecisionResolveInput =
 
 const GROUPED_RECEIPT_PREFIX = '[grouped] ';
 
-function persistReceiptIsolated(record: () => void): void {
+function persistReceiptIsolated(record: () => void, context: string): void {
   try {
     record();
-  } catch {
-    return;
+  } catch (error) {
+    console.error(
+      `[SurfaceDecisionSpine] Failed to persist decision receipt (${context}): ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
   }
+}
+
+function resolveDecisionRiskLevel(decisionType: string): 'low' | 'medium' | 'high' | 'critical' {
+  const normalized = decisionType.trim().toLowerCase();
+  if (
+    normalized.includes('value') ||
+    normalized.includes('payment') ||
+    normalized.includes('pix') ||
+    normalized.includes('card') ||
+    normalized.includes('selfmod') ||
+    normalized.includes('full_access') ||
+    normalized.includes('privileged')
+  ) {
+    return 'critical';
+  }
+  if (normalized.includes('mode') || normalized.includes('exec') || normalized.includes('shell')) {
+    return 'high';
+  }
+  return 'medium';
 }
 
 /**
@@ -256,6 +279,7 @@ export class SurfaceDecisionSpine {
       persistReceiptIsolated(() => {
         const unified = surfaceChoiceToUnified(readChoice(input));
         const harness = this.harness ?? getUnifiedApprovalHarness();
+        const riskLevel = resolveDecisionRiskLevel(input.decisionType);
         harness.recordDecisionReceipt({
           approvalId: ref,
           actionName: `${input.decisionType}:${ref}`,
@@ -264,16 +288,16 @@ export class SurfaceDecisionSpine {
           resolvedBy: input.userId ?? input.surface ?? 'surface_decision_spine',
           reason: input.reason ?? input.title ?? undefined,
         });
-        if (unified.choice === 'allow' && (unified.scope === 'session' || unified.scope === 'always')) {
+        if (unified.choice === 'allow' && (unified.scope === 'session' || unified.scope === 'always') && riskLevel !== 'critical') {
           harness.concedeGrant({
             namespace: `${input.decisionType}:${ref}`,
             scope: unified.scope,
             sessionId: input.sessionId ?? undefined,
             grantedBy: input.userId ?? input.surface ?? 'surface_decision_spine',
-            riskLevel: 'medium',
+            riskLevel,
           });
         }
-      });
+      }, `${input.decisionType}:${ref}`);
     }
 
     return {

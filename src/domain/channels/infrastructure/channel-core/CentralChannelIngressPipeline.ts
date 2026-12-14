@@ -638,6 +638,7 @@ export async function tryDispatchIngressPersona(input: {
   text: string;
   sessionId: string;
   session: ChannelSessionContext;
+  executionMode?: string;
   sendReply: SendReplyFn;
 }): Promise<CanonicalEventDispatchResult | null> {
   const { personaRegistry, text: trimmedText, sessionId, session } = input;
@@ -682,6 +683,14 @@ export async function tryDispatchIngressPersona(input: {
       if (sparkMention) {
         const executor = await createSparkExecutor();
         
+        const sessionModeRaw = String(input.executionMode ?? '').trim().toLowerCase();
+        const isReadOnlyOrPlan =
+          sessionModeRaw === 'read_only' ||
+          sessionModeRaw === 'read-only' ||
+          sessionModeRaw === 'plan' ||
+          sessionModeRaw === 'plan_mode' ||
+          sessionModeRaw === 'chat' ||
+          String(sparkMention.spark.isolationMode ?? '').trim().toLowerCase() === 'read_only';
         const result = await executor.executeSparkTask(
           sparkMention.spark.id,
           sparkMention.spark.name,
@@ -691,7 +700,7 @@ export async function tryDispatchIngressPersona(input: {
             allowedTools: sparkMention.spark.allowedTools,
             allowedDomains: sparkMention.spark.allowedDomains,
             timeoutMs: 300000,
-            allowMutatingTools: true,
+            allowMutatingTools: !isReadOnlyOrPlan,
           }
         );
 

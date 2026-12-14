@@ -146,7 +146,16 @@ export class ToolExecutor {
   public async executeTool(
     toolName: string,
     args: unknown,
-    options?: { signal?: AbortSignal },
+    options?: {
+      signal?: AbortSignal;
+      executionContext?: {
+        sessionId?: string;
+        userId?: string;
+        workspace?: string;
+        sourceTrust?: 'trusted-user' | 'untrusted-content';
+        executionMode?: string;
+      };
+    },
   ): Promise<string> {
     const signal = options?.signal ?? null;
     if (signal?.aborted) {
@@ -155,9 +164,20 @@ export class ToolExecutor {
     const input = args && typeof args === 'object' && !Array.isArray(args)
       ? args as Record<string, unknown>
       : {};
-    const metadata = input.metadata && typeof input.metadata === 'object'
+    const argMetadata = input.metadata && typeof input.metadata === 'object'
       ? input.metadata as Record<string, unknown>
       : {};
+    const execCtx = options?.executionContext;
+    const metadata: Record<string, unknown> = execCtx
+      ? {
+          ...argMetadata,
+          ...(execCtx.sessionId !== undefined ? { sessionId: execCtx.sessionId } : {}),
+          ...(execCtx.userId !== undefined ? { userId: execCtx.userId } : {}),
+          ...(execCtx.workspace !== undefined ? { workspace: execCtx.workspace } : {}),
+          ...(execCtx.sourceTrust !== undefined ? { sourceTrust: execCtx.sourceTrust } : {}),
+          ...(execCtx.executionMode !== undefined ? { executionMode: execCtx.executionMode } : {}),
+        }
+      : argMetadata;
 
     let continuity = this.continuityKernel.begin({
       continuityId: String(metadata.continuityId || input.continuityId || '').trim() || undefined,

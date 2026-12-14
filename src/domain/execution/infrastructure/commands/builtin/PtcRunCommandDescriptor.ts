@@ -4,7 +4,11 @@ import type {
   CommandExecutionContext,
 } from '../../../../../contracts/commands/UniversalCommandContract.js';
 import { PtcInterpreter } from '../../ptc/PtcInterpreter.js';
-import { resolvePtcRuntimePorts } from '../../ptc/PtcRuntimePorts.js';
+import {
+  resolveEffectivePtcAllowedTools,
+  resolvePtcRuntimePorts,
+  type PtcExecutionContext,
+} from '../../ptc/PtcRuntimePorts.js';
 import type { PtcRunResult } from '../../ptc/PtcInterpreter.js';
 
 export interface PtcRunCommandArgs {
@@ -79,16 +83,33 @@ export function createPtcRunCommandDescriptor(): UniversalCommandDescriptor<PtcR
           error: error instanceof Error ? error.message : String(error),
         };
       }
+      const rawMeta = (context?.metadata ?? {}) as Record<string, unknown>;
+      const personaAllowedTools = Array.isArray(rawMeta.personaAllowedTools)
+        ? rawMeta.personaAllowedTools.map(String)
+        : undefined;
+      const ptcContext: PtcExecutionContext = {
+        sessionId: context?.sessionId ?? null,
+        actorId: context?.userId ?? null,
+        workspace: typeof rawMeta.workspace === 'string' ? rawMeta.workspace : null,
+        sourceTrust: rawMeta.sourceTrust === 'untrusted-content' ? 'untrusted-content' : 'trusted-user',
+        executionMode: typeof rawMeta.executionMode === 'string' ? rawMeta.executionMode : null,
+        personaAllowedTools,
+      };
+      const effectiveAllowedTools = resolveEffectivePtcAllowedTools(
+        Array.isArray(args.allowedTools) ? args.allowedTools.map(String) : undefined,
+        personaAllowedTools,
+      );
+
       const executor = async (toolName: string, toolArgs: Record<string, unknown>): Promise<string> => {
         if (FORBIDDEN_INNER_TOOLS.has(toolName)) {
           throw new Error('Nested ptc.run execution is not allowed.');
         }
-        return ports.executor(toolName, toolArgs);
+        return ports.executor(toolName, toolArgs, ptcContext);
       };
 
       const run = await interpreter.run(scriptText, {
         executor,
-        ...(Array.isArray(args.allowedTools) ? { allowedTools: args.allowedTools.map(String) } : {}),
+        ...(effectiveAllowedTools ? { allowedTools: effectiveAllowedTools } : {}),
         ...(ports.eventLog ? { eventLog: ports.eventLog } : {}),
         ...(context?.sessionId ? { sessionId: context.sessionId } : {}),
       });

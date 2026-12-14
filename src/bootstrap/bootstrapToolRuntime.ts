@@ -162,9 +162,19 @@ export function createBootstrapToolRuntime(
     }),
   });
 
-  // PTC batches run through the same governed executor as direct tool calls.
+  // PTC batches run through the same governed executor as direct tool calls,
+  // propagating ExecutionContext (session, actor, workspace, sourceTrust, mode).
   bindPtcRuntimePorts({
-    executor: (toolName: string, args: Record<string, unknown>) => toolExecutor.executeTool(toolName, args),
+    executor: (toolName, args, ptcContext) =>
+      toolExecutor.executeTool(toolName, args, ptcContext ? {
+        executionContext: {
+          sessionId: ptcContext.sessionId ?? undefined,
+          userId: ptcContext.actorId ?? undefined,
+          workspace: ptcContext.workspace ?? undefined,
+          sourceTrust: ptcContext.sourceTrust,
+          executionMode: ptcContext.executionMode ?? undefined,
+        },
+      } : undefined),
   });
 
   const runtimeComposition = new RuntimeCompositionService({

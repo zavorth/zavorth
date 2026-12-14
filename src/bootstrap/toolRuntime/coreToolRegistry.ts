@@ -13,6 +13,7 @@
  */
 
 import path from 'node:path';
+import { envString, resolveZavorthHomeDir } from '../../shared/config/index.js';
 import type { ToolRegistry } from '../../domain/ecosystem/tools/ToolRegistry.js';
 import { logger } from '../../logger.js';
 import { CommandBackedTool, buildCommandSecurityDefinition } from '../../domain/execution/infrastructure/commands/CommandBackedTool.js';
@@ -126,9 +127,13 @@ export async function registerCoreCommandAndCapabilityTools(toolRegistry: ToolRe
  */
 export function bindCoreMemoryConsolidator(): void {
   const memoryProjectRoot = process.cwd();
+  const hasExplicitHome = Boolean(envString('ZAVORTH_HOME')?.trim());
+  const memoryDir = hasExplicitHome
+    ? path.join(resolveZavorthHomeDir(), 'memory')
+    : path.join(memoryProjectRoot, '.zavorth', 'memory');
   bindWaveCommandMemoryConsolidator(new AutonomousMemoryConsolidationService({
     projectRoot: memoryProjectRoot,
-    graphStore: getSharedKnowledgeGraphStore(path.join(memoryProjectRoot, '.zavorth', 'memory')),
+    graphStore: getSharedKnowledgeGraphStore(memoryDir),
   }));
 }
 

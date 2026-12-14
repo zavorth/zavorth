@@ -30,7 +30,6 @@ export class AgentCommunicationsTool extends BaseTool {
           'place_call',
           'send_dtmf',
           'list_pending',
-          'approve',
           'reject',
         ],
         description: 'Communication action to execute.',
@@ -65,7 +64,7 @@ export class AgentCommunicationsTool extends BaseTool {
       },
       approvalId: {
         type: 'string',
-        description: 'Pending approval identifier (for approve or reject).',
+        description: 'Pending approval identifier (for reject).',
       },
       limit: {
         type: 'number',
@@ -129,10 +128,12 @@ export class AgentCommunicationsTool extends BaseTool {
       }
       case 'list_pending':
         return JSON.stringify({ ok: true, pending: this.hub.listPendingApprovals() }, null, 2);
-      case 'approve': {
-        const approvalId = typeof args.approvalId === 'string' ? args.approvalId.trim() : '';
-        return JSON.stringify(await this.hub.approvePendingAction(approvalId), null, 2);
-      }
+      case 'approve':
+        return JSON.stringify({
+          ok: false,
+          error:
+            'Self-approval via agent_comms is forbidden; pending outbound communications must be approved by a human operator through the approval surface.',
+        });
       case 'reject': {
         const approvalId = typeof args.approvalId === 'string' ? args.approvalId.trim() : '';
         return JSON.stringify({ ok: this.hub.rejectPendingAction(approvalId), approvalId }, null, 2);

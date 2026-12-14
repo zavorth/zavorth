@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
+import { resolveZavorthDataDir } from '../../../../../shared/config/index.js';
 import { logger } from '../../../../../logger.js';
 
 /**
@@ -168,9 +169,9 @@ export class BrowserControlLease {
         this.now = () => Date.now();
     }
 
-    /** Default lease location: `data/runtime/companion/browser-lease.json` under the process cwd. */
+    /** Default lease location: `<ZAVORTH_HOME>/data/runtime/companion/browser-lease.json` (or under cwd when unset). */
     public static defaultLeasePath(): string {
-        return path.resolve(process.cwd(), 'data', 'runtime', 'companion', 'browser-lease.json');
+        return resolveZavorthDataDir(process.cwd(), 'runtime', 'companion', 'browser-lease.json');
     }
 
     /**

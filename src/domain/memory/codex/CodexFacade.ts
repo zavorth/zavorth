@@ -7,7 +7,7 @@
  */
 
 import path from 'node:path';
-import os from 'node:os';
+import { resolveZavorthHomeDir } from '../../../shared/config/index.js';
 import { DomainFacadeBase, type DomainSnapshot } from '../../../shared/kernel/DomainFacadeBase.js';
 import type {
   CodexScopeMode,
@@ -60,7 +60,7 @@ export class CodexFacade extends DomainFacadeBase<CodexDomainSnapshot> {
   public constructor(options: CodexFacadeOptions = {}) {
     super('codex', 'Codex', options.now);
 
-    const defaultBaseDir = options.storageDir || path.join(os.homedir(), '.zavorth', 'codex');
+    const defaultBaseDir = options.storageDir || path.join(resolveZavorthHomeDir(), 'codex');
     const defaultDbPath =
       options.dbPath || (options.storageDir === ':memory:' ? ':memory:' : path.join(defaultBaseDir, 'vault.db'));
 

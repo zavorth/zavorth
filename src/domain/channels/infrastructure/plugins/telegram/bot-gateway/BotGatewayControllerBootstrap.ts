@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+import { resolveZavorthDataDir } from '../../../../../../shared/config/index.js';
 
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { MultiAgentPipeline } from '../../../telegram/pipeline/MultiAgentPipeline.js';
@@ -225,10 +226,11 @@ export function initializeBotGatewayControllers(
   const modeApprovalGateway = new ModeApprovalGateway(modeCentral, {
     decide: (requestId, decision) => modeRuntime.switchService.decide(requestId, decision),
   });
+  const modesDataDir = resolveZavorthDataDir(config.projectRoot, 'modes');
   const modeRuntime = createModeRuntime({
-    store: new JsonFileSessionModeStore(path.join(config.projectRoot, 'data', 'modes') + '/session-mode-state.json'),
+    store: new JsonFileSessionModeStore(path.join(modesDataDir, 'session-mode-state.json')),
     policies: modeAuthority,
-    repository: new JsonFileModeRepository(path.join(config.projectRoot, 'data', 'modes')),
+    repository: new JsonFileModeRepository(modesDataDir),
     approvalSubmitter: modeApprovalGateway.submitter,
   });
   // Load persisted custom modes — failures are logged, the boot continues.
@@ -242,7 +244,7 @@ export function initializeBotGatewayControllers(
     registry: modeRuntime.registry,
     bus: modeRuntime.bus,
     central: modeCentral,
-    repository: new JsonFileModeRepository(path.join(config.projectRoot, 'data', 'modes')),
+    repository: new JsonFileModeRepository(modesDataDir),
   });
   modeApprovalGateway.attach();
   const modeCommands = new ModeCommandAdapter({

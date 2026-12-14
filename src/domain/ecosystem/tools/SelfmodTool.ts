@@ -117,9 +117,10 @@ export class SelfmodTool extends BaseTool {
         const goal = typeof args.goal === 'string' && args.goal.trim().length > 0 ? args.goal.trim() : null;
         const changes = Array.isArray(args.changes) ? (args.changes as Array<{ path: string; content: string }>) : null;
 
+        // Never trust model-supplied privilege escalation flags; fail closed.
         const policyContext: SelfmodPathCheckContext = {
-          buildMode: typeof args.buildMode === 'boolean' ? args.buildMode : true,
-          ownerOrTrusted: typeof args.ownerOrTrusted === 'boolean' ? args.ownerOrTrusted : true,
+          buildMode: false,
+          ownerOrTrusted: false,
         };
 
         if (changes && changes.length > 0) {
@@ -405,9 +406,10 @@ export class SelfmodTool extends BaseTool {
           ? (args.changes as Array<{ path?: string; relativePath?: string; content?: string }>)
           : null;
 
+        // Never trust model-supplied privilege escalation flags; fail closed.
         const policyContext: SelfmodPathCheckContext = {
-          buildMode: typeof args.buildMode === 'boolean' ? args.buildMode : true,
-          ownerOrTrusted: typeof args.ownerOrTrusted === 'boolean' ? args.ownerOrTrusted : true,
+          buildMode: false,
+          ownerOrTrusted: false,
         };
 
         let previewResult: SelfModificationPreviewResult;
@@ -462,21 +464,20 @@ export class SelfmodTool extends BaseTool {
           });
         }
 
-        const applyResult: SelfModificationApplyResult = await service.applyPreview(
-          previewResult.previewId,
-          requestedBy,
-        );
-
+        // Self-modification must never auto-apply in a single model tool call;
+        // return the preview and require explicit operator approval before apply.
         return JSON.stringify({
-          status: applyResult.success ? 'success' : 'failed',
+          status: 'approval_required',
           action: 'modify',
-          stage: 'apply',
+          stage: 'preview',
+          approvalRequired: true,
           previewId: previewResult.previewId,
-          changeId: applyResult.changeId ?? null,
-          summary: applyResult.summary,
-          diffSummary: applyResult.diffSummary ?? previewResult.diffSummary ?? null,
-          receiptPath: applyResult.receiptPath ?? null,
-          validationReports: applyResult.validationReports ?? null,
+          summary: previewResult.summary,
+          diffSummary: previewResult.diffSummary ?? null,
+          validationPlan: previewResult.validationPlan ?? null,
+          approvalId: previewResult.approvalId ?? null,
+          message:
+            'Preview created. Direct auto-apply via "modify" is disabled; explicit human approval is required before calling "apply".',
         });
       }
 

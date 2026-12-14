@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as http from 'http';
-import { config } from '../../../../../shared/config/index.js';
+import { config, resolveZavorthDataDir } from '../../../../../shared/config/index.js';
 
 import type { WebAppRuntimeRouteDeps } from '../WebAppRuntimeRouteService.js';
 import { ZavorthRuntimeReadinessService } from '../../../../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
@@ -1590,7 +1590,7 @@ export async function handleRuntimeRoutes(
       }
 
       const handledCanonical = await handleDesktopCanonicalApiRoutes(req, res, url, {
-        dataDir: path.resolve(process.cwd(), 'data'),
+        dataDir: resolveZavorthDataDir(process.cwd()),
         workspaceRoot: process.cwd(),
         readJsonBody: deps.readJsonBody,
         writeJson: deps.writeJson,

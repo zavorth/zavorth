@@ -10,7 +10,7 @@ export function escapeXmlText(value: string): string {
 export function escapeXmlAttribute(value: string): string {
   return escapeXmlText(value)
     .replace(/"/g, '&quot;')
-    .replace(/'/g, '&after;');
+    .replace(/'/g, '&apos;');
 }
 
 export const UNTRUSTED_CONTENT_TAGS = [

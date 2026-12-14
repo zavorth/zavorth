@@ -702,7 +702,7 @@ export class AgentRunNativeToolLoopService {
 
           const toolArgsHaveUntrustedMarker = containsUntrustedContentMarker(toolCall.arguments);
           const messagesHaveUntrustedMarker = containsExternalUntrustedContentMarker(input.messages);
-          const isLocalWorkspaceFileTool = new Set([
+          const isLocalReadOnlyWorkspaceTool = new Set([
             'read_file',
             'read',
             'workspace.read',
@@ -711,22 +711,12 @@ export class AgentRunNativeToolLoopService {
             'workspace.list',
             'glob',
             'grep',
-            'write_file',
-            'create_file',
-            'write',
-            'workspace.write',
-            'workspace.edit',
-            'workspace.apply_patch',
-            'hashline_edit_file',
-            'edit',
-            'workspace.move',
-            'move_file',
           ]).has(toolCall.name.toLowerCase());
           const responseContentHaveUntrustedMarker = containsUntrustedContentMarker(result.response.content);
           const influencedByUntrustedContent =
             toolArgsHaveUntrustedMarker ||
             responseContentHaveUntrustedMarker ||
-            (messagesHaveUntrustedMarker && !isLocalWorkspaceFileTool);
+            (messagesHaveUntrustedMarker && !isLocalReadOnlyWorkspaceTool);
           const sourceTrust = influencedByUntrustedContent ? 'untrusted-content' : 'trusted-user';
           const effectMapping = mapToolCallToEffectDecision({
             toolCall,

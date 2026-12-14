@@ -5,6 +5,11 @@ const LAUNCHER_TOUCH_PATTERNS = [
   /^scripts\/install-windows-startup\.ps1$/i,
   /^src\/index\.ts$/i,
   /^src\/host\.ts$/i,
+  /^src\/bootstrap\//i,
+  /^src\/domain\/security\//i,
+  /^src\/domain\/governance\//i,
+  /^src\/domain\/modes\//i,
+  /^src\/shared\/config\//i,
   /^src\/services\/(Runtime|ZavorthGateway|WebAppService)/i,
   /^src\/domain\/surface\/presentation\/web-app\/WebAppRuntimeRouteService\.ts$/i,
 ];
@@ -32,7 +37,7 @@ export class SelfmodRuntimeGuard {
       return {
         level: 'low',
         score: 10,
-        reasons: ['Changeset without files materiais; risk operational baixo.'],
+        reasons: ['Changeset has no material files; operational risk is low.'],
         requiresRestart: false,
         requiresSupervisorAttention: false,
         launcherTouch: false,
@@ -59,7 +64,7 @@ export class SelfmodRuntimeGuard {
 
     if (testOnly) {
       score = 12;
-      reasons.push('Changeset restrito a testes; risk operational naturalmente baixo.');
+      reasons.push('Changeset is restricted to tests; operational risk is low.');
     } else {
       if (serviceTouch) {
         score += 18;

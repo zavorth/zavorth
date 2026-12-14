@@ -62,3 +62,8 @@ export {
   setEnvEntry,
 } from './processEnvironment.js';
 export type { EnvironmentOverlay } from './processEnvironment.js';
+
+export {
+  resolveZavorthDataDir,
+  resolveZavorthHomeDir,
+} from './zavorthPaths.js';
