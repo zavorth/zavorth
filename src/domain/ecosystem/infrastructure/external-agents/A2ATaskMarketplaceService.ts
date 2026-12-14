@@ -4,7 +4,7 @@ import type {
   TaskAuctionRequest,
   TaskBid,
   TaskExecutionEnvelope,
-} from '../../../../contracts/swarm/AgentSwarmMeshContract.js';
+} from '../../application/contracts/AgentSwarmMeshContract.js';
 
 export class A2ATaskMarketplaceService {
   public holdAuction(

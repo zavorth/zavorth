@@ -4,7 +4,7 @@ import type {
   TaskAuctionRequest,
   TaskExecutionResult,
   SwarmConsolidationReceipt,
-} from '../../../../contracts/swarm/AgentSwarmMeshContract.js';
+} from '../../application/contracts/AgentSwarmMeshContract.js';
 import { SwarmSlaSupervisor } from './SwarmSlaSupervisor.js';
 import { A2ATaskMarketplaceService } from './A2ATaskMarketplaceService.js';
 

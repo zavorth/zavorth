@@ -4,7 +4,6 @@ export * from './Deliberation.js';
 export * from './Forge.js';
 export * from './IsolationMode.js';
 export * from './Persona.js';
-export * from './PersonaCapabilities.js';
 export * from './PersonaFace.js';
 export * from './PersonaHabit.js';
 export * from './PersonaHome.js';

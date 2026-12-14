@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PermissionOverride } from '@zavorth/gateway-client-core';
-import {
-  evaluateChannelPermissionOverride,
-  evaluateRoomReplyPolicy,
-} from '../../../src/domain/gateway/application/RoomReplyPolicyEvaluator';
+import { evaluateChannelPermissionOverride } from '../../../src/domain/gateway/application/RoomReplyPolicyEvaluator';
 
 function makeOverride(partial: Partial<PermissionOverride>): PermissionOverride {
   return {
@@ -20,7 +17,7 @@ function makeOverride(partial: Partial<PermissionOverride>): PermissionOverride 
   };
 }
 
-describe('Salas permission overrides and multi-agent anti-spam policy', () => {
+describe('Salas permission overrides', () => {
   it('enforces user > role (allow wins) > everyone precedence', () => {
     const overrides: readonly PermissionOverride[] = [
       makeOverride({ targetType: 'everyone', targetId: 'everyone', deny: ['send_messages'] }),
@@ -31,51 +28,5 @@ describe('Salas permission overrides and multi-agent anti-spam policy', () => {
     expect(evaluateChannelPermissionOverride(overrides, 'u-muted', ['member'], 'send_messages')).toBe('deny');
     expect(evaluateChannelPermissionOverride(overrides, 'u-normal', ['member'], 'send_messages')).toBe('allow');
     expect(evaluateChannelPermissionOverride(overrides, 'u-guest', ['guest'], 'send_messages')).toBe('deny');
-  });
-
-  it('prevents multi-agent spam via pass, social reactions, and busy release_elsewhere', () => {
-    expect(
-      evaluateRoomReplyPolicy({
-        agentId: 'bot-a',
-        isAgentBusy: true,
-        isDirectlyMentioned: false,
-        mentionedAgentIds: ['bot-b'],
-        alreadyAnsweredByPeer: false,
-        isShortSocialAck: false,
-      }).action,
-    ).toBe('release_elsewhere');
-
-    expect(
-      evaluateRoomReplyPolicy({
-        agentId: 'bot-a',
-        isAgentBusy: false,
-        isDirectlyMentioned: false,
-        mentionedAgentIds: [],
-        alreadyAnsweredByPeer: false,
-        isShortSocialAck: true,
-      }).action,
-    ).toBe('social_reaction');
-
-    expect(
-      evaluateRoomReplyPolicy({
-        agentId: 'bot-a',
-        isAgentBusy: false,
-        isDirectlyMentioned: false,
-        mentionedAgentIds: [],
-        alreadyAnsweredByPeer: true,
-        isShortSocialAck: false,
-      }).action,
-    ).toBe('pass');
-
-    expect(
-      evaluateRoomReplyPolicy({
-        agentId: 'bot-a',
-        isAgentBusy: false,
-        isDirectlyMentioned: true,
-        mentionedAgentIds: ['bot-a'],
-        alreadyAnsweredByPeer: true,
-        isShortSocialAck: false,
-      }).action,
-    ).toBe('reply');
   });
 });

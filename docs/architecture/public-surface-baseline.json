@@ -6168,14 +6168,6 @@
       "SurfaceTableColumn",
       "createSurfaceResponse"
     ],
-    "src/contracts/swarm/AgentSwarmMeshContract.ts": [
-      "AgentPeerDescriptor",
-      "SwarmConsolidationReceipt",
-      "TaskAuctionRequest",
-      "TaskBid",
-      "TaskExecutionEnvelope",
-      "TaskExecutionResult"
-    ],
     "src/contracts/SystemOverlordAdapterContract.ts": [
       "SystemOverlordAdapterResult",
       "SystemOverlordRuntimeAdapter"

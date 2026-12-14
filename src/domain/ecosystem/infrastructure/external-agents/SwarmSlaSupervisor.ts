@@ -1,4 +1,4 @@
-import type { AgentPeerDescriptor } from '../../../../contracts/swarm/AgentSwarmMeshContract.js';
+import type { AgentPeerDescriptor } from '../../application/contracts/AgentSwarmMeshContract.js';
 
 export interface SlaRecord {
   readonly agentId: string;
