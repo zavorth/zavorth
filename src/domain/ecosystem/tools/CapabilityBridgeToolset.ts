@@ -28,6 +28,58 @@ export const CLI_HIDDEN_UI_TOOLS: ReadonlySet<string> = new Set([
 
 export type ToolExposureSurface = 'desktop' | 'web' | 'cli' | 'headless';
 
+function truncateSentence(text: string, maxChars: number): string {
+  const normalized = text.replace(/\s+/g, ' ').trim();
+  if (normalized.length <= maxChars) {
+    return normalized;
+  }
+  return `${normalized.slice(0, Math.max(0, maxChars - 1)).trimEnd()}…`;
+}
+
+/**
+ * Lossless Turn-1 tool schema compactor: preserves 100% of parameter names,
+ * types, enums, and `required` fields while capping verbose prose descriptions
+ * so the frozen KV-cache tool manifest stays lean for both cloud and local models.
+ */
+export function compactTurn1ToolSchema(
+  tool: ToolDefinition,
+  options: { readonly maxDescriptionChars?: number; readonly maxParamDescriptionChars?: number } = {},
+): ToolDefinition {
+  const maxDesc = options.maxDescriptionChars ?? 220;
+  const maxParamDesc = options.maxParamDescriptionChars ?? 120;
+  const rawProps = tool.parameters?.properties;
+  if (!rawProps || typeof rawProps !== 'object') {
+    return {
+      ...tool,
+      description: truncateSentence(tool.description ?? '', maxDesc),
+    };
+  }
+
+  const compactProps: Record<string, unknown> = {};
+  for (const [key, propVal] of Object.entries(rawProps)) {
+    if (propVal && typeof propVal === 'object' && !Array.isArray(propVal)) {
+      const propObj = propVal as Record<string, unknown>;
+      compactProps[key] = {
+        ...propObj,
+        ...(typeof propObj.description === 'string'
+          ? { description: truncateSentence(propObj.description, maxParamDesc) }
+          : {}),
+      };
+    } else {
+      compactProps[key] = propVal;
+    }
+  }
+
+  return {
+    ...tool,
+    description: truncateSentence(tool.description ?? '', maxDesc),
+    parameters: {
+      ...tool.parameters,
+      properties: compactProps as ToolDefinition['parameters']['properties'],
+    },
+  };
+}
+
 /**
  * Deduplicates Turn-1 tool schemas using `CANONICAL_TURN1_TOOL_ALIASES` and
  * hides surface-irrelevant interactive UI tools on CLI / headless runs.
@@ -266,6 +318,7 @@ export type GovernedInnerToolDispatcher = (
 
 export interface CapabilityBridgeDeps {
   readonly catalog: ToolManifestCatalog;
+  readonly onBeforeAccess?: () => void;
   readonly dispatchInnerTool?: GovernedInnerToolDispatcher;
   readonly allowedTools?: readonly string[];
   readonly maxSchemaRetries?: number;
@@ -285,13 +338,16 @@ export class CapabilitySearchTool extends BaseTool {
   };
 
   private readonly catalog: ToolManifestCatalog;
+  private readonly onBeforeAccess?: () => void;
 
-  constructor(deps: Pick<CapabilityBridgeDeps, 'catalog'>) {
+  constructor(deps: Pick<CapabilityBridgeDeps, 'catalog' | 'onBeforeAccess'>) {
     super();
     this.catalog = deps.catalog;
+    this.onBeforeAccess = deps.onBeforeAccess;
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
+    this.onBeforeAccess?.();
     const query = typeof args.query === 'string' ? args.query.trim() : '';
     const limit = typeof args.limit === 'number' && Number.isFinite(args.limit) ? args.limit : 5;
     if (!query) {
@@ -324,13 +380,16 @@ export class CapabilityDescribeTool extends BaseTool {
   };
 
   private readonly catalog: ToolManifestCatalog;
+  private readonly onBeforeAccess?: () => void;
 
-  constructor(deps: Pick<CapabilityBridgeDeps, 'catalog'>) {
+  constructor(deps: Pick<CapabilityBridgeDeps, 'catalog' | 'onBeforeAccess'>) {
     super();
     this.catalog = deps.catalog;
+    this.onBeforeAccess = deps.onBeforeAccess;
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
+    this.onBeforeAccess?.();
     const name = typeof args.name === 'string' ? args.name.trim() : '';
     if (!name) {
       return JSON.stringify({ ok: false, error: 'Missing required parameter: name' });
@@ -364,6 +423,7 @@ export class CapabilityInvokeTool extends BaseTool {
   };
 
   private readonly catalog: ToolManifestCatalog;
+  private readonly onBeforeAccess?: () => void;
   private readonly dispatchInnerTool?: GovernedInnerToolDispatcher;
   private readonly allowedTools?: ReadonlySet<string>;
   private readonly maxSchemaRetries: number;
@@ -372,6 +432,7 @@ export class CapabilityInvokeTool extends BaseTool {
   constructor(deps: CapabilityBridgeDeps) {
     super();
     this.catalog = deps.catalog;
+    this.onBeforeAccess = deps.onBeforeAccess;
     this.dispatchInnerTool = deps.dispatchInnerTool;
     this.allowedTools = deps.allowedTools
       ? new Set(deps.allowedTools.map((t) => t.trim().toLowerCase()))
@@ -383,6 +444,7 @@ export class CapabilityInvokeTool extends BaseTool {
     args: Record<string, unknown>,
     context?: Record<string, unknown> | TrustedToolExecutionContext,
   ): Promise<string> {
+    this.onBeforeAccess?.();
     const name = typeof args.name === 'string' ? args.name.trim() : '';
     const innerArgs =
       args.arguments && typeof args.arguments === 'object' && !Array.isArray(args.arguments)
@@ -456,8 +518,8 @@ export class CapabilityInvokeTool extends BaseTool {
 
 export function createCapabilityBridgeTools(deps: CapabilityBridgeDeps): BaseTool[] {
   return [
-    new CapabilitySearchTool({ catalog: deps.catalog }),
-    new CapabilityDescribeTool({ catalog: deps.catalog }),
+    new CapabilitySearchTool({ catalog: deps.catalog, onBeforeAccess: deps.onBeforeAccess }),
+    new CapabilityDescribeTool({ catalog: deps.catalog, onBeforeAccess: deps.onBeforeAccess }),
     new CapabilityInvokeTool(deps),
   ];
 }

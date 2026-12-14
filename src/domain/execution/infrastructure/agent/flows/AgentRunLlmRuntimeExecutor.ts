@@ -246,7 +246,10 @@ export class AgentRunLlmRuntimeExecutor {
    * fabricates an answer and never leaks hidden chain-of-thought as one.
    */
   private emptyModelReplyText(
-    toolLoopResult: { response: { content: string | null; finishReason?: string; metadata?: unknown } },
+    toolLoopResult: {
+      response: { content: string | null; finishReason?: string; metadata?: unknown };
+      stats?: { executed?: number };
+    },
     initialResult: { response: { metadata?: unknown }; providerName: string; modelName: string | null },
   ): string {
     const metadata = recordOrNull(toolLoopResult.response.metadata) || recordOrNull(initialResult.response.metadata);
@@ -256,6 +259,10 @@ export class AgentRunLlmRuntimeExecutor {
         `Provider ${initialResult.providerName} / model ${initialResult.modelName || 'unknown'} spent the budget on hidden reasoning.`,
         'Retry with a shorter prompt, or raise the token budget for this model.',
       ].join(' ');
+    }
+    const executedCount = toolLoopResult.stats?.executed ?? 0;
+    if (executedCount > 0) {
+      return `Completed after executing ${executedCount} governed tool call(s).`;
     }
     return `The model call through provider ${initialResult.providerName} completed with finish reason ${toolLoopResult.response.finishReason || 'stop'}, but returned no visible text.`;
   }
@@ -565,6 +572,13 @@ pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
           plan: economyPlan,
           prompt: prepared.tokenEconomy?.prompt ?? null,
           tools: schemaBudget.receipt,
+          cachedTokens:
+            Number(
+              (toolLoop.modelUsage as unknown as Record<string, unknown> | undefined)?.cachedTokens ??
+              (recordOrNull(result.response.metadata)?.cachedTokens) ??
+              (recordOrNull(recordOrNull(result.response.metadata)?.prompt_tokens_details)?.cached_tokens) ??
+              0,
+            ) || 0,
           history: {
             compactions: toolLoop.stats.compactions,
             truncatedToolMessages: toolLoop.stats.truncatedToolMessages,

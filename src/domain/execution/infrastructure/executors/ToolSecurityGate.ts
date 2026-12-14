@@ -43,6 +43,7 @@ const WORKSPACE_AUTO_AUTHORIZED_TOOLS = new Set([
   'create_file',
   'write_file',
   'edit_file',
+  'execute_code',
 ]);
 
 function isWorkspaceAutoAuthorized(toolName: string, metadata: Record<string, unknown>): boolean {

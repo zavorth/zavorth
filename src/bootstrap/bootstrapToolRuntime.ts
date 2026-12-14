@@ -132,20 +132,33 @@ export function createBootstrapToolRuntime(
   });
 
   const manifestCatalog = new ToolManifestCatalog();
-  for (const def of toolRegistry.getToolDefinitions()) {
-    manifestCatalog.registerManifest({
-      name: def.name,
-      description: def.description ?? '',
-      category: 'runtime',
-      tags: [],
-      effectClass: 'observation',
-      parameters: def.parameters,
-    });
-  }
+  const syncManifestCatalog = (): void => {
+    for (const def of toolRegistry.getToolDefinitions()) {
+      if (!manifestCatalog.hasManifest(def.name)) {
+        manifestCatalog.registerManifest({
+          name: def.name,
+          description: def.description ?? '',
+          category: 'runtime',
+          tags: [],
+          effectClass: 'observation',
+          parameters: def.parameters,
+        });
+      }
+    }
+  };
+  syncManifestCatalog();
+
   const bridgeTools = createCapabilityBridgeTools({
     catalog: manifestCatalog,
+    onBeforeAccess: () => {
+      if (ensureDeferredToolFamiliesLoaded()) {
+        syncManifestCatalog();
+      }
+    },
     dispatchInnerTool: async (innerName, innerArgs, ctx) => {
-      ensureDeferredToolFamiliesLoaded();
+      if (ensureDeferredToolFamiliesLoaded()) {
+        syncManifestCatalog();
+      }
       const target = toolRegistry.getTool(innerName);
       if (!target) {
         return JSON.stringify({ ok: false, error: `Tool "${innerName}" is not registered.` });

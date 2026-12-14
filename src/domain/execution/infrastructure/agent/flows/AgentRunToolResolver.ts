@@ -45,6 +45,7 @@ import {
   resolveTaskCapabilityDirectives,
 } from '../../../../../shared/runtime/agent/tools/TaskCapabilityDirectives.js';
 import {
+  compactTurn1ToolSchema,
   deduplicateTurn1Tools,
   type ToolExposureSurface,
 } from '../../../../ecosystem/tools/CapabilityBridgeToolset.js';
@@ -304,7 +305,9 @@ export class AgentRunToolResolver {
       ...syntheticTools,
     ];
     const exposureSurface = resolveExposureSurface(request.channel);
-    const uniqueTools = deduplicateTurn1Tools(uniqueToolDefinitions(exposedTools), exposureSurface);
+    const uniqueTools = deduplicateTurn1Tools(uniqueToolDefinitions(exposedTools), exposureSurface).map((tool) =>
+      compactTurn1ToolSchema(tool),
+    );
     // F3: trust-blocked tools stay LISTABLE in the catalog with their
     // requirement, but are absent from the exposed set (fail-closed).
     const catalogTools = trustBlockedTools.length > 0
