@@ -45,10 +45,29 @@ import {
   resolveTaskCapabilityDirectives,
 } from '../../../../../shared/runtime/agent/tools/TaskCapabilityDirectives.js';
 import {
+  deduplicateTurn1Tools,
+  type ToolExposureSurface,
+} from '../../../../ecosystem/tools/CapabilityBridgeToolset.js';
+import {
   COMPACT_TOOL_CATALOG_NAME,
   TOOL_PLANNER_NAME,
   type ToolCatalogState,
 } from './AgentRunToolCallRepair.js';
+
+const CORE_WORKSPACE_WRITE_TOOLS = new Set([
+  'workspace.write',
+  'workspace.edit',
+  'workspace.move',
+  'execute_code',
+]);
+
+function resolveExposureSurface(channel: unknown): ToolExposureSurface {
+  const normalized = String(channel ?? '').trim().toLowerCase();
+  if (normalized === 'cli' || normalized === 'terminal') return 'cli';
+  if (normalized === 'headless' || normalized === 'cron' || normalized === 'daemon') return 'headless';
+  if (normalized === 'desktop' || normalized === 'electron') return 'desktop';
+  return 'web';
+}
 
 export const MAX_EXPOSED_NATIVE_TOOLS = 12;
 
@@ -271,10 +290,11 @@ export class AgentRunToolResolver {
     // just because always-exposed declarations already filled the budget.
     const isIntentTool = (tool: ToolDefinition): boolean =>
       matchesIntentTools(resolveToolAliases(tool.name), intentNames);
-    const isDeclaredWriteTool = (tool: ToolDefinition): boolean =>
+    const isCoreWorkspaceWriteTool = (tool: ToolDefinition): boolean =>
+      CORE_WORKSPACE_WRITE_TOOLS.has(tool.name.trim().toLowerCase()) &&
       resolveToolDeclarativeMetadata(tool.metadata)?.requiredTrustLevel === 'workspace_write';
-    const guaranteedTailTools = rankedTail.filter((tool) => isIntentTool(tool) || isDeclaredWriteTool(tool));
-    const otherTailTools = rankedTail.filter((tool) => !isIntentTool(tool) && !isDeclaredWriteTool(tool));
+    const guaranteedTailTools = rankedTail.filter((tool) => isIntentTool(tool) || isCoreWorkspaceWriteTool(tool));
+    const otherTailTools = rankedTail.filter((tool) => !isIntentTool(tool) && !isCoreWorkspaceWriteTool(tool));
     const maxRealTools = Math.max(1, maxExposedTools - syntheticTools.length);
     const remainingSlots = Math.max(0, maxRealTools - pinnedTools.length - guaranteedTailTools.length);
     const exposedTools = [
@@ -283,7 +303,8 @@ export class AgentRunToolResolver {
       ...otherTailTools.slice(0, remainingSlots),
       ...syntheticTools,
     ];
-    const uniqueTools = uniqueToolDefinitions(exposedTools);
+    const exposureSurface = resolveExposureSurface(request.channel);
+    const uniqueTools = deduplicateTurn1Tools(uniqueToolDefinitions(exposedTools), exposureSurface);
     // F3: trust-blocked tools stay LISTABLE in the catalog with their
     // requirement, but are absent from the exposed set (fail-closed).
     const catalogTools = trustBlockedTools.length > 0

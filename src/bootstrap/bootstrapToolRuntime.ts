@@ -24,6 +24,9 @@ import { ProviderFactory } from '../domain/providers/infrastructure/adapters/Pro
 import { ToolCatalogService } from '../domain/ecosystem/tools/tools/ToolCatalogService.js';
 import { RuntimeCompositionService } from '../domain/infrastructure/application/RuntimeCompositionService.js';
 import { ZavorthPackageManagementTool } from '../domain/ecosystem/tools/ZavorthPackageManagementTool.js';
+import { ToolManifestCatalog } from '../domain/ecosystem/tools/ToolManifestCatalog.js';
+import { createCapabilityBridgeTools } from '../domain/ecosystem/tools/CapabilityBridgeToolset.js';
+import { SandboxedExecuteCodeTool } from '../domain/execution/infrastructure/tools/SandboxedExecuteCodeTool.js';
 import { runPluginOsHook, setPluginOsHookPipeline } from '../domain/ecosystem/application/PluginOsHookPipelineAccess.js';
 import { setPluginOsMcpRuntime as clearMcp } from '../domain/ecosystem/application/PluginOsMcpRuntimeAccess.js';
 import {
@@ -105,14 +108,7 @@ export function createBootstrapToolRuntime(
     return true;
   };
 
-  if (options.deferNonCoreFamilies) {
-    const timer = setImmediate(() => {
-      ensureDeferredToolFamiliesLoaded();
-    });
-    if (typeof timer.unref === 'function') {
-      timer.unref();
-    }
-  } else {
+  if (!options.deferNonCoreFamilies) {
     ensureDeferredToolFamiliesLoaded();
   }
 
@@ -125,6 +121,49 @@ export function createBootstrapToolRuntime(
 
   toolRegistry.register(new ZavorthPackageManagementTool(), undefined);
   registerOperationalChatTools(toolRegistry, { logRepo });
+
+  toolRegistry.register(new SandboxedExecuteCodeTool(), {
+    toolName: 'execute_code',
+    surface: 'service',
+    capabilities: ['local-observation'],
+    defaultRisk: 'review',
+    requiresConfirmation: false,
+    description: 'Sandboxed JavaScript/Python snippet execution via IExecutionEnvironment.process.execArgv.',
+  });
+
+  const manifestCatalog = new ToolManifestCatalog();
+  for (const def of toolRegistry.getToolDefinitions()) {
+    manifestCatalog.registerManifest({
+      name: def.name,
+      description: def.description ?? '',
+      category: 'runtime',
+      tags: [],
+      effectClass: 'observation',
+      parameters: def.parameters,
+    });
+  }
+  const bridgeTools = createCapabilityBridgeTools({
+    catalog: manifestCatalog,
+    dispatchInnerTool: async (innerName, innerArgs, ctx) => {
+      ensureDeferredToolFamiliesLoaded();
+      const target = toolRegistry.getTool(innerName);
+      if (!target) {
+        return JSON.stringify({ ok: false, error: `Tool "${innerName}" is not registered.` });
+      }
+      return target.execute(innerArgs, ctx);
+    },
+  });
+  for (const bridgeTool of bridgeTools) {
+    toolRegistry.register(bridgeTool, {
+      toolName: bridgeTool.name,
+      surface: 'service',
+      capabilities: ['local-observation'],
+      defaultRisk: 'safe',
+      requiresConfirmation: false,
+      description: bridgeTool.description,
+    });
+  }
+
   toolRegistry.assertNoFallbackSecurityDefinitions();
   markBootStage('command-and-operational-tools');
 

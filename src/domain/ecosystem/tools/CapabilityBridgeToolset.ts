@@ -9,6 +9,7 @@ import type { TrustedToolExecutionContext } from '../tool-runtime/types/IZavorth
  */
 export const CANONICAL_TURN1_TOOL_ALIASES: Readonly<Record<string, string>> = {
   read_file: 'workspace.read',
+  list_directory: 'workspace.list',
   create_file: 'workspace.write',
   edit_file: 'workspace.edit',
   session_search: 'zavorth_session_search',

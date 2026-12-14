@@ -15,8 +15,11 @@ import { sanitizeTrustPlaneText } from '../../../../../contracts/security/TrustP
 
 import { isNaturalFirstLlmReplyRun } from '../NaturalFirstLlmFallbackService.js';
 import {
+  composeBudgetedSystemPrompt,
   DEFAULT_TOKEN_ECONOMY,
   planTurnTokenEconomy,
+  resolveEffectiveModelProfile,
+  type SystemPromptSection,
   type TurnTokenEconomyPlan,
 } from './TurnTokenEconomy.js';
 import { planProviderNativeTools } from '../../../../../../src/domain/providers/infrastructure/llm/ProviderNativeToolPlanner.js';
@@ -234,9 +237,16 @@ export class AgentRunLlmRequestBuilder {
   }
 
   public prepare(run: UniversalAgentRun, request: UniversalAgentRequest): AgentRunPreparedLlmRequest {
+    const rawContextWindow =
+      (request.metadata as Record<string, unknown> | undefined)?.contextWindowTokens ??
+      (run.metadata as Record<string, unknown> | undefined)?.contextWindowTokens;
+    const modelProfile = resolveEffectiveModelProfile({
+      contextWindowTokens: typeof rawContextWindow === 'number' ? rawContextWindow : undefined,
+    });
     const plan = planTurnTokenEconomy({
       runMetadata: run.metadata as Record<string, unknown>,
       requestMetadata: request.metadata as Record<string, unknown> | undefined,
+      modelProfile,
     });
     let prompt: ContextPromptReceipt | null = null;
     const messages = this.buildMessages(run, request, {
@@ -396,35 +406,64 @@ export class AgentRunLlmRequestBuilder {
       contextPrompt,
     ].filter(Boolean).join('\n');
 
-    // Soft-inject Plugin OS agent surface when enabled (kill-switch: ZAVORTH_PLUGIN_OS_PROMPT=0).
-    let systemPrompt = softInjectPluginOsPrompt(systemPromptBase, {
-      projectRoot: resolvePluginOsProjectRoot(run.metadata),
-      recordTelemetry: false,
+    const rawContextWindow =
+      (request.metadata as Record<string, unknown> | undefined)?.contextWindowTokens ??
+      (run.metadata as Record<string, unknown> | undefined)?.contextWindowTokens;
+    const modelProfile = resolveEffectiveModelProfile({
+      contextWindowTokens: typeof rawContextWindow === 'number' ? rawContextWindow : undefined,
     });
-    try {
-      systemPrompt = `${systemPrompt}\n\n${formatCredentialReadinessBlock()}`;
-    } catch (err: unknown) {
-      logger.warn('[AgentRunLlmRequestBuilder] Credential readiness block formatting degraded', {
-        error: asErrorLike(err).message,
-      });
+    const channelStr = String(request.channel ?? '').trim().toLowerCase();
+    const isCompactChannel = channelStr === 'cli' || channelStr === 'headless';
+
+    const optionalSections: SystemPromptSection[] = [];
+    if (!isCompactChannel) {
+      const withPluginOs = softInjectPluginOsPrompt('', {
+        projectRoot: resolvePluginOsProjectRoot(run.metadata),
+        recordTelemetry: false,
+      }).trim();
+      if (withPluginOs) {
+        optionalSections.push({ id: 'plugin_os_verbose', content: withPluginOs });
+      }
+      try {
+        const creds = formatCredentialReadinessBlock().trim();
+        if (creds) {
+          optionalSections.push({ id: 'credential_hints', content: creds });
+        }
+      } catch (err: unknown) {
+        logger.warn('[AgentRunLlmRequestBuilder] Credential readiness block formatting degraded', {
+          error: asErrorLike(err).message,
+        });
+      }
+      try {
+        const guidance = formatAgentToolModelGuidance().trim();
+        if (guidance) {
+          optionalSections.push({ id: 'soul_examples', content: guidance });
+        }
+      } catch (err: unknown) {
+        logger.warn('[AgentRunLlmRequestBuilder] Agent tool model guidance formatting degraded', {
+          error: asErrorLike(err).message,
+        });
+      }
+      try {
+        const surfaceCaps = buildSurfaceCapabilitiesBlock(capabilityContext).trim();
+        if (surfaceCaps) {
+          optionalSections.push({ id: 'prism_grammar', content: surfaceCaps });
+        }
+      } catch (err: unknown) {
+        logger.warn('[AgentRunLlmRequestBuilder] Surface capability hints injection degraded', {
+          error: asErrorLike(err).message,
+        });
+      }
     }
-    try {
-      systemPrompt = `${systemPrompt}\n\n${formatAgentToolModelGuidance()}`;
-    } catch (err: unknown) {
-      logger.warn('[AgentRunLlmRequestBuilder] Agent tool model guidance formatting degraded', {
-        error: asErrorLike(err).message,
-      });
-    }
-    // Tool-calling emulation specifications (with full parameter schemas) are
-    // injected per-request by UniversalCapabilityBroker so provider failover
-    // and native-vs-emulated negotiation stay accurate without stale prefixes.
-    try {
-      systemPrompt = `${systemPrompt}${buildSurfaceCapabilitiesBlock(capabilityContext)}`;
-    } catch (err: unknown) {
-      logger.warn('[AgentRunLlmRequestBuilder] Surface capability hints injection degraded', {
-        error: asErrorLike(err).message,
-      });
-    }
+
+    const budgetedPrompt = composeBudgetedSystemPrompt(
+      [
+        { id: 'identity_core', content: systemPromptBase },
+        ...optionalSections,
+      ],
+      modelProfile,
+    );
+    const systemPrompt = budgetedPrompt.prompt;
 
     const prefixOutput = appendDynamicSystemReminders({
       baseSystemPrompt: systemPrompt,

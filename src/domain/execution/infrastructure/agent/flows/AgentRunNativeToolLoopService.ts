@@ -33,6 +33,7 @@ import {
   type ZavorthSpeculativeAutonomyResult,
 } from '../../../../../domain/execution/autonomy/ZavorthSpeculativeAutonomyService.js';
 import { Type2SpeculativeReflectionService } from '../../../../../domain/execution/autonomy/Type2SpeculativeReflectionService.js';
+import { truncateAndSpillToolOutput } from '../../tools/ToolOutputSpillService.js';
 
 /** Doubles a declared budget, and gives an undeclared one a concrete floor. Capped, so one continuation can never become an unbounded spend. */
 const CONTINUATION_BUDGET_CEILING = 16_384;
@@ -937,7 +938,8 @@ export class AgentRunNativeToolLoopService {
               durationMs: Math.max(0, Date.now() - toolStartedAt),
             });
             evidenceTexts.push(`${toolCall.name}:\n${clampText(toolResult, 6000)}`);
-            const sanitizedResult = this.tokenEconomyPipeline.filterToolOutput(toolResult).text;
+            const spilledResult = truncateAndSpillToolOutput(toolResult);
+            const sanitizedResult = this.tokenEconomyPipeline.filterToolOutput(spilledResult.content).text;
             toolMessages.push(buildToolMessage(toolCall.name, toolCall.id, sanitizedResult));
             events.push(
               buildToolEvent(input.run, toolCall.name, toolResult, 'done', {
