@@ -134,7 +134,34 @@ export class HardDenyDetector implements IPolicyDetector {
 
   private isReadOnly(context: PolicyContext): boolean {
     const toolKey = String(context.toolName || '').toLowerCase();
-    return toolKey.includes('read') || toolKey.includes('list') || toolKey.includes('search') || toolKey === 'get_datetime' || toolKey === 'zavorth_show_widget';
+    const operation = String(context.operation || '').toLowerCase();
+    const capabilities = (context.capabilities || []).map((entry) => String(entry).toLowerCase());
+    if (
+      capabilities.includes('local-observation')
+      && !capabilities.includes('execution')
+      && !capabilities.includes('credential')
+      && !capabilities.includes('filesystem-write')
+    ) {
+      return true;
+    }
+    if (operation === 'read' || operation === 'inspect' || operation === 'observe') {
+      return true;
+    }
+    return (
+      toolKey.includes('read')
+      || toolKey.includes('list')
+      || toolKey.includes('search')
+      || toolKey === 'get_datetime'
+      || toolKey === 'zavorth_show_widget'
+      || toolKey === 'conversation_recall'
+      || toolKey === 'knowledge_recall'
+      || toolKey === 'web_extract'
+      || toolKey === 'system_introspect'
+      || toolKey === 'capability_discovery'
+      || toolKey === 'skills_view'
+      || toolKey === 'receipt_audit'
+      || toolKey === 'context_diagnostics'
+    );
   }
 }
 

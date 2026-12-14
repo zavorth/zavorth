@@ -150,6 +150,26 @@ export class WorkspaceFsPolicy {
     });
   }
 
+  public resolveWorkspaceWritePath(filePath: string): WorkspaceFsResolvedPath {
+    const normalizedTarget = String(filePath || '').replace(/\\/g, '/').replace(/^\.\//, '');
+    return this.resolvePath({
+      access: 'write',
+      scope: 'workspace',
+      root: this.getWorkspaceRoot(),
+      targetPath: normalizedTarget,
+    });
+  }
+
+  public resolveWorkspaceEditPath(filePath: string): WorkspaceFsResolvedPath {
+    const normalizedTarget = String(filePath || '').replace(/\\/g, '/').replace(/^\.\//, '');
+    return this.resolvePath({
+      access: 'edit',
+      scope: 'workspace',
+      root: this.getWorkspaceRoot(),
+      targetPath: normalizedTarget,
+    });
+  }
+
   public resolveMovePaths(sourcePath: string, destinationPath: string): {
     sourcePath: string;
     destinationPath: string;

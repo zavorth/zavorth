@@ -12,7 +12,7 @@ export class EpistemicWebExtractTool extends BaseTool {
   public readonly metadata = {
     [TOOL_DECLARATIVE_METADATA_KEY]: {
       category: 'web-extract',
-      requiredTrustLevel: 'workspace_write',
+      requiredTrustLevel: 'read_only',
       tags: ['web', 'extract', 'readability', 'token-diet', 'crawler'],
       exposure: 'on-demand',
     } satisfies ToolDeclarativeMetadata,

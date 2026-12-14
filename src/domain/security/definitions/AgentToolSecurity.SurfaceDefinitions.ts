@@ -334,7 +334,7 @@ export const SURFACE_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinitio
   {
     toolName: 'skills_list',
     surface: 'native-tool',
-    capabilities: ['skill'],
+    capabilities: ['local-observation'],
     defaultRisk: 'safe',
     requiresConfirmation: false,
     description: 'Read-only listing of every skill in the unified registry across all roots.',
@@ -342,7 +342,7 @@ export const SURFACE_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinitio
   {
     toolName: 'skills_view',
     surface: 'native-tool',
-    capabilities: ['skill'],
+    capabilities: ['local-observation'],
     defaultRisk: 'safe',
     requiresConfirmation: false,
     description: 'Read-only view of one skill: metadata, SKILL.md content, revisions, and package view.',

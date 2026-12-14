@@ -223,7 +223,7 @@ export class WorkspaceEditTool extends BaseTool {
 
     let resolved: ReturnType<WorkspaceFsPolicy['resolveEditPath']>;
     try {
-      resolved = new WorkspaceFsPolicy().resolveEditPath(filepath);
+      resolved = new WorkspaceFsPolicy().resolveWorkspaceEditPath(filepath);
     } catch (error: unknown) {
       logger.warn('[Workspace Edit] Path resolution failed', error);
       return JSON.stringify({

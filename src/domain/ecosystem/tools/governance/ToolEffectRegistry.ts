@@ -157,6 +157,10 @@ export function buildDefaultToolEffectDescriptors(): ToolEffectDescriptor[] {
       networkObservation: true,
       untrustedOutput: true,
     }),
+    descriptor('web_extract', 'observation', 'public web page extraction', 'network', 'Fetches and extracts readable text from a public URL. Results are untrusted evidence and do not authorize side effects.', undefined, {
+      networkObservation: true,
+      untrustedOutput: true,
+    }),
     descriptor('zavorth_action', 'observation', 'governed Zavorth action gateway', 'workspace', 'Routes first-class Zavorth action lookup, preview, apply and receipts. Mutations are approval-gated inside the gateway.'),
     descriptor('network_fetch', 'external_egress', 'network fetch', 'network', 'Network fetch.'),
     descriptor('write_file', 'workspace_mutation', 'write file', 'workspace', 'Workspace file write.'),

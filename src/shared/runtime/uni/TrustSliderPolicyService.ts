@@ -200,6 +200,9 @@ export class TrustSliderPolicyService {
     const level = normalizeLevel(input.level);
     const previousLevel = normalizeLevelOrNull(input.previousLevel);
     const snapshot = this.buildSnapshot({ level, generatedAt });
+    const hasExplicitRequestedTools =
+      normalizeTools(input.requestedTools).length > 0
+      || normalizeTools(input.permissionRequest?.requestedTools).length > 0;
     const derived = this.deriveSignals(input);
     const workspaceRoot = this.resolveWorkspaceRoot(input);
     const targetPath = this.resolveTargetPath(input);
@@ -215,6 +218,7 @@ export class TrustSliderPolicyService {
       level,
       snapshot,
       derived,
+      hasExplicitRequestedTools,
       workspaceEscape,
       ownerOrOperator,
       killSwitchActive,
@@ -266,6 +270,7 @@ export class TrustSliderPolicyService {
     level: TrustSliderLevel;
     snapshot: TrustSliderPolicySnapshot;
     derived: TrustSliderDerivedSignals;
+    hasExplicitRequestedTools: boolean;
     workspaceEscape: boolean;
     ownerOrOperator: boolean;
     killSwitchActive: boolean;
@@ -315,7 +320,18 @@ export class TrustSliderPolicyService {
           reason: 'Collaborator mode blocks paths outside the approved workspace.',
         };
       }
-      if (input.derived.operatorRequired && !input.derived.governedOperatorTool) {
+      const hasMutatingOrExternalIntent =
+        input.derived.sideEffect !== 'none'
+        || input.derived.mutation
+        || input.derived.destructive
+        || input.derived.shell
+        || input.derived.externalSideEffect;
+      if (
+        input.derived.operatorRequired
+        && !input.derived.governedOperatorTool
+        && hasMutatingOrExternalIntent
+        && input.hasExplicitRequestedTools
+      ) {
         return {
           decision: 'block',
           reason: 'Collaborator mode blocks operator control without Overlord.',
@@ -368,6 +384,7 @@ export class TrustSliderPolicyService {
     const selfModificationPreview = hasTool(requestedTools, 'selfmod.preview');
     const selfModificationMutation = hasAnyTool(requestedTools, ['selfmod.apply', 'selfmod.rollback']);
     const governedOperatorTool = hasAnyTool(requestedTools, [
+      'selfmod',
       'selfmod.preview',
       'selfmod.apply',
       'selfmod.rollback',

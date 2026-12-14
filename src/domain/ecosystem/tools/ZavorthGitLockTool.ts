@@ -67,12 +67,16 @@ export class ZavorthGitLockTool extends BaseTool {
   private static getCanonicalPath(filepath: string): string {
     const policy = new WorkspaceFsPolicy();
     try {
-      return policy.resolveWritePath(filepath).absolutePath;
+      return policy.resolveWorkspaceWritePath(filepath).absolutePath;
     } catch {
       try {
-        return policy.resolveEditPath(filepath).absolutePath;
+        return policy.resolveWritePath(filepath).absolutePath;
       } catch {
-        throw new Error(`Path "${filepath}" is outside the workspace boundary.`);
+        try {
+          return policy.resolveEditPath(filepath).absolutePath;
+        } catch {
+          throw new Error(`Path "${filepath}" is outside the workspace boundary.`);
+        }
       }
     }
   }
