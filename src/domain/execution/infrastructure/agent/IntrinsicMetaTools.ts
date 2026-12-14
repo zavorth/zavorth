@@ -29,6 +29,9 @@ export const TIER_0_INTRINSIC_META_TOOLS: readonly string[] = [
   'remember_fact',
   'conversation_recall',
   'update_steps',
+  'capability_search',
+  'capability_describe',
+  'capability_invoke',
 ] as const;
 
 /** Lowercased id set for O(1) lookups. */
