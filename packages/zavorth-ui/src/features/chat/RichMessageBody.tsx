@@ -33,15 +33,23 @@ import {
   AskDirectiveCard,
   AudioWaveformEmbed,
   ChatFirstActionCard,
+  DiffHunkEmbed,
   FollowUpChipsEmbed,
   InteractiveTableEmbed,
   JsonHttpInspectorEmbed,
+  MapEmbed,
+  SheetEmbed,
+  TimelineEmbed,
   parseAskDirectivePayload,
   parseAudioEmbedPayload,
   parseChatFirstActionPayload,
   parseFollowUpSuggestionsPayload,
   parseHttpInspectorPayload,
+  parseMapEmbedPayload,
+  parseSheetEmbedPayload,
   parseTableEmbedPayload,
+  parseTimelineEmbedPayload,
+  parseUnifiedDiff,
   type AskDirectiveSpec,
   type ChatFirstActionSpec,
 } from './embeds';
@@ -2694,6 +2702,60 @@ const RichMessageBodyInner: React.FC<RichMessageBodyProps> = ({
               <JsonHttpInspectorEmbed
                 key={`${uniquePrefix}-http-embed-${blockKey++}`}
                 spec={httpSpec}
+              />,
+            );
+            continue;
+          }
+        }
+
+        if (normalizedFenceLang === 'diff' || normalizedFenceLang === 'zv-diff') {
+          const diffDocument = parseUnifiedDiff(rawCode);
+          if (diffDocument && diffDocument.hunks.length > 0) {
+            blocks.push(
+              <DiffHunkEmbed
+                key={`${uniquePrefix}-diff-embed-${blockKey++}`}
+                document={diffDocument}
+              />,
+            );
+            continue;
+          }
+        }
+
+        if (normalizedFenceLang === 'zv-timeline') {
+          const timelineSpec = parseTimelineEmbedPayload(rawCode);
+          if (timelineSpec) {
+            blocks.push(
+              <TimelineEmbed
+                key={`${uniquePrefix}-timeline-embed-${blockKey++}`}
+                spec={timelineSpec}
+              />,
+            );
+            continue;
+          }
+        }
+
+        if (normalizedFenceLang === 'zv-sheet') {
+          const sheetSpec = parseSheetEmbedPayload(rawCode);
+          if (sheetSpec) {
+            blocks.push(
+              <SheetEmbed
+                key={`${uniquePrefix}-sheet-embed-${blockKey++}`}
+                spec={sheetSpec}
+                onSendValues={onSelectFollowUp ? (prompt) => onSelectFollowUp(prompt) : undefined}
+              />,
+            );
+            continue;
+          }
+        }
+
+        if (normalizedFenceLang === 'zv-map') {
+          const mapSpec = parseMapEmbedPayload(rawCode);
+          if (mapSpec) {
+            blocks.push(
+              <MapEmbed
+                key={`${uniquePrefix}-map-embed-${blockKey++}`}
+                spec={mapSpec}
+                onOpenUrl={onOpenUrl}
               />,
             );
             continue;

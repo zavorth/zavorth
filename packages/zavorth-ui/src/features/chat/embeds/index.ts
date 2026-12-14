@@ -6,3 +6,6 @@ export * from './JsonHttpInspectorEmbed';
 export * from './ChatFirstActionCard';
 export * from './AskDirectiveCard';
 export * from './FollowUpChipsEmbed';
+export * from './TimelineEmbed';
+export * from './SheetEmbed';
+export * from './MapEmbed';

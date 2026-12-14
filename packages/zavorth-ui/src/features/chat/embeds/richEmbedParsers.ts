@@ -319,3 +319,129 @@ export function parseHttpInspectorPayload(raw: string): HttpInspectorSpec | null
     return null;
   }
 }
+
+export interface TimelineEventSpec {
+  readonly time?: string | undefined;
+  readonly title: string;
+  readonly description?: string | undefined;
+}
+
+export interface TimelineEmbedSpec {
+  readonly title?: string | undefined;
+  readonly events: readonly TimelineEventSpec[];
+}
+
+/** Parses a `zv-timeline` JSON payload (`{ title?, events: [{time?, title, description?}] }`). */
+export function parseTimelineEmbedPayload(raw: string): TimelineEmbedSpec | null {
+  const record = safeParseJsonObject(raw);
+  if (!record || !Array.isArray(record.events)) return null;
+  const events: TimelineEventSpec[] = [];
+  for (const item of record.events.slice(0, 200)) {
+    if (!isRecord(item) || typeof item.title !== 'string' || !item.title.trim()) continue;
+    events.push({
+      time: typeof item.time === 'string' && item.time.trim() ? item.time.trim() : undefined,
+      title: item.title.trim(),
+      description: typeof item.description === 'string' && item.description.trim() ? item.description.trim() : undefined,
+    });
+  }
+  if (events.length === 0) return null;
+  return {
+    title: typeof record.title === 'string' && record.title.trim() ? record.title.trim() : undefined,
+    events,
+  };
+}
+
+export interface SheetEmbedSpec {
+  readonly title?: string | undefined;
+  readonly columns: readonly string[];
+  readonly rows: readonly (readonly string[])[];
+  /** Column indexes the operator may edit. */
+  readonly editableColumns: readonly number[];
+  /** Column indexes whose numeric cells get a live sum footer. */
+  readonly sumColumns: readonly number[];
+}
+
+/** Parses a `zv-sheet` JSON payload (`{ title?, columns, rows, editableColumns?, sumColumns? }`). */
+export function parseSheetEmbedPayload(raw: string): SheetEmbedSpec | null {
+  const record = safeParseJsonObject(raw);
+  if (!record || !Array.isArray(record.columns) || !Array.isArray(record.rows)) return null;
+  const columns = record.columns.map((h) => String(h ?? '').trim()).filter((h) => h.length > 0).slice(0, 12);
+  if (columns.length === 0) return null;
+  const rows: string[][] = [];
+  for (const rawRow of record.rows.slice(0, 200)) {
+    if (!Array.isArray(rawRow)) continue;
+    rows.push(columns.map((_, idx) => String(rawRow[idx] ?? '')));
+  }
+  const readIndexes = (value: unknown): number[] => {
+    if (!Array.isArray(value)) return [];
+    return value
+      .filter((entry): entry is number => typeof entry === 'number' && Number.isFinite(entry))
+      .map((entry) => Math.trunc(entry))
+      .filter((idx) => idx >= 0 && idx < columns.length);
+  };
+  return {
+    title: typeof record.title === 'string' && record.title.trim() ? record.title.trim() : undefined,
+    columns,
+    rows,
+    editableColumns: readIndexes(record.editableColumns),
+    sumColumns: readIndexes(record.sumColumns),
+  };
+}
+
+/** Builds the prompt sent when the operator submits edited sheet values. */
+export function buildSheetValuesPrompt(spec: SheetEmbedSpec, rows: readonly (readonly string[])[]): string {
+  const markdownTable = serializeTableToMarkdown(spec.columns, rows.slice(0, 40));
+  const heading = spec.title?.trim() ? `${spec.title.trim()} — edited values` : 'Edited sheet values';
+  return `${heading}:\n\n${markdownTable}`;
+}
+
+export interface MapMarkerSpec {
+  readonly id: string;
+  readonly label: string;
+  readonly description?: string | undefined;
+  readonly lat: number;
+  readonly lng: number;
+}
+
+export interface MapEmbedSpec {
+  readonly title?: string | undefined;
+  readonly region?: string | undefined;
+  readonly markers: readonly MapMarkerSpec[];
+}
+
+function parseCoordinate(value: unknown, min: number, max: number): number | null {
+  const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
+  return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : null;
+}
+
+/** Parses a `zv-map` JSON payload (`{ title?, region?, markers: [{label, lat, lng, description?}] }`). */
+export function parseMapEmbedPayload(raw: string): MapEmbedSpec | null {
+  const record = safeParseJsonObject(raw);
+  if (!record || !Array.isArray(record.markers)) return null;
+  const markers: MapMarkerSpec[] = [];
+  for (const [index, item] of record.markers.slice(0, 100).entries()) {
+    if (!isRecord(item)) continue;
+    const label = typeof item.label === 'string' && item.label.trim() ? item.label.trim() : null;
+    const lat = parseCoordinate(item.lat, -90, 90);
+    const lng = parseCoordinate(item.lng, -180, 180);
+    if (!label || lat === null || lng === null) continue;
+    markers.push({
+      id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `marker-${index + 1}`,
+      label,
+      description: typeof item.description === 'string' && item.description.trim() ? item.description.trim() : undefined,
+      lat,
+      lng,
+    });
+  }
+  if (markers.length === 0) return null;
+  return {
+    title: typeof record.title === 'string' && record.title.trim() ? record.title.trim() : undefined,
+    region: typeof record.region === 'string' && record.region.trim() ? record.region.trim() : undefined,
+    markers,
+  };
+}
+
+/** Canonical OpenStreetMap link for a marker (the honest fallback when no tiles render). */
+export function buildMapMarkerUrl(marker: MapMarkerSpec): string {
+  return `https://www.openstreetmap.org/?mlat=${marker.lat}&mlon=${marker.lng}#map=15/${marker.lat}/${marker.lng}`;
+}
