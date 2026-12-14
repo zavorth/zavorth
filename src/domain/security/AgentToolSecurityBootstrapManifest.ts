@@ -235,4 +235,5 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'StudioProposalTool', toolName: 'zavorth_studio_propose' },
   { className: 'VisualArtifactTool', toolName: 'emit_visual_artifact' },
   { className: 'ZavorthVideoDetectiveTool', toolName: 'zavorth_video_detective' },
+  { className: 'SandboxedExecuteCodeTool', toolName: 'execute_code' },
 ] as const;

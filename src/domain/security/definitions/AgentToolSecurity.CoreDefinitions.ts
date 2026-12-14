@@ -186,6 +186,16 @@ export const CORE_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinition[]
     description: 'Executes code in a selected sandbox runtime.',
   },
   {
+    // The bootstrap registration carries the same definition inline
+    // (bootstrapToolRuntime); review-risk execution requires confirmation.
+    toolName: 'execute_code',
+    surface: 'native-tool',
+    capabilities: ['local-observation'],
+    defaultRisk: 'review',
+    requiresConfirmation: true,
+    description: 'Sandboxed JavaScript/Python snippet execution via IExecutionEnvironment.process.execArgv.',
+  },
+  {
     toolName: 'desktop_automation',
     surface: 'native-tool',
     capabilities: ['desktop', 'destructive'],
