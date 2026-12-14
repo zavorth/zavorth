@@ -37,7 +37,7 @@ class ChatSheetContentTest {
   @Test
   fun keepsPendingAssistantAutoSendWhenDispatchRejected() =
     runBlocking {
-      var dispatchedPrompt: String... = null
+      var dispatchedPrompt: String? = null
 
       val consumed =
         dispatchPendingAssistantAutoSend(
@@ -56,7 +56,7 @@ class ChatSheetContentTest {
   @Test
   fun clearsPendingAssistantAutoSendOnlyAfterAcceptedDispatch() =
     runBlocking {
-      var dispatchedPrompt: String... = null
+      var dispatchedPrompt: String? = null
 
       val consumed =
         dispatchPendingAssistantAutoSend(

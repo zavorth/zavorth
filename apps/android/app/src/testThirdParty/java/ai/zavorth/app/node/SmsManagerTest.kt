@@ -17,8 +17,8 @@ class SmsManagerTest {
     id: Long,
     date: Long,
     status: Int = 0,
-    body: String... = "msg-$id",
-    transportType: String... = null,
+    body: String? = "msg-$id",
+    transportType: String? = null,
   ): SmsManager.SmsMessage =
     SmsManager.SmsMessage(
       id = id,

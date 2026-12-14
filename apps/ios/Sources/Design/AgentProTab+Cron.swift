@@ -37,7 +37,7 @@ extension AgentProTab {
         return Self.relativeTime(fromMilliseconds: nextWakeAtMs)
     }
 
-    func cronJobsList(limit: Int...) -> some View {
+    func cronJobsList(limit: Int?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             ProSectionHeader(title: "Jobs")
             ProCard(padding: 0, radius: AgentLayout.cardRadius) {
@@ -163,7 +163,7 @@ extension AgentProTab {
     }
 
     func cronScheduleSummary(_ job: CronJob) -> String {
-        guard let schedule = job.schedule.value as... [String: AnyCodable] else { return "Schedule configured" }
+        guard let schedule = job.schedule.value as? [String: AnyCodable] else { return "Schedule configured" }
         if let expr = Self.stringValue(schedule["expr"]) {
             return "Cron \(expr)"
         }

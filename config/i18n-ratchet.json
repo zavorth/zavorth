@@ -8,6 +8,7 @@
     ".agents",
     ".zavorth",
     "dist",
+    "dist-electron",
     "dist-ops",
     "dist-standalone",
     "build",

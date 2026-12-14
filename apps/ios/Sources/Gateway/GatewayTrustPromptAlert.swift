@@ -3,7 +3,7 @@ import SwiftUI
 struct GatewayTrustPromptAlert: ViewModifier {
     @Environment(GatewayConnectionController.self) private var gatewayController: GatewayConnectionController
 
-    private var promptBinding: Binding<GatewayConnectionController.TrustPrompt...> {
+    private var promptBinding: Binding<GatewayConnectionController.TrustPrompt?> {
         Binding(
             get: { self.gatewayController.pendingTrustPrompt },
             set: { _ in

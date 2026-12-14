@@ -410,7 +410,7 @@ extension AgentProTab {
         value: String,
         detail: String,
         color: Color,
-        route: AgentRoute... = nil) -> some View
+        route: AgentRoute? = nil) -> some View
     {
         Group {
             if let route {

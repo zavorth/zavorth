@@ -14,7 +14,7 @@ object WakeWords {
   fun parseIfChanged(
     input: String,
     current: List<String>,
-  ): List<String>... {
+  ): List<String>? {
     val parsed = parseCommaSeparated(input)
     return if (parsed == current) null else parsed
   }

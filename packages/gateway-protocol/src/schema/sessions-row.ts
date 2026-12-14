@@ -34,6 +34,7 @@ export const SessionPermissionModeSchema = Type.Union([
   Type.Literal("read-only"),
   Type.Literal("guarded"),
   Type.Literal("workspace"),
+  Type.Literal("plan"),
   Type.Literal("full"),
 ]);
 

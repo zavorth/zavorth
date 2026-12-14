@@ -35,7 +35,7 @@ final class PhotoLibraryService: PhotosServicing {
 
         assets.enumerateObjects { asset, _, stop in
             if results.count >= limit { stop.pointee = true; return }
-            if let payload = try... Self.renderAsset(
+            if let payload = try? Self.renderAsset(
                 asset,
                 maxWidth: maxWidth,
                 quality: quality,
@@ -78,7 +78,7 @@ final class PhotoLibraryService: PhotosServicing {
             return CGSize(width: width, height: width * aspect)
         }()
 
-        var image: UIImage...
+        var image: UIImage?
         manager.requestImage(
             for: asset,
             targetSize: targetSize,

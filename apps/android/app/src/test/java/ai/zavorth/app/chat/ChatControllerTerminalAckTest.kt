@@ -17,7 +17,7 @@ class ChatControllerTerminalAckTest {
   @OptIn(ExperimentalCoroutinesApi::class)
   fun terminalTimeoutAckRemovesOptimisticUserEchoAndSurfacesFailedAcceptance() =
     runTest {
-      var requestedMethod: String... = null
+      var requestedMethod: String? = null
       val controller =
         ChatController(
           scope = this,

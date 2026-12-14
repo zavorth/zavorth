@@ -47,6 +47,11 @@
       "import": "./dist/connect-error-details.mjs",
       "default": "./dist/connect-error-details.mjs"
     },
+    "./control-rpc": {
+      "types": "./dist/control-rpc.d.mts",
+      "import": "./dist/control-rpc.mjs",
+      "default": "./dist/control-rpc.mjs"
+    },
     "./frame-guards": {
       "types": "./dist/frame-guards.d.mts",
       "import": "./dist/frame-guards.mjs",

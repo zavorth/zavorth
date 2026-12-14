@@ -12,13 +12,13 @@ private func setupCode(from payload: String) -> String {
 
 private func agentAction(
     message: String,
-    sessionKey: String... = nil,
-    thinking: String... = nil,
+    sessionKey: String? = nil,
+    thinking: String? = nil,
     deliver: Bool = false,
-    to: String... = nil,
-    channel: String... = nil,
-    timeoutSeconds: Int... = nil,
-    key: String... = nil) -> DeepLinkRoute
+    to: String? = nil,
+    channel: String? = nil,
+    timeoutSeconds: Int? = nil,
+    key: String? = nil) -> DeepLinkRoute
 {
     .agent(
         .init(

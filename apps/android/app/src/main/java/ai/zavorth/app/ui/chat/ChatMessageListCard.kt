@@ -35,7 +35,7 @@ fun ChatMessageListCard(
   historyLoading: Boolean,
   pendingRunCount: Int,
   pendingToolCalls: List<ChatPendingToolCall>,
-  streamingAssistantText: String...,
+  streamingAssistantText: String?,
   healthOk: Boolean,
   modifier: Modifier = Modifier,
 ) {

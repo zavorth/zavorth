@@ -235,7 +235,7 @@ private fun nodeStatus(node: GatewayNodeSummary): ClawStatus =
     -> if (node.connected) ClawStatus.Neutral else ClawStatus.Warning
   }
 
-private fun nodeApprovalSubtitle(approvalState: GatewayNodeApprovalState): String... =
+private fun nodeApprovalSubtitle(approvalState: GatewayNodeApprovalState): String? =
   when (approvalState) {
     GatewayNodeApprovalState.Approved -> "Approved"
     GatewayNodeApprovalState.PendingApproval -> "Capability approval pending"
@@ -277,7 +277,7 @@ private fun pairedDeviceStatus(tokens: List<GatewayDeviceTokenSummary>): ClawSta
 private fun formatDeviceList(
   values: List<String>,
   fallback: String,
-): String... =
+): String? =
   when (values.size) {
     0 -> null
     1 -> values.first()

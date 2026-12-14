@@ -3,7 +3,7 @@ import SwiftUI
 struct DeepLinkAgentPromptAlert: ViewModifier {
     @Environment(NodeAppModel.self) private var appModel: NodeAppModel
 
-    private var promptBinding: Binding<NodeAppModel.AgentDeepLinkPrompt...> {
+    private var promptBinding: Binding<NodeAppModel.AgentDeepLinkPrompt?> {
         Binding(
             get: { self.appModel.pendingAgentDeepLinkPrompt },
             set: { _ in

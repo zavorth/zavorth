@@ -54,10 +54,10 @@ enum SnapshotError: Error, CustomDebugStringConvertible {
 @objcMembers
 @MainActor
 open class Snapshot: NSObject {
-    static var app: XCUIApplication...
+    static var app: XCUIApplication?
     static var waitForAnimations = true
-    static var cacheDirectory: URL...
-    static var screenshotsDirectory: URL... {
+    static var cacheDirectory: URL?
+    static var screenshotsDirectory: URL? {
         return cacheDirectory?.appendingPathComponent("screenshots", isDirectory: true)
     }
     static var deviceLanguage = ""
@@ -276,7 +276,7 @@ private extension XCUIElementAttributes {
 private extension XCUIElementQuery {
     var networkLoadingIndicators: XCUIElementQuery {
         let isNetworkLoadingIndicator = NSPredicate { (evaluatedObject, _) in
-            guard let element = evaluatedObject as... XCUIElementAttributes else { return false }
+            guard let element = evaluatedObject as? XCUIElementAttributes else { return false }
 
             return element.isNetworkLoadingIndicator
         }
@@ -293,7 +293,7 @@ private extension XCUIElementQuery {
         let deviceWidth = app.windows.firstMatch.frame.width
 
         let isStatusBar = NSPredicate { (evaluatedObject, _) in
-            guard let element = evaluatedObject as... XCUIElementAttributes else { return false }
+            guard let element = evaluatedObject as? XCUIElementAttributes else { return false }
 
             return element.isStatusBar(deviceWidth)
         }

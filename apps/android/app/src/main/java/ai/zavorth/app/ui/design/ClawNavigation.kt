@@ -45,9 +45,9 @@ internal data class ClawNavItem(
 internal fun ClawTopBar(
   title: String,
   modifier: Modifier = Modifier,
-  subtitle: String... = null,
-  navigation: (@Composable () -> Unit)... = null,
-  actions: (@Composable () -> Unit)... = null,
+  subtitle: String? = null,
+  navigation: (@Composable () -> Unit)? = null,
+  actions: (@Composable () -> Unit)? = null,
 ) {
   Row(
     modifier =

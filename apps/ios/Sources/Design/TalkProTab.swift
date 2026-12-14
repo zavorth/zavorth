@@ -9,11 +9,11 @@ struct TalkProTab: View {
     @AppStorage("talk.background.enabled") private var talkBackgroundEnabled: Bool = false
     @State private var showPermissionPrompt = false
     @State private var showTalkIssueDetails = false
-    let headerLeadingAction: ZavorthSidebarHeaderAction...
+    let headerLeadingAction: ZavorthSidebarHeaderAction?
     var openSettings: () -> Void
 
     init(
-        headerLeadingAction: ZavorthSidebarHeaderAction... = nil,
+        headerLeadingAction: ZavorthSidebarHeaderAction? = nil,
         openSettings: @escaping () -> Void)
     {
         self.headerLeadingAction = headerLeadingAction
@@ -277,9 +277,9 @@ struct TalkProTab: View {
 
     private func cardHeader(
         title: String,
-        value: String...,
+        value: String?,
         color: Color,
-        action: (() -> Void)... = nil) -> some View
+        action: (() -> Void)? = nil) -> some View
     {
         HStack(spacing: 8) {
             Text(title)
@@ -329,7 +329,7 @@ struct TalkProTab: View {
             GatewayStatusBuilder.build(appModel: self.appModel) == .connected
     }
 
-    private var fallbackIssue: TalkRuntimeIssue... {
+    private var fallbackIssue: TalkRuntimeIssue? {
         guard self.gatewayConnected else { return nil }
         return self.appModel.talkMode.gatewayTalkCurrentFallbackIssue
     }
@@ -373,7 +373,7 @@ struct TalkProTab: View {
         return "\(title) - \(subtitle)"
     }
 
-    private var talkIssueText: String... {
+    private var talkIssueText: String? {
         let text = (self.appModel.talkMode.gatewayTalkLastIssueText ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return text.isEmpty ? nil : text

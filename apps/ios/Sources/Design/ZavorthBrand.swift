@@ -7,7 +7,7 @@ enum AppAppearancePreference: String, CaseIterable, Identifiable {
 
     static let storageKey = "appearance.preference"
 
-    static var launchArgumentPreference: AppAppearancePreference... {
+    static var launchArgumentPreference: AppAppearancePreference? {
         let arguments = ProcessInfo.processInfo.arguments
         guard let flagIndex = arguments.firstIndex(of: "--zavorth-appearance") else {
             return nil
@@ -29,7 +29,7 @@ enum AppAppearancePreference: String, CaseIterable, Identifiable {
         }
     }
 
-    var colorScheme: ColorScheme... {
+    var colorScheme: ColorScheme? {
         switch self {
         case .system: nil
         case .light: .light

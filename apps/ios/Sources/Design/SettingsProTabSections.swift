@@ -181,7 +181,7 @@ extension SettingsProTab {
         detail: String,
         route: SettingsRoute,
         color: Color = .secondary,
-        badgeValue: String... = nil) -> some View
+        badgeValue: String? = nil) -> some View
     {
         NavigationLink(value: route) {
             HStack(spacing: 12) {
@@ -1005,7 +1005,7 @@ extension SettingsProTab {
     func settingsToggle(
         _ title: String,
         isOn: Binding<Bool>,
-        onChange: ((Bool) -> Void)... = nil) -> some View
+        onChange: ((Bool) -> Void)? = nil) -> some View
     {
         Toggle(title, isOn: isOn)
             .onChange(of: isOn.wrappedValue) { _, enabled in
@@ -1016,7 +1016,7 @@ extension SettingsProTab {
     func settingsButtonToggle(
         _ title: String,
         isOn: Binding<Bool>,
-        onChange: ((Bool) -> Void)... = nil) -> some View
+        onChange: ((Bool) -> Void)? = nil) -> some View
     {
         // Settings switch rows need full-width taps; wrapping Toggle crashes this NavigationStack on iOS 26.
         Button {

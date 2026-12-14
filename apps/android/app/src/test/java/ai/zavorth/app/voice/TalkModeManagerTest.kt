@@ -453,7 +453,7 @@ class TalkModeManagerTest {
 
   private fun createManager(
     talkSpeakClient: TalkSpeechSynthesizing = TalkSpeakClient(),
-    talkAudioPlayer: TalkAudioPlaying... = null,
+    talkAudioPlayer: TalkAudioPlaying? = null,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     isConnected: () -> Boolean = { true },
     onStoppedByRelay: () -> Unit = {},
@@ -489,7 +489,7 @@ class TalkModeManagerTest {
   private fun setPrivateField(
     target: Any,
     name: String,
-    value: Any...,
+    value: Any?,
   ) {
     val field = target.javaClass.getDeclaredField(name)
     field.isAccessible = true
@@ -499,7 +499,7 @@ class TalkModeManagerTest {
   private fun readPrivateField(
     target: Any,
     name: String,
-  ): Any... {
+  ): Any? {
     val field = target.javaClass.getDeclaredField(name)
     field.isAccessible = true
     return field.get(target)
@@ -568,7 +568,7 @@ private class FakeTalkSpeechSynthesizer : TalkSpeechSynthesizing {
 
   override suspend fun synthesize(
     text: String,
-    directive: TalkDirective...,
+    directive: TalkDirective?,
   ): TalkSpeakResult {
     requested.complete(Unit)
     return result.await()
@@ -594,7 +594,7 @@ private class InMemoryDeviceAuthStore : DeviceAuthTokenStore {
   override fun loadEntry(
     deviceId: String,
     role: String,
-  ): DeviceAuthEntry... = null
+  ): DeviceAuthEntry? = null
 
   override fun saveToken(
     deviceId: String,

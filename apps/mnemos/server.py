@@ -49,7 +49,7 @@ logging.basicConfig(
 logger = logging.getLogger("mnemos")
 
 # ---------------------------------------------------------------------------
-# Motor Vetorial (Lazy-loaded para saving de RAM)
+# Vector Engine (Lazy-loaded to minimize RAM footprint)
 # ---------------------------------------------------------------------------
 
 _chroma_client = None
@@ -87,16 +87,16 @@ def _require_scope_ids(value: Any) -> list[str]:
 
 
 def _get_embedding_function():
-    """Carrega o modelo de embedding local sob demanda."""
+    """Lazily loads the local embedding model on demand."""
     global _embedding_function
     if _embedding_function is None:
         try:
             from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunction
-            logger.info(f"Carregando modelo de embedding: {EMBEDDING_MODEL}")
+            logger.info(f"Loading embedding model: {EMBEDDING_MODEL}")
             _embedding_function = SentenceTransformerEmbeddingFunction(
                 model_name=EMBEDDING_MODEL,
             )
-            logger.info("Modelo de embedding loaded com success.")
+            logger.info("Embedding model loaded successfully.")
         except Exception as e:
             logger.error(f"Failed to load embedding model: {e}")
             raise
@@ -104,14 +104,14 @@ def _get_embedding_function():
 
 
 def _get_client():
-    """Inicializa o ChromaDB."""
+    """Initializes the persistent ChromaDB client."""
     global _chroma_client
     if _chroma_client is None:
         import chromadb
 
         persist_dir = Path(CHROMA_DB_DIR)
         persist_dir.mkdir(parents=True, exist_ok=True)
-        logger.info(f"Inicializando ChromaDB em: {persist_dir}")
+        logger.info(f"Initializing ChromaDB at: {persist_dir}")
         _chroma_client = chromadb.PersistentClient(path=str(persist_dir))
     return _chroma_client
 
@@ -128,7 +128,7 @@ def _get_collection(scope_id: str):
             metadata={"hnsw:space": "cosine", "scope_id": scope_id},
         )
         _scope_collections[name] = collection
-        logger.info(f"Collection '{name}' pronta para o scope {scope_id}.")
+        logger.info(f"Collection '{name}' ready for scope {scope_id}.")
     return collection
 
 

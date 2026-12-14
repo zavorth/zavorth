@@ -276,9 +276,9 @@ class CallLogHandlerTest : NodeHandlerRobolectricTest() {
 private class FakeCallLogDataSource(
   private val canRead: Boolean,
   private val searchResults: List<CallLogRecord> = emptyList(),
-  private val failure: Throwable... = null,
+  private val failure: Throwable? = null,
 ) : CallLogDataSource {
-  var lastRequest: CallLogSearchRequest... = null
+  var lastRequest: CallLogSearchRequest? = null
 
   override fun hasReadPermission(context: Context): Boolean = canRead
 

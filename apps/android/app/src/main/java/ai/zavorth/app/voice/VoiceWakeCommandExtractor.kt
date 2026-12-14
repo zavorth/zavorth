@@ -5,7 +5,7 @@ object VoiceWakeCommandExtractor {
   fun extractCommand(
     text: String,
     triggerWords: List<String>,
-  ): String... {
+  ): String? {
     val raw = text.trim()
     if (raw.isEmpty()) return null
 

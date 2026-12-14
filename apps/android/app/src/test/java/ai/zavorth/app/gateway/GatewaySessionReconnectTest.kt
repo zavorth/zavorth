@@ -37,7 +37,7 @@ private class ReconnectDeviceAuthStore : DeviceAuthTokenStore {
   override fun loadEntry(
     deviceId: String,
     role: String,
-  ): DeviceAuthEntry... = null
+  ): DeviceAuthEntry? = null
 
   override fun saveToken(
     deviceId: String,

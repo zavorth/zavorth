@@ -1,6 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { SettingsSection, useTranslator, type MessageKey, type SentinelMood } from '@zavorth/ui';
+import {
+  SettingsSection,
+  useTranslator,
+  ZAVORTH_LOCALES,
+  type MessageKey,
+  type SentinelMood,
+} from '@zavorth/ui';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import {
   activeProfileIdStore,
@@ -385,7 +391,7 @@ export const DOMAIN_PANEL_DEFINITIONS: readonly DomainPanelDefinition[] = [
         descriptionKey: 'settings.field.voice.tts_language.description',
         type: 'select',
         defaultValue: 'auto',
-        options: ['auto', 'pt-BR', 'en-US', 'es-ES', 'fr-FR', 'de-DE', 'ja-JP'],
+        options: ['auto', ...ZAVORTH_LOCALES],
         onApply: async (v) => {
           const language = String(v || 'auto');
           const { setVoiceLanguageOverride } = await import('@/core/voice/VoiceNarrationService');

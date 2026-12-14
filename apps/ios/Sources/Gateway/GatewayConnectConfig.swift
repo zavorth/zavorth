@@ -12,10 +12,10 @@ import ZavorthKit
 struct GatewayConnectConfig {
     let url: URL
     let stableID: String
-    let tls: GatewayTLSParams...
-    let token: String...
-    let bootstrapToken: String...
-    let password: String...
+    let tls: GatewayTLSParams?
+    let token: String?
+    let bootstrapToken: String?
+    let password: String?
     let nodeOptions: GatewayConnectOptions
 
     /// Stable, non-empty identifier used for gateway-scoped persistence keys.
@@ -36,7 +36,7 @@ struct GatewayConnectConfig {
             Self.sameOptions(self.nodeOptions, other.nodeOptions)
     }
 
-    private static func sameTLS(_ lhs: GatewayTLSParams..., _ rhs: GatewayTLSParams...) -> Bool {
+    private static func sameTLS(_ lhs: GatewayTLSParams?, _ rhs: GatewayTLSParams?) -> Bool {
         switch (lhs, rhs) {
         case (nil, nil):
             true

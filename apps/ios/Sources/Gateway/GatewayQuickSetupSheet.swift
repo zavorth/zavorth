@@ -8,7 +8,7 @@ struct GatewayQuickSetupSheet: View {
 
     @AppStorage("onboarding.quickSetupDismissed") private var quickSetupDismissed: Bool = false
     @State private var connecting: Bool = false
-    @State private var connectError: String...
+    @State private var connectError: String?
     @State private var showGatewayProblemDetails: Bool = false
 
     var body: some View {
@@ -116,7 +116,7 @@ struct GatewayQuickSetupSheet: View {
         }
     }
 
-    private var bestCandidate: GatewayDiscoveryModel.DiscoveredGateway... {
+    private var bestCandidate: GatewayDiscoveryModel.DiscoveredGateway? {
         // Prefer whatever discovery says is first; the list is already name-sorted.
         self.gatewayController.gateways.first
     }

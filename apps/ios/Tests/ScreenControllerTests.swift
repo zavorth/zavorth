@@ -78,7 +78,7 @@ private func mountScreen(_ screen: ScreenController) throws -> (ScreenWebViewCoo
                 if ContinuousClock().now >= deadline {
                     throw error
                 }
-                try... await Task.sleep(nanoseconds: 100_000_000)
+                try? await Task.sleep(nanoseconds: 100_000_000)
             }
         }
     }
@@ -118,7 +118,7 @@ private func mountScreen(_ screen: ScreenController) throws -> (ScreenWebViewCoo
 
     @Test func parseA2UIActionBodyAcceptsJSONString() throws {
         let body = ScreenController.parseA2UIActionBody("{\"userAction\":{\"name\":\"hello\"}}")
-        let userAction = try #require(body...["userAction"] as... [String: Any])
-        #expect(userAction["name"] as... String == "hello")
+        let userAction = try #require(body...["userAction"] as? [String: Any])
+        #expect(userAction["name"] as? String == "hello")
     }
 }

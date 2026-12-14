@@ -116,7 +116,7 @@ private class FakePermissionLauncher(
 
   override fun launch(
     input: Array<String>,
-    options: ActivityOptionsCompat...,
+    options: ActivityOptionsCompat?,
   ) {
     launches += input.toList()
   }
