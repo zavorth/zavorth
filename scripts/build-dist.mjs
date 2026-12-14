@@ -528,10 +528,14 @@ function copyNativeAddon() {
   fs.copyFileSync(foundAddon, path.join(nativeDir, 'better_sqlite3.node'));
   success(`Native addon staged: native/better_sqlite3.node`);
 
-  // Stage the better-sqlite3 JS module dependency chain so require('better-sqlite3')
-  // resolves at runtime via NODE_PATH. Chain: better-sqlite3 -> bindings ->
-  // file-uri-to-path. Copy all three.
-  const modulesToStage = ['better-sqlite3', 'bindings', 'file-uri-to-path'];
+  // Stage better-sqlite3 (+ optional better-sqlite3-multiple-ciphers for SQLCipher)
+  // and their JS helper chain so require() resolves at runtime via NODE_PATH.
+  const modulesToStage = [
+    'better-sqlite3',
+    'better-sqlite3-multiple-ciphers',
+    'bindings',
+    'file-uri-to-path',
+  ];
   for (const mod of modulesToStage) {
     const source = resolveStagedModuleSource(mod);
     const target = path.join(distStandalone, 'node_modules', mod);

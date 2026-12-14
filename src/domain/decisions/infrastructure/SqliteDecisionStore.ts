@@ -1,6 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import type { OrgId } from '../../../../packages/gateway-client-core/src/protocol.js';
 import type {
   DecisionAnswer,
@@ -14,26 +11,21 @@ import type {
   DecisionListFilter,
   DecisionStorePort,
 } from './DecisionStore.js';
-import { runSqliteMigrations } from '../../../shared/persistence/SqliteSchemaMigrator.js';
+import {
+  openUnifiedSqliteConnection,
+  type ISqliteConnection,
+} from '../../../shared/persistence/ISqliteConnection.js';
+import {
+  backupSqliteFileIfExists,
+  runDomainSqliteMigrations,
+  type DomainSqliteMigrationStep,
+} from '../../../shared/persistence/DomainSqliteMigrator.js';
 
-export class SqliteDecisionStore implements DecisionStorePort {
-  readonly #db: DatabaseSync;
-
-  constructor(dbPath: string) {
-    if (dbPath !== ':memory:') {
-      fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-    }
-    this.#db = new DatabaseSync(dbPath);
-    this.#db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
-    this.#migrate();
-  }
-
-  #migrate(): void {
-    runSqliteMigrations(this.#db, [
-      {
-        version: 1,
-        name: 'decision_core_schema',
-        upSql: `
+export const DECISION_STORE_MIGRATIONS: readonly DomainSqliteMigrationStep[] = [
+  {
+    version: 1,
+    name: 'decision_core_schema',
+    upSql: `
       CREATE TABLE IF NOT EXISTS decision_requests (
         id TEXT PRIMARY KEY,
         org_id TEXT NOT NULL,
@@ -103,8 +95,34 @@ export class SqliteDecisionStore implements DecisionStorePort {
       CREATE INDEX IF NOT EXISTS idx_decision_requests_group_created
         ON decision_requests (group_key, created_at);
     `,
-      },
-    ]);
+    downSql: `
+      DROP INDEX IF EXISTS idx_decision_requests_group_created;
+      DROP INDEX IF EXISTS idx_decision_requests_org_conv_state;
+      DROP INDEX IF EXISTS idx_decision_requests_org_state;
+      DROP TABLE IF EXISTS decision_receipts;
+      DROP TABLE IF EXISTS decision_executions;
+      DROP TABLE IF EXISTS decision_events;
+      DROP TABLE IF EXISTS decision_answers;
+      DROP TABLE IF EXISTS decision_requests;
+    `,
+  },
+];
+
+export class SqliteDecisionStore implements DecisionStorePort {
+  readonly #db: ISqliteConnection;
+
+  constructor(dbPathOrConn: string | ISqliteConnection) {
+    if (typeof dbPathOrConn === 'string') {
+      backupSqliteFileIfExists(dbPathOrConn);
+      this.#db = openUnifiedSqliteConnection(dbPathOrConn);
+    } else {
+      this.#db = dbPathOrConn;
+    }
+    this.#migrate();
+  }
+
+  #migrate(): void {
+    runDomainSqliteMigrations(this.#db, 'decisions', DECISION_STORE_MIGRATIONS);
   }
 
   saveRequest(request: DecisionRequest): void {

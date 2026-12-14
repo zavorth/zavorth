@@ -55,6 +55,7 @@ import type { ValueHubApprovalIntegrationService } from '../../../../value-hub/c
 import { ServiceRegistry } from '../../../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../../bootstrap/ServiceTokens.js';
 import { SessionEventLog } from '../../../../sessions/infrastructure/SessionEventLog.js';
+import { getGovernanceSurfaceStateStore } from '../../../../governance/infrastructure/approvals/GovernanceSurfaceStateStore.js';
 import { formatBoundedToolError } from '../../../../execution/application/services/ToolErrorRedactionService.js';
 import { logger } from '../../../../../logger.js';
 
@@ -1666,52 +1667,32 @@ async function dispatchDesktopCanonicalApiRoutes(
     return true;
   }
 
-  const pixConfirmMatch = pathname.match(/^\/api\/value-hub\/pix\/([^/]+)\/confirm$/);
-  if (pixConfirmMatch && method === 'POST') {
-    const txid = decodeURIComponent(pixConfirmMatch[1]);
-    const ledgerFile = path.join(stateDir, 'value-hub-pix.json');
-    const ledger = readJsonFile<Record<string, unknown>>(ledgerFile, {});
-    ledger[txid] = { txid, status: 'confirmed', confirmedAt: new Date().toISOString() };
-    writeJsonFileAtomic(ledgerFile, ledger);
-    ctx.writeJson(res, { ok: true, txid, status: 'confirmed' }, 200);
-    return true;
-  }
-
-  const cardBurnMatch = pathname.match(/^\/api\/value-hub\/cards\/([^/]+)\/burn$/);
-  if (cardBurnMatch && method === 'POST') {
-    const grantId = decodeURIComponent(cardBurnMatch[1]);
-    const burnedFile = path.join(stateDir, 'value-hub-burned-cards.json');
-    const burned = readJsonFile<Record<string, unknown>>(burnedFile, {});
-    burned[grantId] = { grantId, burned: true, burnedAt: new Date().toISOString() };
-    writeJsonFileAtomic(burnedFile, burned);
-    ctx.writeJson(res, { ok: true, grantId, burned: true }, 200);
-    return true;
-  }
-
   if (pathname === '/api/governance/standing-grants' && (method === 'GET' || method === 'POST')) {
-    const grantsFile = path.join(stateDir, 'standing-grants.json');
+    const legacyGrantsFile = path.join(stateDir, 'standing-grants.json');
+    const store = getGovernanceSurfaceStateStore(stateDir);
     if (method === 'GET') {
-      const grants = readJsonFile<unknown[]>(grantsFile, []);
+      const grants = store.getStandingGrants(legacyGrantsFile);
       ctx.writeJson(res, { ok: true, grants }, 200);
       return true;
     }
     const body = (await ctx.readJsonBody(req)) as { grants?: unknown[] } | null;
     const grants = Array.isArray(body?.grants) ? body.grants : [];
-    writeJsonFileAtomic(grantsFile, grants);
+    store.setStandingGrants(grants);
     ctx.writeJson(res, { ok: true, grants }, 200);
     return true;
   }
 
   if (pathname === '/api/governance/allowances' && (method === 'GET' || method === 'POST')) {
-    const allowancesFile = path.join(stateDir, 'conversation-allowances.json');
+    const legacyAllowancesFile = path.join(stateDir, 'conversation-allowances.json');
+    const store = getGovernanceSurfaceStateStore(stateDir);
     if (method === 'GET') {
-      const allowances = readJsonFile<Record<string, unknown>>(allowancesFile, {});
+      const allowances = store.getAllowances(legacyAllowancesFile);
       ctx.writeJson(res, { ok: true, allowances }, 200);
       return true;
     }
     const body = (await ctx.readJsonBody(req)) as { allowances?: Record<string, unknown> } | null;
     const allowances = body?.allowances && typeof body.allowances === 'object' ? body.allowances : {};
-    writeJsonFileAtomic(allowancesFile, allowances);
+    store.setAllowances(allowances);
     ctx.writeJson(res, { ok: true, allowances }, 200);
     return true;
   }

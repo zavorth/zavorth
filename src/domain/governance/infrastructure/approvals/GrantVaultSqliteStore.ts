@@ -89,8 +89,10 @@ export class GrantVaultSqliteStore implements IGrantVaultStore {
         }
       }
       this.db = new DatabaseLib(options.dbPath);
+      this.db.pragma('busy_timeout = 5000');
       this.db.pragma('journal_mode = WAL');
       this.db.pragma('synchronous = NORMAL');
+      this.db.pragma('foreign_keys = ON');
       this.ownsDb = true;
     } else {
       this.db = Database.getInstanceSync().getRawDb();

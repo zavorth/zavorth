@@ -1,5 +1,9 @@
 import type { IHarnessApprovalPort } from '../HarnessReflectionPorts.js';
 import type { HarnessComponentRef } from '../types.js';
+import {
+  isHeadlessApprovalTransport,
+  type ApprovalTransportKind,
+} from '../../../governance/infrastructure/approvals/ApprovalTransportCapability.js';
 
 export type HarnessApprovalScope = 'once' | 'session' | 'workspace' | 'persistent';
 
@@ -22,6 +26,7 @@ export interface PermissionHarnessApprovalOptions {
    * evaluations inside one conversation do not re-prompt.
    */
   readonly defaultScope?: HarnessApprovalScope;
+  readonly transportKind?: ApprovalTransportKind;
 }
 
 /**
@@ -47,6 +52,9 @@ export class PermissionHarnessApproval implements IHarnessApprovalPort {
     readonly caseSummary: string;
     readonly reason: string;
   }): Promise<'approved' | 'denied'> {
+    if (this.options.transportKind && isHeadlessApprovalTransport(this.options.transportKind)) {
+      return 'denied';
+    }
     const request = await this.options.createRequest({
       executor: 'main',
       kind: 'service_access',

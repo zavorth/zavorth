@@ -1,45 +1,21 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import { SpendingBucketSchema, type SpendingBucket } from '../model/SpendingBucketRules.js';
-import { runSqliteMigrations } from '../../../shared/persistence/SqliteSchemaMigrator.js';
+import {
+  openUnifiedSqliteConnection,
+  type ISqliteConnection,
+} from '../../../shared/persistence/ISqliteConnection.js';
+import {
+  backupSqliteFileIfExists,
+  runDomainSqliteMigrations,
+  type DomainSqliteMigrationStep,
+} from '../../../shared/persistence/DomainSqliteMigrator.js';
 import type { VirtualCardGrant } from '../../governance/infrastructure/transaction/DisposableVirtualCardService.js';
 import type { PendingPixCharge } from '../../governance/infrastructure/transaction/connectors/pix/PixUserPresenceRailAdapter.js';
 
-export interface StoredVirtualCardRecord {
-  readonly grantId: string;
-  readonly personaId: string;
-  readonly merchantDomain: string;
-  readonly maxAmount: number;
-  readonly currency: string;
-  readonly surrogateCardToken: string;
-  readonly ttlSeconds: number;
-  readonly singleUse: boolean;
-  readonly used: boolean;
-  readonly burned: boolean;
-  readonly createdAt: string;
-  readonly expiresAt: string;
-}
-
-export class SqliteValueHubStore {
-  readonly #db: DatabaseSync;
-
-  constructor(dbPath: string) {
-    if (dbPath !== ':memory:') {
-      fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-    }
-    this.#db = new DatabaseSync(dbPath);
-    this.#db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
-    this.#migrate();
-    this.#seedDefaultBucketIfEmpty();
-  }
-
-  #migrate(): void {
-    runSqliteMigrations(this.#db, [
-      {
-        version: 1,
-        name: 'value_hub_core_schema',
-        upSql: `
+export const VALUE_HUB_STORE_MIGRATIONS: readonly DomainSqliteMigrationStep[] = [
+  {
+    version: 1,
+    name: 'value_hub_core_schema',
+    upSql: `
       CREATE TABLE IF NOT EXISTS value_hub_buckets (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
@@ -77,8 +53,87 @@ export class SqliteValueHubStore {
         expires_at TEXT NOT NULL
       );
     `,
-      },
-    ]);
+    downSql: `
+      DROP TABLE IF EXISTS value_hub_pix_charges;
+      DROP TABLE IF EXISTS value_hub_cards;
+      DROP TABLE IF EXISTS value_hub_buckets;
+    `,
+  },
+  {
+    version: 2,
+    name: 'value_hub_ledger_grants_intents',
+    upSql: `
+      CREATE TABLE IF NOT EXISTS value_hub_monthly_spend_ledger (
+        id TEXT PRIMARY KEY,
+        bucket_id TEXT NOT NULL,
+        month_key TEXT NOT NULL,
+        amount REAL NOT NULL,
+        currency TEXT NOT NULL,
+        recorded_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS value_hub_rail_grants (
+        grant_id TEXT PRIMARY KEY,
+        bucket_id TEXT NOT NULL,
+        rail TEXT NOT NULL,
+        max_amount REAL NOT NULL,
+        currency TEXT NOT NULL,
+        consumed INTEGER NOT NULL DEFAULT 0,
+        expires_at TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS value_hub_pending_intents (
+        approval_id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        intent_json TEXT NOT NULL,
+        bucket_id TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_value_hub_monthly_spend_bucket_month
+        ON value_hub_monthly_spend_ledger (bucket_id, month_key);
+    `,
+    downSql: `
+      DROP INDEX IF EXISTS idx_value_hub_monthly_spend_bucket_month;
+      DROP TABLE IF EXISTS value_hub_pending_intents;
+      DROP TABLE IF EXISTS value_hub_rail_grants;
+      DROP TABLE IF EXISTS value_hub_monthly_spend_ledger;
+    `,
+  },
+];
+
+export interface StoredVirtualCardRecord {
+  readonly grantId: string;
+  readonly personaId: string;
+  readonly merchantDomain: string;
+  readonly maxAmount: number;
+  readonly currency: string;
+  readonly surrogateCardToken: string;
+  readonly ttlSeconds: number;
+  readonly singleUse: boolean;
+  readonly used: boolean;
+  readonly burned: boolean;
+  readonly createdAt: string;
+  readonly expiresAt: string;
+}
+
+export class SqliteValueHubStore {
+  readonly #db: ISqliteConnection;
+
+  constructor(dbPathOrConn: string | ISqliteConnection) {
+    if (typeof dbPathOrConn === 'string') {
+      backupSqliteFileIfExists(dbPathOrConn);
+      this.#db = openUnifiedSqliteConnection(dbPathOrConn);
+    } else {
+      this.#db = dbPathOrConn;
+    }
+    this.#migrate();
+    this.#seedDefaultBucketIfEmpty();
+  }
+
+  #migrate(): void {
+    runDomainSqliteMigrations(this.#db, 'value_hub', VALUE_HUB_STORE_MIGRATIONS);
   }
 
   #seedDefaultBucketIfEmpty(): void {

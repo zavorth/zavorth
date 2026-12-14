@@ -200,6 +200,7 @@ export class Database {
     this.db.pragma('journal_mode = WAL');
     this.db.pragma('synchronous = NORMAL');
     this.db.pragma('temp_store = MEMORY');
+    this.db.pragma('foreign_keys = ON');
 
     this.createTables();
     if (!process.env.ZAVORTH_QUIET) {

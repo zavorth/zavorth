@@ -209,13 +209,18 @@ export class ValueHubApprovalIntegrationService {
       };
     }
 
-    // 4. Requires human approval: purchases above threshold
+    // 4. Requires human approval: financial purchases above threshold are always critical risk
     const approvalId = `appr-val-${randomUUID().slice(0, 12)}`;
+    const resolvedSessionId =
+      typeof (intent as { sessionId?: unknown }).sessionId === 'string' &&
+      String((intent as { sessionId?: unknown }).sessionId).trim().length > 0
+        ? String((intent as { sessionId?: unknown }).sessionId).trim()
+        : 'default-session';
     this.harnessService.registerPendingApproval({
       approvalId,
       actionName: `value-hub:${intent.actionKind}:${intent.bucketId ?? 'default'}`,
-      sessionId: 'chat-first-session',
-      riskLevel: 'medium',
+      sessionId: resolvedSessionId,
+      riskLevel: 'critical',
     });
 
     this.pendingIntents.set(approvalId, { intent, bucket });
