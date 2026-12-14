@@ -1,4 +1,4 @@
-import React, { useState, useId, useCallback, useRef, useEffect, useMemo } from 'react';
+import React, { memo, useState, useId, useCallback, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon, describeFileType, type FileTypeTone } from '../../icons';
 import { useTranslator } from '../../i18n';
@@ -2369,7 +2369,44 @@ function renderInlineContent(
   return elements;
 }
 
-export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
+const RICH_MESSAGE_BODY_COMPARE_KEYS: readonly (keyof RichMessageBodyProps)[] = [
+  'content', 'attachments', 'widgetIds', 'isStreaming', 'className',
+  'onOpenLightbox', 'onOpenInFiles', 'onOpenFileExternal', 'onOpenUrl',
+  'onOpenSources', 'onOpenExternalUrl', 'resolveFaviconUrl',
+  'resolveLinkPreview', 'renderCodeContent', 'renderWidget',
+  'onChatFirstAction', 'onSelectAskOption', 'onSelectFollowUp',
+  'onVisualizeTable', 'onOpenCodeInStudio', 'onOpenCodeInBrowser',
+];
+
+/**
+ * Value equality for memoization: strings compare directly, id lists and
+ * attachment lists compare element-wise (callers may rebuild the arrays on
+ * every store tick while the message itself is unchanged), callbacks compare
+ * by reference (callers stabilize them with useCallback).
+ */
+function richMessageBodyPropsEqual(previous: RichMessageBodyProps, next: RichMessageBodyProps): boolean {
+  for (const key of RICH_MESSAGE_BODY_COMPARE_KEYS) {
+    const before = previous[key];
+    const after = next[key];
+    if (before === after) continue;
+    if (key === 'widgetIds') {
+      const a = [...(before ?? [])];
+      const b = [...(after ?? [])];
+      if (a.length === b.length && a.every((value, index) => value === b[index])) continue;
+      return false;
+    }
+    if (key === 'attachments') {
+      const a = [...(before ?? [])];
+      const b = [...(after ?? [])];
+      if (a.length === b.length && a.every((value, index) => value === b[index])) continue;
+      return false;
+    }
+    return false;
+  }
+  return true;
+}
+
+const RichMessageBodyInner: React.FC<RichMessageBodyProps> = ({
   content,
   attachments,
   widgetIds,
@@ -3331,3 +3368,11 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
     </div>
   );
 };
+
+/**
+ * Memoized message body: with 100+ messages on screen, a parent re-render
+ * (for example one streaming token) must not re-parse markdown or re-run
+ * KaTeX for every settled message. The comparator above keeps this safe:
+ * any real content or callback change still re-renders.
+ */
+export const RichMessageBody = memo(RichMessageBodyInner, richMessageBodyPropsEqual);

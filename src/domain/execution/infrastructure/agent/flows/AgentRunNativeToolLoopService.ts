@@ -104,6 +104,10 @@ import {
 } from './AgentRunNativeToolLoopHelpers.js';
 import { ZavorthUniversalToolCallingAdapterService } from '../../../../../../src/domain/providers/infrastructure/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
 import { ZavorthTokenEconomyPipeline } from '../../../../../application/tokens/ZavorthTokenEconomyPipeline.js';
+import * as fs from 'node:fs';
+import * as nodePath from 'node:path';
+import { EmbeddedLspManager } from '../../../../../domain/providers/lsp/EmbeddedLspManager.js';
+import type { LspDiagnostic } from '../../../../../domain/providers/lsp/LspDiagnosticsContract.js';
 
 export type NativeToolLoopStats = {
   requested: number;
@@ -940,7 +944,17 @@ export class AgentRunNativeToolLoopService {
             evidenceTexts.push(`${toolCall.name}:\n${clampText(toolResult, 6000)}`);
             const spilledResult = truncateAndSpillToolOutput(toolResult);
             const sanitizedResult = this.tokenEconomyPipeline.filterToolOutput(spilledResult.content).text;
-            toolMessages.push(buildToolMessage(toolCall.name, toolCall.id, sanitizedResult));
+            const lspAppendix = await this.buildPostWriteLspAppendix({
+              toolName: toolCall.name,
+              args: toolCall.arguments,
+              workspace: input.run.workspace,
+              signal: input.options.signal,
+            });
+            toolMessages.push(buildToolMessage(
+              toolCall.name,
+              toolCall.id,
+              lspAppendix ? `${sanitizedResult}\n${lspAppendix}` : sanitizedResult,
+            ));
             events.push(
               buildToolEvent(input.run, toolCall.name, toolResult, 'done', {
                 toolCallId: toolCall.id,
@@ -1072,6 +1086,68 @@ export class AgentRunNativeToolLoopService {
   }
 
   /** Normalized end-of-turn state: one shape for every surface. */
+  /**
+   * Phase 5 item 2: after a tool actually writes workspace files, run the
+   * embedded LSP over exactly those files and hand the diagnostics back in
+   * the same tool result, so the model fixes type/syntax errors in the next
+   * round instead of at the end. Bounded (10 files, 30 diagnostics), never
+   * throws into the turn: diagnostics are evidence, not a gate.
+   */
+  private async buildPostWriteLspAppendix(input: {
+    toolName: string;
+    args: Record<string, unknown> | undefined;
+    workspace?: string | null;
+    signal?: AbortSignal;
+  }): Promise<string | null> {
+    try {
+      const writes = extractWorkspaceWritesFromToolArgs(input.args ?? {});
+      if (writes.length === 0) return null;
+      const workspaceRoot = String(input.workspace || '').trim();
+      const checkable = writes
+        .map((write) => ({
+          relative: write.path,
+          content: typeof write.content === 'string' && write.content.length > 0 ? write.content : undefined,
+        }))
+        .filter((entry) => /\.(?:ts|tsx|js|jsx|mts|cts|mjs)$/i.test(entry.relative))
+        .slice(0, 10);
+      if (checkable.length === 0) return null;
+
+      const manager = EmbeddedLspManager.getInstance();
+      const diagnostics: LspDiagnostic[] = [];
+      for (const entry of checkable) {
+        if (input.signal?.aborted) return null;
+        const absolute = workspaceRoot
+          ? nodePath.resolve(workspaceRoot, entry.relative)
+          : nodePath.resolve(entry.relative);
+        const existsOnDisk = fs.existsSync(absolute);
+        if (!existsOnDisk && entry.content === undefined) continue;
+        const fileDiagnostics = await manager.checkFile(absolute, entry.content);
+        diagnostics.push(...fileDiagnostics);
+      }
+      if (diagnostics.length === 0) {
+        return 'LSP diagnostics: no errors in the files just written.';
+      }
+      const errors = diagnostics.filter((diag) => diag.severity === 'error');
+      const others = diagnostics.filter((diag) => diag.severity !== 'error');
+      const lines = [
+        `LSP diagnostics after write (${errors.length} error(s), ${others.length} other):`,
+        ...diagnostics.slice(0, 30).map((diag) => {
+          const label = workspaceRoot
+            ? nodePath.relative(workspaceRoot, diag.file) || diag.file
+            : diag.file;
+          return `- ${label}:${diag.line}:${diag.column} [${diag.severity}] ${diag.message}`;
+        }),
+      ];
+      if (diagnostics.length > 30) {
+        lines.push(`- …and ${diagnostics.length - 30} more`);
+      }
+      return lines.join('\n');
+    } catch (error: unknown) {
+      logger.debug('Post-write LSP diagnostics degraded', { error: asErrorLike(error).message });
+      return null;
+    }
+  }
+
   private buildTurnState(stats: NativeToolLoopStats, aborted: boolean): AgentTurnState {
     return {
       contractVersion: 'agent-turn-state/v1',

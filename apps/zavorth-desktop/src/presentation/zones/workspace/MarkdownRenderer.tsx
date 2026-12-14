@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { memo, useCallback } from 'react';
 import { useStore } from '@nanostores/react';
 import { redactSecretsText } from '@/core/settings/DomainRuntimeConsumers';
 import {
@@ -82,7 +82,35 @@ export interface MarkdownRendererProps {
   readonly onWidgetIntent?: ((prompt: string) => void) | undefined;
 }
 
-export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
+const MARKDOWN_RENDERER_COMPARE_KEYS: readonly (keyof MarkdownRendererProps)[] = [
+  'content', 'attachments', 'widgetIds', 'isStreaming', 'className',
+  'onOpenLightbox', 'onOpenInFiles', 'onOpenFileExternal', 'onOpenUrl',
+  'onOpenSources', 'onOpenExternalUrl', 'resolveFaviconUrl', 'onWidgetIntent',
+];
+
+/**
+ * Value equality for memoization: content compares directly; attachment and
+ * widget id lists compare element-wise (the transcript rebuilds these arrays
+ * on store ticks while the message itself is unchanged); callbacks compare
+ * by reference (callers stabilize them).
+ */
+function markdownRendererPropsEqual(previous: MarkdownRendererProps, next: MarkdownRendererProps): boolean {
+  for (const key of MARKDOWN_RENDERER_COMPARE_KEYS) {
+    const before = previous[key];
+    const after = next[key];
+    if (before === after) continue;
+    if (key === 'widgetIds' || key === 'attachments') {
+      const a = [...(before ?? [])];
+      const b = [...(after ?? [])];
+      if (a.length === b.length && a.every((value, index) => value === b[index])) continue;
+      return false;
+    }
+    return false;
+  }
+  return true;
+}
+
+const MarkdownRendererInner: React.FC<MarkdownRendererProps> = ({
   content,
   attachments,
   widgetIds,
@@ -268,3 +296,10 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     />
   );
 };
+
+/**
+ * Memoized renderer: a settled message must not be re-parsed (markdown, and
+ * KaTeX when it contains math) just because a sibling message was appended
+ * or a token streamed elsewhere in the transcript.
+ */
+export const MarkdownRenderer = memo(MarkdownRendererInner, markdownRendererPropsEqual);
