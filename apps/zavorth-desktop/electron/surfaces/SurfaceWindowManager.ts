@@ -1,4 +1,4 @@
-import { BrowserWindow, ipcMain, screen, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, ipcMain, screen, type IpcMainInvokeEvent } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +12,12 @@ import {
   type SurfaceOperationResult,
   type SurfaceActionResult,
 } from '../../src/core/contracts/IpcContracts.js';
+import { watchGameOverlay } from '../bridge/HudGameOverlay.js';
 import { requestHudClose } from '../bridge/HudClose.js';
+import { enumerateWindows } from '../bridge/WindowEnumeration.js';
+
+/** Opacity applied to HUD surfaces while a fullscreen app covers the display. */
+export const HUD_DIMMED_OPACITY = 0.35;
 import { quickEntryWindowBounds } from './quick-entry.js';
 import { getCenteredIslandOverlayBounds, type IslandWindowBounds } from './island-geometry.js';
 
@@ -365,6 +370,15 @@ export class SurfaceWindowManager {
     });
   }
 
+  /** Dim (or undim) every live HUD surface while a fullscreen app is up. */
+  setHudDimmed(dimmed: boolean): void {
+    for (const entry of this.#entries.values()) {
+      if (entry.type === 'hud' && !entry.window.isDestroyed()) {
+        entry.window.setOpacity(dimmed ? HUD_DIMMED_OPACITY : 1);
+      }
+    }
+  }
+
   disposeAll(): void {
     for (const entry of this.#entries.values()) {
       if (!entry.window.isDestroyed()) {
@@ -463,9 +477,20 @@ export function registerSurfaceWindowHandlers(
       manager.dispatchAction(dispatch),
   );
 
+  // Game-overlay watch: dim HUD surfaces while a fullscreen app covers the
+  // primary display. Enumeration failure gives the watch up silently
+  // (two consecutive failures), never a broken surface manager.
+  const stopGameOverlayWatch = watchGameOverlay({
+    enumerate: () => enumerateWindows({ getAppPath: () => app.getAppPath() }),
+    display: () => screen.getPrimaryDisplay().bounds,
+    onStateChange: (state) => manager.setHudDimmed(state === 'dimmed'),
+    log: (message) => console.warn(message),
+  });
+
   return {
     manager,
     cleanup: () => {
+      stopGameOverlayWatch();
       ipcMain.removeHandler(SURFACE_IPC_CHANNELS.ACTION_RESULT);
       for (const resolve of pendingActions.values()) {
         resolve({ ok: false, error: 'Surface window manager is shutting down' });

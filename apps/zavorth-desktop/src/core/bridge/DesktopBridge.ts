@@ -7,6 +7,8 @@ import {
   type TerminalWritePayload,
   type TerminalResizePayload,
   type TerminalClosePayload,
+  type OpenInTerminalRequest,
+  type OpenInTerminalResult,
   type SavedSessionRecord,
   type SessionSavePayload,
   type SessionDeletePayload,
@@ -100,6 +102,7 @@ export interface DesktopBridge {
   readonly terminalResize: (payload: TerminalResizePayload) => Promise<void>;
   readonly terminalClose: (payload: TerminalClosePayload) => Promise<void>;
   readonly terminalAttach: (sessionId: string) => Promise<void>;
+  readonly openInTerminal: (request: OpenInTerminalRequest) => Promise<OpenInTerminalResult>;
   readonly onTerminalData: (sessionId: string, callback: (data: string) => void) => () => void;
   readonly onTerminalExit: (sessionId: string, callback: (exitCode: number) => void) => () => void;
 
@@ -351,6 +354,11 @@ class SovereignDesktopBridge implements DesktopBridge {
   /** Flush output the PTY produced before this renderer subscribed. */
   async terminalAttach(sessionId: string): Promise<void> {
     await this.ipcInvoke<void, { readonly sessionId: string }>(IPC_CHANNELS.TERMINAL_ATTACH, { sessionId });
+  }
+
+  /** Open a session in the user's own terminal emulator (external TUI). */
+  async openInTerminal(request: OpenInTerminalRequest): Promise<OpenInTerminalResult> {
+    return this.ipcInvoke<OpenInTerminalResult, OpenInTerminalRequest>(IPC_CHANNELS.OPEN_IN_TERMINAL, request);
   }
 
   onTerminalData(sessionId: string, callback: (data: string) => void): () => void {

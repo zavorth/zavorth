@@ -123,6 +123,44 @@ if (fs.existsSync(nodePtyLicense)) {
   fs.copyFileSync(nodePtyLicense, path.join(nodePtyTarget, 'LICENSE'));
 }
 
+// HUD window enumeration loads `get-windows` at runtime (external to the
+// bundle). Ship a staged copy beside the app with lib/windows.js requiring
+// the NAPI binding directly — the upstream file goes through
+// @mapbox/node-pre-gyp, whose dependency chain we do not ship. The binding
+// is NAPI, so one build serves Node and Electron alike.
+function resolveGetWindows() {
+  const manifest = requireFromDesktop.resolve('get-windows/package.json');
+  return path.dirname(fs.realpathSync(manifest));
+}
+
+const getWindowsSource = resolveGetWindows();
+const getWindowsBinding = path.join(getWindowsSource, 'lib', 'binding', 'napi-9-win32-unknown-x64', 'node-get-windows.node');
+assertExists(getWindowsBinding, 'get-windows win32-x64 binding (run its install script first)');
+const getWindowsTarget = path.join(appResources, 'node_modules', 'get-windows');
+fs.mkdirSync(path.join(getWindowsTarget, 'lib'), { recursive: true });
+fs.cpSync(path.join(getWindowsSource, 'lib'), path.join(getWindowsTarget, 'lib'), { recursive: true });
+fs.copyFileSync(path.join(getWindowsSource, 'index.js'), path.join(getWindowsTarget, 'index.js'));
+fs.copyFileSync(path.join(getWindowsSource, 'package.json'), path.join(getWindowsTarget, 'package.json'));
+fs.writeFileSync(
+  path.join(getWindowsTarget, 'lib', 'windows.js'),
+  [
+    "import path from 'node:path';",
+    "import fs from 'node:fs';",
+    "import { fileURLToPath } from 'node:url';",
+    "import { createRequire } from 'node:module';",
+    'const __dirname = path.dirname(fileURLToPath(import.meta.url));',
+    'const require = createRequire(import.meta.url);',
+    "const bindingPath = path.join(__dirname, 'binding', 'napi-9-win32-unknown-x64', 'node-get-windows.node');",
+    'const addon = fs.existsSync(bindingPath) ? require(bindingPath) : { getActiveWindow() {}, getOpenWindows() {} };',
+    'export async function activeWindow() { return addon.getActiveWindow(); }',
+    'export function activeWindowSync() { return addon.getActiveWindow(); }',
+    'export function openWindows() { return addon.getOpenWindows(); }',
+    'export function openWindowsSync() { return addon.getOpenWindows(); }',
+    '',
+  ].join('\n'),
+  'utf8',
+);
+
 const sourcePackage = JSON.parse(fs.readFileSync(path.join(appDir, 'package.json'), 'utf8'));
 const packagedPackage = {
   name: sourcePackage.name,

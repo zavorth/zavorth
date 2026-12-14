@@ -14,6 +14,11 @@ import {
   setWindowActiveTasks,
 } from './bridge/SystemBridge.js';
 import { registerVoiceDictationBridge } from './bridge/VoiceDictationBridge.js';
+import { createRuntimeVoiceDictationComposer } from './bridge/VoiceDictationRuntime.js';
+import { createRuntimeVoiceDictationConsent } from './bridge/VoiceDictationConsent.js';
+import { registerExternalTerminalBridge } from './bridge/ExternalTerminalBridge.js';
+import { zavorthCliCandidatePath } from './bridge/ExternalTerminalBackend.js';
+import { isZavorthSourceRoot, resolveVoiceRuntimeRoot } from './runtime-root.js';
 import { createPowerActivityRefcount } from './power-activity.js';
 import { desktopBackendSpawnEnv, guestOnboardingEnabled } from './guest-onboarding.js';
 import { createQuitTeardownCoordinator, type QuitTeardownCoordinator } from './quit-teardown.js';
@@ -137,6 +142,7 @@ let cleanupConversationBridge: (() => void) | null = null;
 let trayHandle: TrayHandle | null = null;
 let cleanupUpdateIpc: (() => void) | null = null;
 let cleanupVoiceBridge: (() => void) | null = null;
+let cleanupExternalTerminalBridge: (() => void) | null = null;
 let cleanupZoomIpc: (() => void) | null = null;
 let disposeRendererLifecycle: (() => void) | null = null;
 let cleanupPowerListeners: (() => void) | null = null;
@@ -209,14 +215,21 @@ function applyWindowsSandboxDecision(): void {
 applyWindowsSandboxDecision();
 
 function resolveZavorthCliPath(): string {
-  const fromEnv = process.env.ZAVORTH_CLI_PATH?.trim();
-  if (fromEnv) {
-    return fromEnv;
-  }
-  return process.platform === 'win32'
-    ? path.join(zavorthHome, 'venv', 'Scripts', 'zavorth.exe')
-    : path.join(zavorthHome, 'venv', 'bin', 'zavorth');
+  return zavorthCliCandidatePath(zavorthHome, process.env, process.platform);
 }
+
+// Voice runtime root ladder (one resolver, runtime-root.ts): explicit env
+// override, then the dev source checkout, then the canonical install,
+// then the profile home.
+const voiceSourceRepoRoot = app.isPackaged ? null : path.resolve(app.getAppPath(), '../..');
+const resolveVoiceProjectRoot = (): string | undefined =>
+  resolveVoiceRuntimeRoot({
+    env: process.env,
+    sourceRepoRoot: voiceSourceRepoRoot,
+    activeRuntimeRoot: path.join(zavorthHome, 'agent'),
+    zavorthHome,
+    isRuntimeRoot: (root) => isZavorthSourceRoot(root),
+  });
 
 const isDev =
   process.env.ZAVORTH_FORCE_DIST !== '1' &&
@@ -285,6 +298,8 @@ async function createMainWindow(): Promise<BrowserWindow> {
   disposeRendererLifecycle = null;
   cleanupVoiceBridge?.();
   cleanupVoiceBridge = null;
+  cleanupExternalTerminalBridge?.();
+  cleanupExternalTerminalBridge = null;
 
   const preloadPath = path.join(__dirname, 'preload.cjs');
   const asarIndexPath = path.join(__dirname, '../dist/index.html');
@@ -403,8 +418,31 @@ async function createMainWindow(): Promise<BrowserWindow> {
       }
     },
     powerActivity,
+    compose: createRuntimeVoiceDictationComposer({
+      operator: 'cli-operator',
+      resolveProjectRoot: resolveVoiceProjectRoot,
+      clipboard: {
+        writeText: (text: string) => {
+          clipboard.writeText(text);
+        },
+      },
+    }),
+    createConsent: () =>
+      createRuntimeVoiceDictationConsent({
+        operator: 'cli-operator',
+        resolveProjectRoot: resolveVoiceProjectRoot,
+      }),
     log: (message) => console.warn(`[voice] ${message}`),
   }).cleanup;
+
+  cleanupExternalTerminalBridge = registerExternalTerminalBridge({
+    ipcMain,
+    getUserDataDir: () => app.getPath('userData'),
+    getHomeDir: () => app.getPath('home'),
+    zavorthHome,
+    sourceRepoRoot: voiceSourceRepoRoot,
+    log: (message) => console.warn(`[terminal] ${message}`),
+  });
 
   // Native zoom (main window only): persisted level re-asserted across
   // window events and in-page navigation so it never silently drops.
@@ -857,6 +895,10 @@ function disposeAllResources(): void {
   if (cleanupVoiceBridge) {
     cleanupVoiceBridge();
     cleanupVoiceBridge = null;
+  }
+  if (cleanupExternalTerminalBridge) {
+    cleanupExternalTerminalBridge();
+    cleanupExternalTerminalBridge = null;
   }
   if (cleanupZoomIpc) {
     cleanupZoomIpc();

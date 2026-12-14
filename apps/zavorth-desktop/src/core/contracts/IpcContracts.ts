@@ -436,6 +436,18 @@ export interface TerminalClosePayload {
   readonly sessionId: string;
 }
 
+/** Open a session in the user's own terminal emulator (external TUI). */
+export interface OpenInTerminalRequest {
+  readonly sessionId: string;
+  readonly profile?: string;
+  readonly cwd?: string;
+}
+
+export interface OpenInTerminalResult {
+  readonly ok: boolean;
+  readonly error?: string;
+}
+
 export interface SavedMessageRecord {
   readonly id: string;
   readonly orgId?: string;
@@ -647,6 +659,7 @@ export const IPC_CHANNELS = {
   TERMINAL_RESIZE: 'zavorth:terminal:resize',
   TERMINAL_CLOSE: 'zavorth:terminal:close',
   TERMINAL_ATTACH: 'zavorth:terminal:attach',
+  OPEN_IN_TERMINAL: 'zavorth:window:openInTerminal',
   ZOOM_GET: 'zavorth:zoom:get',
   ZOOM_SET_PERCENT: 'zavorth:zoom:set-percent',
   ZOOM_CHANGED: 'zavorth:zoom:changed',
