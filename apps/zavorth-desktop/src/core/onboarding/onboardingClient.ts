@@ -16,6 +16,11 @@ import {
 
 const DEFAULT_SUBJECT_ID = 'local-user';
 
+// Packaged Electron serves the renderer from file://; there a root-relative
+// request resolves to file:///C:/api/... instead of the local gateway. Keep the
+// same default origin the desktop bridge uses when no runtime URL is known.
+const DEFAULT_DESKTOP_GATEWAY_ORIGIN = 'http://127.0.0.1:20128';
+
 const CREDENTIAL_PATTERNS: readonly RegExp[] = [
   /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i,
   /\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|secret|password|passwd|pwd)\b\s*[:=]\s*["']?[^\s"']{6,}/i,
@@ -369,8 +374,11 @@ export async function resolveOnboardingBaseUrlAsync(explicitBaseUrl?: string): P
         }
       }
     } catch {
-      return '';
+      // Fall through: a packaged app still has the local gateway default.
     }
+  }
+  if (typeof window !== 'undefined' && window.location?.protocol === 'file:') {
+    return DEFAULT_DESKTOP_GATEWAY_ORIGIN;
   }
   return '';
 }
