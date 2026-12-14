@@ -19,7 +19,6 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import type { EnumeratedWindow } from './HudGameOverlay.js';
-import { readHyprlandWindows } from './HyprlandSocket.js';
 
 export interface RawGetWindowsWindow {
   readonly bounds?: { readonly height?: number; readonly width?: number; readonly x?: number; readonly y?: number };
@@ -36,8 +35,6 @@ export interface WindowEnumerationDeps {
   /** Electron app path (`app.getAppPath()`), for the staged copy lookup. */
   readonly getAppPath: () => string;
   readonly platform?: NodeJS.Platform;
-  readonly env?: NodeJS.ProcessEnv;
-  readonly selfPid?: number;
   readonly fileExists?: (candidate: string) => boolean;
   /** Test seam: replaces the real module load. */
   readonly loadModule?: () => Promise<GetWindowsModuleLike>;
@@ -94,17 +91,6 @@ async function loadGetWindows(deps: WindowEnumerationDeps): Promise<GetWindowsMo
  */
 export async function enumerateWindows(deps: WindowEnumerationDeps): Promise<readonly EnumeratedWindow[]> {
   const platform = deps.platform ?? process.platform;
-
-  // On Hyprland/Wayland the compositor socket is the only honest source;
-  // get-windows shells out to xprop/xwininfo, which Wayland withholds.
-  // Loaded only when no test module was injected.
-  if (platform === 'linux' && !deps.loadModule && (deps.env ?? process.env).HYPRLAND_INSTANCE_SIGNATURE) {
-    const hyprlandWindows = await readHyprlandWindows(deps.selfPid ?? process.pid, deps.env ?? process.env);
-    if (hyprlandWindows) {
-      return hyprlandWindows;
-    }
-  }
-
   const getWindows = await loadGetWindows(deps);
 
   let raw: unknown;

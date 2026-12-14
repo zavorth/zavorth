@@ -15,17 +15,14 @@ import {
 import { watchGameOverlay } from '../bridge/HudGameOverlay.js';
 import { requestHudClose } from '../bridge/HudClose.js';
 import { enumerateWindows } from '../bridge/WindowEnumeration.js';
-import { HUD_SNAP_ANCHOR_Y, snapHudBounds } from '../bridge/HudSnap.js';
-import { resolveHudWindowing, type HudWindowing } from '../bridge/HudWindowing.js';
-import { applyHudElectronOverlay, promoteHudOverlay } from '../bridge/HudOverlay.js';
-import { createHudSnapShortcut, type HudSnapShortcutController } from '../bridge/HudSnapShortcut.js';
+import { canPlaceHudWindow, placeHudNearPointer } from './hud-placement.js';
 import { registerFindInPageWindow } from '../find-in-page.js';
 
 /** Opacity applied to HUD surfaces while a fullscreen app covers the display. */
 export const HUD_DIMMED_OPACITY = 0.35;
 
-/** Window title the compositor promote looks the HUD up by. */
-export const HUD_WINDOW_TITLE = 'Zavorth HUD';
+/** Window title carried by HUD surfaces (diagnostics and accessibility). */
+export const HUD_SURFACE_TITLE = 'Zavorth HUD';
 import { quickEntryWindowBounds } from './quick-entry.js';
 import { getCenteredIslandOverlayBounds, type IslandWindowBounds } from './island-geometry.js';
 
@@ -42,10 +39,8 @@ export interface SurfaceWindowFactoryDeps {
   readonly onSurfaceAction?: (
     dispatch: SurfaceActionDispatch,
   ) => SurfaceOperationResult | Promise<SurfaceOperationResult>;
-  /** Snap-to-pointer shortcut controller; registered while any HUD surface lives. */
-  readonly hudSnap?: HudSnapShortcutController;
-  /** Windowing profile resolver (injectable for tests; defaults to the real one). */
-  readonly hudWindowing?: () => HudWindowing;
+  /** Test seam: overrides the native Wayland placement gate. */
+  readonly canPlaceHud?: () => boolean;
 }
 
 interface ManagedSurfaceEntry {
@@ -90,9 +85,6 @@ export class SurfaceWindowManager {
         existing.alwaysOnTop = existing.window.isAlwaysOnTop();
       }
       existing.window.show();
-      if (existing.type === 'hud') {
-        this.#deps.hudSnap?.register();
-      }
       if (existing.type === 'quick-entry') {
         existing.window.focus();
         if (!existing.window.webContents.isDestroyed()) {
@@ -141,7 +133,7 @@ export class SurfaceWindowManager {
         }
       }
       const win = this.#deps.createWindow({
-        ...(surfaceType === 'hud' ? { title: HUD_WINDOW_TITLE } : {}),
+        ...(surfaceType === 'hud' ? { title: HUD_SURFACE_TITLE } : {}),
         width,
         height,
         ...(typeof spec.x === 'number'
@@ -200,9 +192,6 @@ export class SurfaceWindowManager {
       });
       win.once('closed', () => {
         this.#entries.delete(spec.id);
-        if (![...this.#entries.values()].some((entry) => entry.type === 'hud')) {
-          this.#deps.hudSnap?.dispose();
-        }
         this.#deps.onLifecycleEvent?.({ id: spec.id, phase: 'closed' });
       });
 
@@ -225,11 +214,19 @@ export class SurfaceWindowManager {
       entry.alwaysOnTop = win.isAlwaysOnTop();
 
       if (surfaceType === 'hud') {
-        // Hermes pattern: Electron's always-on-top ask at spawn, compositor
-        // promote after reveal (no-op off Hyprland), snap chord while open.
-        applyHudElectronOverlay(win, process.platform);
-        void promoteHudOverlay({ title: HUD_WINDOW_TITLE });
-        this.#deps.hudSnap?.register();
+        // Overlay ask, platform-native: the strongest always-on-top level
+        // this OS accepts, and every Space on macOS. No compositor IPC.
+        win.setAlwaysOnTop(true, process.platform === 'darwin' ? 'floating' : 'screen-saver');
+        if (process.platform === 'darwin') {
+          try {
+            win.setVisibleOnAllWorkspaces(true, {
+              visibleOnFullScreen: true,
+              skipTransformProcessType: true,
+            });
+          } catch {
+            // Some macOS configurations do not expose Spaces to Electron.
+          }
+        }
       }
 
       return {
@@ -407,16 +404,15 @@ export class SurfaceWindowManager {
   }
 
   /**
-   * Park the first live HUD surface under the pointer (Ctrl+Shift+G).
-   * No-op where the client cannot place windows (native Wayland).
-   * Placement uses setBounds with unchanged size — never setPosition
-   * alone, which grows transparent frameless windows ~1px per call on
-   * Windows.
+   * Park the first live HUD surface near the pointer (Ctrl+Shift+G).
+   * No-op where the compositor owns window coordinates (native Wayland).
+   * Placement uses `setBounds` with unchanged size: `setPosition` alone
+   * can grow transparent frameless windows on Windows.
    */
   snapHudToPointer(): boolean {
-    const windowing = this.#deps.hudWindowing?.() ?? resolveHudWindowing();
+    const canPlace = this.#deps.canPlaceHud?.() ?? canPlaceHudWindow();
 
-    if (!windowing.clientPlacement) {
+    if (!canPlace) {
       return false;
     }
 
@@ -429,21 +425,22 @@ export class SurfaceWindowManager {
     }
 
     const win = entry.window;
-    const cursor = screen.getCursorScreenPoint();
+    const pointer = screen.getCursorScreenPoint();
     const bounds = win.getBounds();
-    const display = screen.getDisplayNearestPoint(cursor);
+    const display = screen.getDisplayNearestPoint(pointer);
     const workArea = display?.workArea ?? bounds;
-    const anchor = { x: Math.round(bounds.width / 2), y: HUD_SNAP_ANCHOR_Y };
-    const zoomFactor = win.webContents.getZoomFactor?.() ?? 1;
-    const origin = snapHudBounds(cursor, anchor, { width: bounds.width, height: bounds.height }, zoomFactor, workArea);
+    const placement = placeHudNearPointer({
+      pointer,
+      size: { width: bounds.width, height: bounds.height },
+      workArea,
+    });
 
-    win.setBounds({ x: origin.x, y: origin.y, width: bounds.width, height: bounds.height });
+    win.setBounds({ x: placement.x, y: placement.y, width: bounds.width, height: bounds.height });
     entry.bounds = win.getBounds();
     return true;
   }
 
   disposeAll(): void {
-    this.#deps.hudSnap?.dispose();
     for (const entry of this.#entries.values()) {
       if (!entry.window.isDestroyed()) {
         requestHudClose(entry.window);
@@ -463,9 +460,6 @@ export function registerSurfaceWindowHandlers(
   const bundledDistHtml = path.join(__dirname, '../dist/index.html');
   const pendingActions = new Map<string, (result: SurfaceOperationResult) => void>();
   const manager = new SurfaceWindowManager({
-    hudSnap: createHudSnapShortcut(globalShortcut, () => {
-      manager.snapHudToPointer();
-    }),
     createWindow: (winOpts) => {
       const win = new BrowserWindow(winOpts);
       // Find-in-page is window-scoped in main (per-webContents sessions);
@@ -502,6 +496,23 @@ export function registerSurfaceWindowHandlers(
       });
     },
   });
+
+  // HUD snap chord: one process-global registration, released with the
+  // handler set. The callback no-ops when no HUD surface is live.
+  const HUD_SNAP_ACCELERATOR = 'CommandOrControl+Shift+G';
+  let hudSnapRegistered = false;
+  try {
+    if (!globalShortcut.isRegistered(HUD_SNAP_ACCELERATOR)) {
+      hudSnapRegistered = globalShortcut.register(HUD_SNAP_ACCELERATOR, () => {
+        manager.snapHudToPointer();
+      });
+    }
+  } catch {
+    hudSnapRegistered = false;
+  }
+  if (!hudSnapRegistered) {
+    console.warn(`[hud] snap shortcut ${HUD_SNAP_ACCELERATOR} is unavailable; another app may own it`);
+  }
 
   ipcMain.handle(SURFACE_IPC_CHANNELS.ACTION_RESULT, (_event, acknowledgement: SurfaceActionResult) => {
     const resolve = pendingActions.get(acknowledgement.requestId);
@@ -579,6 +590,10 @@ export function registerSurfaceWindowHandlers(
       ipcMain.removeHandler(SURFACE_IPC_CHANNELS.GET_BOOTSTRAP);
       ipcMain.removeHandler(SURFACE_IPC_CHANNELS.UPDATE_PAYLOAD);
       ipcMain.removeHandler(SURFACE_IPC_CHANNELS.ACTION);
+      if (hudSnapRegistered) {
+        globalShortcut.unregister(HUD_SNAP_ACCELERATOR);
+        hudSnapRegistered = false;
+      }
       manager.disposeAll();
     },
   };
