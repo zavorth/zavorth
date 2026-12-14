@@ -348,7 +348,7 @@ describe('Adaptive providers, token economy, spill service, capability bridge, a
 
       const raw = await tool.execute({
         language: 'javascript',
-        code: 'console.log(JSON.stringify({ sum: 21 + 21, secret: "sk-123456789012345678901234" }));',
+        code: 'process.stdout.write(JSON.stringify({ sum: 21 + 21, secret: "sk-123456789012345678901234" }));',
       });
       const parsed = JSON.parse(raw) as {
         ok: boolean;

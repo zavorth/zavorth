@@ -90,7 +90,8 @@ export function cleanupExpiredSpills(spillDir: string, ttlMs: number): number {
         removed += 1;
       }
     } catch {
-      // Ignore concurrent cleanup races.
+      // Ignore concurrent cleanup races; the next sweep retries.
+      continue;
     }
   }
   return removed;

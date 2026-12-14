@@ -2,10 +2,10 @@
   "generatedBy": "scripts/generate-parity-matrix.mjs",
   "sourceDirective": "docs/migration/complete-desktop-migration.md + docs/migration/cockpit-inventory.md (ADR-058)",
   "counts": {
-    "ported": 104,
-    "partial": 1,
+    "ported": 116,
+    "partial": 55,
     "missing": 0,
-    "not-applicable": 42
+    "not-applicable": 62
   },
   "rows": [
     {
@@ -417,12 +417,36 @@
       "note": "canonical successor per cockpit-inventory.md"
     },
     {
+      "id": "cockpit-src:test-harness",
+      "predecessor": "apps/zavorth-cockpit/src (test-fixtures, test-helpers, test-utils)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "test-only harness retires with Cockpit at Fase 6"
+    },
+    {
+      "id": "cockpit-src:types",
+      "predecessor": "apps/zavorth-cockpit/src (types)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "type-only declarations; canonical contracts live in packages/zavorth-core and src/contracts"
+    },
+    {
       "id": "cockpit-src:ui-tui",
       "predecessor": "apps/zavorth-cockpit/src (tui, canvas, wizard, status, pairing)",
       "successor": "apps/zavorth-desktop/src/presentation/zones/studio",
       "state": "ported",
       "evidenceTest": "apps/zavorth-desktop/tests/onda-f3-f4-valuehub-and-studio.test.tsx",
       "note": "canonical successor per cockpit-inventory.md"
+    },
+    {
+      "id": "cockpit-src:utils",
+      "predecessor": "apps/zavorth-cockpit/src (utils)",
+      "successor": "src/utils",
+      "state": "partial",
+      "evidenceTest": null,
+      "note": "canonical utilities in src/utils; cockpit helpers not ported file by file (deep audit §3)"
     },
     {
       "id": "cockpit-src:web-nodehost",
@@ -439,6 +463,134 @@
       "state": "not-applicable",
       "evidenceTest": null,
       "note": "retired by operator decision (unused Swift package derived from OpenClawKit); deleted in commit aeefd8a2f, preserved in git history"
+    },
+    {
+      "id": "cockpit-ui-internals:api",
+      "predecessor": "apps/zavorth-cockpit/ui/src/api (30 files)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "SPA internal retires with Cockpit at Fase 6; page-level parity is proven by cockpit-ui:* rows"
+    },
+    {
+      "id": "cockpit-ui-internals:app",
+      "predecessor": "apps/zavorth-cockpit/ui/src/app (407 files)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "SPA internal retires with Cockpit at Fase 6; page-level parity is proven by cockpit-ui:* rows"
+    },
+    {
+      "id": "cockpit-ui-internals:assets",
+      "predecessor": "apps/zavorth-cockpit/ui/src/assets (57 files)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "presentation assets retire with Cockpit; canonical tokens/styles live in packages/zavorth-ui"
+    },
+    {
+      "id": "cockpit-ui-internals:components",
+      "predecessor": "apps/zavorth-cockpit/ui/src/components (1195 files)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "SPA internal retires with Cockpit at Fase 6; page-level parity is proven by cockpit-ui:* rows"
+    },
+    {
+      "id": "cockpit-ui-internals:domains",
+      "predecessor": "apps/zavorth-cockpit/ui/src/domains (350 files)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "SPA internal retires with Cockpit at Fase 6; page-level parity is proven by cockpit-ui:* rows"
+    },
+    {
+      "id": "cockpit-ui-internals:e2e",
+      "predecessor": "apps/zavorth-cockpit/ui/src/e2e (1066 files)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "test-only harness retires with Cockpit at Fase 6"
+    },
+    {
+      "id": "cockpit-ui-internals:features",
+      "predecessor": "apps/zavorth-cockpit/ui/src/features (11 files)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "SPA internal retires with Cockpit at Fase 6; page-level parity is proven by cockpit-ui:* rows"
+    },
+    {
+      "id": "cockpit-ui-internals:i18n",
+      "predecessor": "apps/zavorth-cockpit/ui/src/i18n (205 files)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "cockpit locale internals retire with Cockpit; canonical catalogs live in packages/zavorth-ui"
+    },
+    {
+      "id": "cockpit-ui-internals:lib",
+      "predecessor": "apps/zavorth-cockpit/ui/src/lib (804 files)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "SPA internal retires with Cockpit at Fase 6; page-level parity is proven by cockpit-ui:* rows"
+    },
+    {
+      "id": "cockpit-ui-internals:plugins",
+      "predecessor": "apps/zavorth-cockpit/ui/src/plugins (44 files)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "SPA internal retires with Cockpit at Fase 6; page-level parity is proven by cockpit-ui:* rows"
+    },
+    {
+      "id": "cockpit-ui-internals:root-entrypoints",
+      "predecessor": "apps/zavorth-cockpit/ui/src (23 top-level files: app-navigation-groups.test.ts, app-navigation.test.ts, app-navigation.ts, app-route-paths.test.ts, ...)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "SPA bootstrap/routing internals retire with Cockpit at Fase 6; page-level parity is proven by cockpit-ui:* rows"
+    },
+    {
+      "id": "cockpit-ui-internals:solid-smoke",
+      "predecessor": "apps/zavorth-cockpit/ui/src/solid-smoke (2 files)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "test-only harness retires with Cockpit at Fase 6"
+    },
+    {
+      "id": "cockpit-ui-internals:sovereign",
+      "predecessor": "apps/zavorth-cockpit/ui/src/sovereign (24 files)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "SPA internal retires with Cockpit at Fase 6; page-level parity is proven by cockpit-ui:* rows"
+    },
+    {
+      "id": "cockpit-ui-internals:styles",
+      "predecessor": "apps/zavorth-cockpit/ui/src/styles (190 files)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "presentation assets retire with Cockpit; canonical tokens/styles live in packages/zavorth-ui"
+    },
+    {
+      "id": "cockpit-ui-internals:test-helpers",
+      "predecessor": "apps/zavorth-cockpit/ui/src/test-helpers (263 files)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "test-only harness retires with Cockpit at Fase 6"
+    },
+    {
+      "id": "cockpit-ui-internals:types",
+      "predecessor": "apps/zavorth-cockpit/ui/src/types (3 files)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "SPA internal retires with Cockpit at Fase 6; page-level parity is proven by cockpit-ui:* rows"
     },
     {
       "id": "cockpit-ui:about",
@@ -509,7 +661,7 @@
       "predecessor": "apps/zavorth-cockpit/ui/src/pages/chat",
       "successor": "apps/zavorth-desktop/src/presentation/zones/conversations",
       "state": "ported",
-      "evidenceTest": "apps/zavorth-desktop/tests/chat-forge-bridge.test.ts",
+      "evidenceTest": "apps/zavorth-desktop/tests/chat-a11y-keyboard.test.tsx",
       "note": "inventory category A"
     },
     {
@@ -785,11 +937,211 @@
       "note": "retired SOLID SPA surface per inventory category C; removal with Cockpit at Fase 6"
     },
     {
+      "id": "legacy-components:assistant-ui",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (1 entries: assistant-ui)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "library replacement: @zavorth/ui chat stack + conversation zones; not a file-level port (deep audit §2)"
+    },
+    {
+      "id": "legacy-components:backdrop",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (3 entries: backdrop, Backdrop.tsx, particles)",
+      "successor": "apps/zavorth-desktop/src/presentation/shell",
+      "state": "partial",
+      "evidenceTest": null,
+      "note": "decorative surfaces consolidated into shell"
+    },
+    {
+      "id": "legacy-components:boot-failure",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (5 entries: boot-failure-cause.ts, boot-failure-overlay.tsx, boot-failure-reauth.ts, desktop-install-overlay.tsx, ...)",
+      "successor": "apps/zavorth-desktop/electron/updater/bootstrap-failure-copy.ts",
+      "state": "partial",
+      "evidenceTest": null,
+      "note": "boot failure copy / install overlay consolidated into updater"
+    },
+    {
+      "id": "legacy-components:chat",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (1 entries: chat)",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/conversations",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/chat-a11y-keyboard.test.tsx",
+      "note": "conversation zones"
+    },
+    {
+      "id": "legacy-components:extensions",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (1 entries: extensions)",
+      "successor": "apps/zavorth-desktop/src/presentation/shell",
+      "state": "partial",
+      "evidenceTest": "tests/agents/ZavorthBridgeExtension.test.ts",
+      "note": "component extensions consolidated into shell"
+    },
+    {
+      "id": "legacy-components:find-bar",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (1 entries: find-bar.tsx)",
+      "successor": "apps/zavorth-desktop/src/presentation/shell",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/find-bar.test.tsx",
+      "note": "FindBar in shell; exercised live"
+    },
+    {
+      "id": "legacy-components:free-tier",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (1 entries: free-tier)",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/onboarding",
+      "state": "partial",
+      "evidenceTest": null,
+      "note": "free-tier setup/billing flow absorbed partially by onboarding/ValueHub; retire with Cockpit unless a consumer emerges (deep audit §2)"
+    },
+    {
+      "id": "legacy-components:idle-mount",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (1 entries: idle-mount.tsx)",
+      "successor": null,
+      "state": "not-applicable",
+      "evidenceTest": null,
+      "note": "retired: lazy/Suspense covers deferred mount with no functional gap (deep audit §2)"
+    },
+    {
+      "id": "legacy-components:intro-reveal",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (1 entries: intro-reveal)",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/onboarding",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/intro-reveal-transfer.test.tsx",
+      "note": "intro reveal surface"
+    },
+    {
+      "id": "legacy-components:model-picker",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (2 entries: model-picker.tsx, model-visibility-dialog.tsx)",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/capabilities",
+      "state": "partial",
+      "evidenceTest": "tests/cli/ZavorthCliModelPickerHelpers.test.ts",
+      "note": "capabilities zone absorbs model pickers; no direct group test"
+    },
+    {
+      "id": "legacy-components:notifications",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (1 entries: notifications.tsx)",
+      "successor": "apps/zavorth-desktop/src/core/notifications",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/native-notifications.test.tsx",
+      "note": "notification surface consolidated into core/notifications"
+    },
+    {
+      "id": "legacy-components:onboarding",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (1 entries: onboarding)",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/onboarding",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/onboarding-auto-open.test.ts",
+      "note": "onboarding zone"
+    },
+    {
+      "id": "legacy-components:onboarding-chat",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (1 entries: onboarding-chat)",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/onboarding",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/onboarding-auto-open.test.ts",
+      "note": "onboarding zone absorbs the chat; no direct group test"
+    },
+    {
+      "id": "legacy-components:pane-shell",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (1 entries: pane-shell)",
+      "successor": "apps/zavorth-desktop/src/presentation/shell",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/shell-direction.test.tsx",
+      "note": "pane shell consolidated into presentation/shell"
+    },
+    {
+      "id": "legacy-components:pdf-viewer",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (1 entries: pdf-viewer.tsx)",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/studio/viewers/StudioPdfViewer.tsx",
+      "state": "partial",
+      "evidenceTest": "tests/ai-gateway/zavorthControl/ZavorthPdfViewerAndWorkspaceTree.test.ts",
+      "note": "StudioPdfViewer successor exists; no direct evidence test found"
+    },
+    {
+      "id": "legacy-components:pet",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (1 entries: pet)",
+      "successor": "apps/zavorth-desktop/src/app/pet-overlay",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/extras-starmap-petgen-chatfirst.test.tsx",
+      "note": "pet overlay surface"
+    },
+    {
+      "id": "legacy-components:prompt-overlays",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (1 entries: prompt-overlays.tsx)",
+      "successor": "apps/zavorth-desktop/src/presentation/shell",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/prompt-history.test.ts",
+      "note": "prompt overlays consolidated into shell"
+    },
+    {
+      "id": "legacy-components:remaining",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (14 remaining entries: billing-banner.tsx, brand-mark.tsx, confirm-host.tsx, ContinuityBanner.ts, ...)",
+      "successor": "apps/zavorth-desktop/src/presentation/shell",
+      "state": "partial",
+      "evidenceTest": null,
+      "note": "flat component modules consolidated into shell; no per-file audit (deep audit §5)"
+    },
+    {
+      "id": "legacy-components:session-picker",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (1 entries: session-picker.tsx)",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/conversations",
+      "state": "partial",
+      "evidenceTest": "tests/presentation/cli/SessionPickerModal.test.ts",
+      "note": "conversations zone absorbs the session picker"
+    },
+    {
+      "id": "legacy-components:tips",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (1 entries: tips)",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/onboarding",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/tips-rotation.test.ts",
+      "note": "onboarding zone absorbs tips; no direct group test"
+    },
+    {
+      "id": "legacy-components:ui",
+      "predecessor": "apps/zavorth-desktop-legacy/src/components (1 entries: ui)",
+      "successor": "packages/zavorth-ui/src",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/conversation-workspace-ui.test.tsx",
+      "note": "design-system successor; internal components consolidated, not ported file by file"
+    },
+    {
+      "id": "legacy-electron:app",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (1 entries: app-icon.ts)",
+      "successor": "apps/zavorth-desktop/electron",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/app-lifecycle.test.ts",
+      "note": ""
+    },
+    {
       "id": "legacy-electron:backend",
       "predecessor": "apps/zavorth-desktop-legacy/electron (31 files)",
       "successor": "apps/zavorth-desktop/electron/bridge",
       "state": "ported",
       "evidenceTest": "apps/zavorth-desktop/tests/backend-pool-manager.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:bootstrap",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (4 entries: bootstrap-failure-copy.ts, bootstrap-platform.ts, bootstrap-repair-guard.ts, bootstrap-runner.ts)",
+      "successor": "apps/zavorth-desktop/electron/updater",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/bootstrap-copy-repair.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:browser",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (1 entries: browser-windows.ts)",
+      "successor": "apps/zavorth-desktop/electron/bridge/BrowserNativeBridge.ts",
+      "state": "partial",
+      "evidenceTest": "tests/adapters/supervisor/SupervisedBrowserControlAdapter.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:chat",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (1 entries: chat-onboarding-window.ts)",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/conversations",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/chat-a11y-keyboard.test.tsx",
       "note": ""
     },
     {
@@ -801,12 +1153,348 @@
       "note": ""
     },
     {
+      "id": "legacy-electron:connection",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (5 entries: connection-apply.ts, connection-config-apply.ts, connection-config.ts, connection-registry.ts, ...)",
+      "successor": "apps/zavorth-desktop/electron/bridge/gateway/ConnectionProfile.ts",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/connection-route-identity.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:desktop",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (7 entries: desktop-installation.ts, desktop-log-line.ts, desktop-plugin-install.ts, desktop-plugins-root.ts, ...)",
+      "successor": "apps/zavorth-desktop/electron/updater",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/DesktopSettingsModal.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:gateway",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (3 entries: gateway-file-download.ts, gateway-stop-before-update.ts, gateway-ws-probe.ts)",
+      "successor": "apps/zavorth-desktop/electron/bridge/gateway",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/f2-gateway-stage2-consumers.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:git",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (5 entries: git-ipc.ts, git-repo-scan.ts, git-review-ops.ts, git-root.ts, ...)",
+      "successor": "apps/zavorth-desktop/electron/bridge/WorkspaceGitDiff.ts",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/workspace-git-diff.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:hud",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (12 entries: hud-close.ts, hud-cursor.ts, hud-drag.ts, hud-game-overlay.ts, ...)",
+      "successor": "apps/zavorth-desktop/electron/bridge/HudGameOverlay.ts",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/hud-surface-placement.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:island",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (4 entries: island-geometry.ts, island-hotkeys.ts, island-ipc.ts, island-window-controller.ts)",
+      "successor": "apps/zavorth-desktop/electron/surfaces/island-window-controller.ts",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/island-native-transfer.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:oauth",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (4 entries: oauth-net-request.ts, oauth-partition.ts, oauth-rest-request.ts, oauth-session-response.ts)",
+      "successor": "apps/zavorth-desktop/electron/bridge/gateway/NativeOAuth.ts",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/native-oauth-login.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:pet",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (1 entries: pet-overlay-ipc.ts)",
+      "successor": "apps/zavorth-desktop/electron/surfaces/pet-overlay-ipc.ts",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/extras-starmap-petgen-chatfirst.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:plugin",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (2 entries: plugin-compat-notice.ts, plugin-profile-routes.ts)",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/plugins",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/chrome-plugins.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:pool",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (5 entries: pool-eviction.ts, pool-limits.ts, pool-spawn-coordinator.ts, pool-stop.ts, ...)",
+      "successor": "apps/zavorth-desktop/electron/bridge/gateway/ProfileBackendManager.ts",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/backend-pool-manager.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:profile",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (4 entries: profile-delete-routing.ts, profile-migration.ts, profile-rename-routing.ts, profile-session-routing.ts)",
+      "successor": "apps/zavorth-desktop/electron/bridge/gateway/DesktopProfileRegistry.ts",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/audience-profiles-and-simple-mode.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:provider",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (1 entries: provider-radar-ipc.ts)",
+      "successor": "apps/zavorth-desktop/electron/bridge/ProviderRadarBridge.ts",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/provider-truth.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:quick-entry",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (1 entries: quick-entry.ts)",
+      "successor": "apps/zavorth-desktop/electron/surfaces/quick-entry.ts",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/quick-entry-legacy-transfer.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:remaining",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (79 remaining entries: active-runtime-state.ts, api-transport.ts, bots-ipc.ts, bundle-skew.ts, ...)",
+      "successor": "apps/zavorth-desktop/electron/bridge",
+      "state": "partial",
+      "evidenceTest": null,
+      "note": "remaining electron entries consolidated into bridge; not audited item by item (deep audit §2)"
+    },
+    {
+      "id": "legacy-electron:remote",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (4 entries: remote-lifecycle.ts, remote-liveness.ts, remote-oauth-ticket.ts, remote-ws-headers.ts)",
+      "successor": "apps/zavorth-desktop/electron/bridge/gateway/RemoteLifecycle.ts",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/remote-lifecycle.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:session",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (3 entries: session-bundle-ipc.ts, session-bundle-ops.ts, session-windows.ts)",
+      "successor": "apps/zavorth-desktop/src/core/session",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/bot-session-localization.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:shell",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (1 entries: shell-path.ts)",
+      "successor": "apps/zavorth-desktop/src/presentation/shell",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/shell-direction.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:ssh",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (5 entries: ssh-bootstrap-coordinator.ts, ssh-config.ts, ssh-connection.ts, ssh-isolated-keepalive.ts, ...)",
+      "successor": "apps/zavorth-desktop/electron/bridge/gateway/SshConnection.ts",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/managed-ssh-update.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:terminal",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (2 entries: terminal-ipc.ts, terminal-output-gate.ts)",
+      "successor": "apps/zavorth-desktop/electron/bridge/TerminalPtyBridge.ts",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/external-terminal-backend.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:update",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (4 entries: update-api-check.ts, update-gate.ts, update-marker.ts, update-remote.ts)",
+      "successor": "apps/zavorth-desktop/electron/updater",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/gateway-stop-before-update.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:voice",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (6 entries: voice-dictation-audio-port.ts, voice-dictation-consent.ts, voice-dictation-host.ts, voice-dictation-ipc.ts, ...)",
+      "successor": "apps/zavorth-desktop/electron/bridge/VoiceDictationBridge.ts",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/island/voice-capture.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:wake",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (2 entries: wake-indicator-window.ts, wake-indicator.ts)",
+      "successor": "apps/zavorth-desktop/electron/surfaces/wake-indicator-window.ts",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/wake-indicator-transfer.test.ts",
+      "note": ""
+    },
+    {
+      "id": "legacy-electron:window",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (13 entries: window-below.ts, window-connection-route.ts, window-growth.ts, window-open-policy.ts, ...)",
+      "successor": "apps/zavorth-desktop/electron/surfaces/SurfaceWindowManager.ts",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/context-window-store.test.ts",
+      "note": ""
+    },
+    {
       "id": "legacy-electron:wire-protocol",
       "predecessor": "apps/zavorth-desktop-legacy/electron (1 files)",
       "successor": "packages/gateway-protocol/src",
       "state": "ported",
       "evidenceTest": "tests/domain/channels/infrastructure/plugins/a2a/A2aProtocol.test.ts",
       "note": ""
+    },
+    {
+      "id": "legacy-electron:workspace",
+      "predecessor": "apps/zavorth-desktop-legacy/electron (1 entries: workspace-cwd.ts)",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/workspace",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/conversation-workspace-ui.test.tsx",
+      "note": ""
+    },
+    {
+      "id": "legacy-lib:chat-messages",
+      "predecessor": "apps/zavorth-desktop-legacy/src/lib (1 entries: chat-messages)",
+      "successor": "apps/zavorth-desktop/src/core/conversation",
+      "state": "partial",
+      "evidenceTest": null,
+      "note": "conversation rendering consolidated; no direct group test"
+    },
+    {
+      "id": "legacy-lib:find-in-page",
+      "predecessor": "apps/zavorth-desktop-legacy/src/lib (2 entries: find-in-page-scope.ts, find-in-page.ts)",
+      "successor": "apps/zavorth-desktop/src/presentation/shell",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/find-bar.test.tsx",
+      "note": "FindBar in shell; exercised live"
+    },
+    {
+      "id": "legacy-lib:keybinds",
+      "predecessor": "apps/zavorth-desktop-legacy/src/lib (1 entries: keybinds)",
+      "successor": "apps/zavorth-desktop/src/core/keybinds",
+      "state": "partial",
+      "evidenceTest": null,
+      "note": "keybind registry in core/keybinds"
+    },
+    {
+      "id": "legacy-lib:preview-act",
+      "predecessor": "apps/zavorth-desktop-legacy/src/lib (1 entries: preview-act)",
+      "successor": "apps/zavorth-desktop/src/core/workspace/previewOverlayStore.ts",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/preview-act.test.ts",
+      "note": "preview actions in previewOverlayStore (deep audit §2)"
+    },
+    {
+      "id": "legacy-lib:preview-annotate",
+      "predecessor": "apps/zavorth-desktop-legacy/src/lib (1 entries: preview-annotate)",
+      "successor": "apps/zavorth-desktop/src/core/workspace/previewOverlayStore.ts",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/annotate-evidence.test.ts",
+      "note": "annotation stack in previewOverlayStore (deep audit §2)"
+    },
+    {
+      "id": "legacy-lib:remaining",
+      "predecessor": "apps/zavorth-desktop-legacy/src/lib (152 remaining entries: annotate-evidence.ts, ansi.ts, artifact-detect.ts, audio-context.ts, ...)",
+      "successor": "apps/zavorth-desktop/src/core",
+      "state": "partial",
+      "evidenceTest": null,
+      "note": "flat lib modules consolidated into core; no per-file audit (deep audit §5)"
+    },
+    {
+      "id": "legacy-lib:session-branch-tree",
+      "predecessor": "apps/zavorth-desktop-legacy/src/lib (1 entries: session-branch-tree.ts)",
+      "successor": "apps/zavorth-desktop/src/core/session",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/branchSession.test.ts",
+      "note": "branchSession in SessionBus"
+    },
+    {
+      "id": "legacy-lib:session-search",
+      "predecessor": "apps/zavorth-desktop-legacy/src/lib (1 entries: session-search.ts)",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/sidebar",
+      "state": "partial",
+      "evidenceTest": "tests/domain/ecosystem/tools/SessionSearchFts5Tool.test.ts",
+      "note": "absorbed by sidebar/palette search; not ported 1:1 (deep audit §2)"
+    },
+    {
+      "id": "legacy-lib:tips",
+      "predecessor": "apps/zavorth-desktop-legacy/src/lib (1 entries: tips)",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/onboarding",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/tips-rotation.test.ts",
+      "note": "onboarding zone absorbs tips; no direct group test"
+    },
+    {
+      "id": "legacy-lib:tour",
+      "predecessor": "apps/zavorth-desktop-legacy/src/lib (1 entries: tour)",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/onboarding",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/polish-embeds-tour-retirement.test.tsx",
+      "note": "onboarding zone absorbs the tour; no direct group test"
+    },
+    {
+      "id": "legacy-store:approval",
+      "predecessor": "apps/zavorth-desktop-legacy/src/store (2 entries: approval-mode.ts, confirm.ts)",
+      "successor": "apps/zavorth-desktop/src/core/approval",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/goals-approvals-e5.test.ts",
+      "note": "approval/confirm stores consolidated; no direct group test"
+    },
+    {
+      "id": "legacy-store:background",
+      "predecessor": "apps/zavorth-desktop-legacy/src/store (4 entries: active-work.ts, agent-notices.ts, ambient.ts, background-delegation.ts)",
+      "successor": "apps/zavorth-desktop/src/core/session",
+      "state": "partial",
+      "evidenceTest": "tests/agents/swarm/BackgroundSwarmManager.test.ts",
+      "note": "background work stores consolidated; no direct group test"
+    },
+    {
+      "id": "legacy-store:composer",
+      "predecessor": "apps/zavorth-desktop-legacy/src/store (7 entries: composer-actions.ts, composer-input-history.ts, composer-popout.ts, composer-queue.ts, ...)",
+      "successor": "apps/zavorth-desktop/src/core/composer",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/composer-drag-ghost.test.ts",
+      "note": "composer state consolidated in core/composer"
+    },
+    {
+      "id": "legacy-store:free-tier",
+      "predecessor": "apps/zavorth-desktop-legacy/src/store (3 entries: billing-block.ts, free-tier-sign-in.ts, free-tier.ts)",
+      "successor": "apps/zavorth-desktop/src/presentation/zones/onboarding",
+      "state": "partial",
+      "evidenceTest": null,
+      "note": "setup/sign-in absorbed by onboarding/ValueHub; billing-specific flow not mapped (deep audit §2) — retire with Cockpit unless a consumer emerges"
+    },
+    {
+      "id": "legacy-store:notifications",
+      "predecessor": "apps/zavorth-desktop-legacy/src/store (1 entries: notifications.ts)",
+      "successor": "apps/zavorth-desktop/src/core/notifications",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/native-notifications.test.tsx",
+      "note": "notification store successor"
+    },
+    {
+      "id": "legacy-store:remaining",
+      "predecessor": "apps/zavorth-desktop-legacy/src/store (153 remaining entries: activity.ts, advisor-escalation.ts, agent-plugins.ts, annotate-evidence-submit.ts, ...)",
+      "successor": "apps/zavorth-desktop/src/core",
+      "state": "partial",
+      "evidenceTest": null,
+      "note": "flat store modules consolidated into core; no per-file audit (deep audit §5)"
+    },
+    {
+      "id": "legacy-store:session",
+      "predecessor": "apps/zavorth-desktop-legacy/src/store (19 entries: session-color.ts, session-control.ts, session-dot-state.ts, session-event-provenance.ts, ...)",
+      "successor": "apps/zavorth-desktop/src/core/session",
+      "state": "partial",
+      "evidenceTest": "apps/zavorth-desktop/tests/bot-session-localization.test.ts",
+      "note": "session stores consolidated; no direct group test"
+    },
+    {
+      "id": "legacy-store:suggestion-providers",
+      "predecessor": "apps/zavorth-desktop-legacy/src/store (1 entries: suggestion-providers)",
+      "successor": "apps/zavorth-desktop/src/core/composer",
+      "state": "ported",
+      "evidenceTest": "apps/zavorth-desktop/tests/composer-suggestions.test.ts",
+      "note": "composer suggestion engine"
     },
     {
       "id": "legacy:agents",
@@ -853,7 +1541,7 @@
       "predecessor": "apps/zavorth-desktop-legacy/src/app/chat",
       "successor": "apps/zavorth-desktop/src/presentation/zones/conversations",
       "state": "ported",
-      "evidenceTest": "apps/zavorth-desktop/tests/chat-forge-bridge.test.ts",
+      "evidenceTest": "apps/zavorth-desktop/tests/chat-a11y-keyboard.test.tsx",
       "note": ""
     },
     {
@@ -941,7 +1629,7 @@
       "predecessor": "apps/zavorth-desktop-legacy/src/app/hud",
       "successor": "apps/zavorth-desktop/src/presentation/shell",
       "state": "ported",
-      "evidenceTest": "apps/zavorth-desktop/tests/model-folders-and-hud.test.tsx",
+      "evidenceTest": "apps/zavorth-desktop/tests/hud-surface-placement.test.ts",
       "note": ""
     },
     {

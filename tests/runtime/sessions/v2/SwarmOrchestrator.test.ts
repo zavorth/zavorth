@@ -80,7 +80,7 @@ describe('SwarmOrchestrator', () => {
         label: 'Command Role',
         systemPrompt: 'No stdin required.',
         command: process.execPath,
-        args: ['-e', 'console.log("ok")'],
+        args: ['-e', 'process.stdout.write("ok\\n")'],
       },
     ], {
       sessionFactory: () => session,

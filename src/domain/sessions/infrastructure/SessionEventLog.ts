@@ -103,6 +103,7 @@ export class SessionEventLog {
         }
       } catch {
         // Skip corrupt trailing line from legacy JSONL files without losing valid events.
+        continue;
       }
     }
     if (parsedEvents.length === 0) {

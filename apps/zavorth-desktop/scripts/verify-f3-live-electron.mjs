@@ -40,23 +40,21 @@ const WebSocket = require('ws');
 
 const selfFilePath = fileURLToPath(import.meta.url);
 if (process.env.ZAVORTH_VERIFY_TSX_READY !== '1') {
-  const repoRootForTsconfig = path.resolve(path.dirname(selfFilePath), '../../..');
-  const rootTsconfig = path.resolve(repoRootForTsconfig, 'tsconfig.json');
-  // Path aliases (@zavorth/config/*) live in tsconfig.base.json since the
-  // tsconfig split; tsx resolves paths from the file TSX_TSCONFIG_PATH names,
-  // so prefer the base config when it exists.
-  const baseTsconfig = path.resolve(repoRootForTsconfig, 'tsconfig.base.json');
-  const effectiveTsconfig = fs.existsSync(baseTsconfig) ? baseTsconfig : rootTsconfig;
+  const repoRootForTsx = path.resolve(path.dirname(selfFilePath), '../../..');
+  // tsconfig.base.json resolves @zavorth/core through the package exports map,
+  // so tsx gets the runtime entry (.mjs) and tsc gets the declaration (.d.ts)
+  // from the same specifier. Running from the repository root makes tsconfig
+  // discovery deterministic; no per-run TSX_TSCONFIG_PATH override is needed.
   try {
     execFileSync(
       process.execPath,
       [...process.execArgv, '--import', 'tsx', selfFilePath, ...process.argv.slice(2)],
       {
         stdio: 'inherit',
+        cwd: repoRootForTsx,
         env: {
           ...process.env,
           ZAVORTH_VERIFY_TSX_READY: '1',
-          TSX_TSCONFIG_PATH: process.env.TSX_TSCONFIG_PATH || effectiveTsconfig,
         },
       },
     );

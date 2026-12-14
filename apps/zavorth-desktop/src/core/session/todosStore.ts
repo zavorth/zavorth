@@ -155,6 +155,7 @@ export function hydrateTodosFromStorage(): void {
     }
   } catch {
     // Storage is a cache; a locked profile only costs a repaint.
+    return;
   }
 }
 
@@ -171,6 +172,7 @@ export function persistTodosToStorage(): void {
     localStorage.setItem(SESSION_TODOS_STORAGE_KEY, JSON.stringify(trimmed));
   } catch {
     // Ignore quota or privacy-mode failures.
+    return;
   }
 }
 

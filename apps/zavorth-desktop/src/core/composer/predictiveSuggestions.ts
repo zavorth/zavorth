@@ -53,6 +53,7 @@ export function setPredictiveCompletionEnabled(enabled: boolean): void {
     localStorage.setItem(STORAGE_KEY, String(enabled));
   } catch {
     // A locked storage profile keeps the feature off, never breaks typing.
+    return;
   }
 }
 

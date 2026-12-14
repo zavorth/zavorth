@@ -150,6 +150,95 @@ const COCKPIT_CLUSTERS = [
   { id: 'infra-gov', members: ['audit', 'logging', 'bootstrap', 'context-engine', 'compat', 'docker-healthcheck', 'entry', 'global-state', 'interactive', 'link-understanding', 'projects', 'runtime-artifacts', 'scripts', 'shared', 'storage', 'templates', 'trajectory', 'utils'], successor: 'src/domain/observability', tokens: ['observability', 'audit'] },
 ];
 
+/**
+ * Deep-audit §5.1 expansion. These groups were previously invisible to the
+ * matrix: the legacy electron tree outside the three named clusters, the flat
+ * lib/store/components modules, and the cockpit SPA internals. Member lists are
+ * derived from the tracked predecessor tree at generation time; `partial` is
+ * the honest state until a group has its own evidence test.
+ */
+const LEGACY_ELECTRON_GROUPS = [
+  { id: 'bootstrap', prefixes: ['bootstrap-'], successor: 'apps/zavorth-desktop/electron/updater', tokens: ['bootstrap'] },
+  { id: 'connection', prefixes: ['connection-'], successor: 'apps/zavorth-desktop/electron/bridge/gateway/ConnectionProfile.ts', tokens: ['connection'] },
+  { id: 'desktop', prefixes: ['desktop-'], successor: 'apps/zavorth-desktop/electron/updater', tokens: ['desktop'] },
+  { id: 'gateway', prefixes: ['gateway-'], successor: 'apps/zavorth-desktop/electron/bridge/gateway', tokens: ['gateway'] },
+  { id: 'hud', prefixes: ['hud-'], successor: 'apps/zavorth-desktop/electron/bridge/HudGameOverlay.ts', tokens: ['hud'] },
+  { id: 'oauth', prefixes: ['oauth-'], successor: 'apps/zavorth-desktop/electron/bridge/gateway/NativeOAuth.ts', tokens: ['oauth'] },
+  { id: 'pool', prefixes: ['pool-'], successor: 'apps/zavorth-desktop/electron/bridge/gateway/ProfileBackendManager.ts', tokens: ['pool'] },
+  { id: 'profile', prefixes: ['profile-'], successor: 'apps/zavorth-desktop/electron/bridge/gateway/DesktopProfileRegistry.ts', tokens: ['profile'] },
+  { id: 'remote', prefixes: ['remote-'], successor: 'apps/zavorth-desktop/electron/bridge/gateway/RemoteLifecycle.ts', tokens: ['remote'] },
+  { id: 'ssh', prefixes: ['ssh-'], successor: 'apps/zavorth-desktop/electron/bridge/gateway/SshConnection.ts', tokens: ['ssh'] },
+  { id: 'terminal', prefixes: ['terminal-'], successor: 'apps/zavorth-desktop/electron/bridge/TerminalPtyBridge.ts', tokens: ['terminal'] },
+  { id: 'update', prefixes: ['update-'], successor: 'apps/zavorth-desktop/electron/updater', tokens: ['update'] },
+  { id: 'voice', prefixes: ['voice-'], successor: 'apps/zavorth-desktop/electron/bridge/VoiceDictationBridge.ts', tokens: ['voice'] },
+  { id: 'window', prefixes: ['window'], successor: 'apps/zavorth-desktop/electron/surfaces/SurfaceWindowManager.ts', tokens: ['window'] },
+  { id: 'wake', prefixes: ['wake-'], successor: 'apps/zavorth-desktop/electron/surfaces/wake-indicator-window.ts', tokens: ['wake'] },
+  { id: 'pet', prefixes: ['pet-'], successor: 'apps/zavorth-desktop/electron/surfaces/pet-overlay-ipc.ts', tokens: ['pet'] },
+  { id: 'island', prefixes: ['island-'], successor: 'apps/zavorth-desktop/electron/surfaces/island-window-controller.ts', tokens: ['island'] },
+  { id: 'quick-entry', prefixes: ['quick-'], successor: 'apps/zavorth-desktop/electron/surfaces/quick-entry.ts', tokens: ['quick'] },
+  { id: 'git', prefixes: ['git-'], successor: 'apps/zavorth-desktop/electron/bridge/WorkspaceGitDiff.ts', tokens: ['git'] },
+  { id: 'provider', prefixes: ['provider-'], successor: 'apps/zavorth-desktop/electron/bridge/ProviderRadarBridge.ts', tokens: ['provider'] },
+  { id: 'session', prefixes: ['session-'], successor: 'apps/zavorth-desktop/src/core/session', tokens: ['session'] },
+  { id: 'plugin', prefixes: ['plugin-'], successor: 'apps/zavorth-desktop/src/presentation/zones/plugins', tokens: ['plugin'] },
+  { id: 'browser', prefixes: ['browser-'], successor: 'apps/zavorth-desktop/electron/bridge/BrowserNativeBridge.ts', tokens: ['browser'] },
+  { id: 'shell', prefixes: ['shell-'], successor: 'apps/zavorth-desktop/src/presentation/shell', tokens: ['shell'] },
+  { id: 'chat', prefixes: ['chat-'], successor: 'apps/zavorth-desktop/src/presentation/zones/conversations', tokens: ['chat'] },
+  { id: 'workspace', prefixes: ['workspace-'], successor: 'apps/zavorth-desktop/src/presentation/zones/workspace', tokens: ['workspace'] },
+  { id: 'app', prefixes: ['app-'], successor: 'apps/zavorth-desktop/electron', tokens: ['app'] },
+];
+
+const LEGACY_LIB_GROUPS = [
+  { id: 'preview-annotate', prefixes: ['preview-annotate'], successor: 'apps/zavorth-desktop/src/core/workspace/previewOverlayStore.ts', tokens: ['annotate'], note: 'annotation stack in previewOverlayStore (deep audit §2)' },
+  { id: 'preview-act', prefixes: ['preview-act'], successor: 'apps/zavorth-desktop/src/core/workspace/previewOverlayStore.ts', tokens: ['preview-act'], note: 'preview actions in previewOverlayStore (deep audit §2)' },
+  { id: 'chat-messages', prefixes: ['chat-messages'], successor: 'apps/zavorth-desktop/src/core/conversation', tokens: ['chat-messages'], forcePartial: true, note: 'conversation rendering consolidated; no direct group test' },
+  { id: 'keybinds', prefixes: ['keybinds'], successor: 'apps/zavorth-desktop/src/core/keybinds', tokens: ['keybind'], note: 'keybind registry in core/keybinds' },
+  { id: 'find-in-page', prefixes: ['find-in-page'], successor: 'apps/zavorth-desktop/src/presentation/shell', tokens: ['find-bar', 'scoped-find'], note: 'FindBar in shell; exercised live' },
+  { id: 'session-branch-tree', prefixes: ['session-branch-tree'], successor: 'apps/zavorth-desktop/src/core/session', tokens: ['branch-session', 'branchsession'], note: 'branchSession in SessionBus' },
+  { id: 'session-search', prefixes: ['session-search'], successor: 'apps/zavorth-desktop/src/presentation/zones/sidebar', tokens: ['session-search'], forcePartial: true, note: 'absorbed by sidebar/palette search; not ported 1:1 (deep audit §2)' },
+  { id: 'ghost-streamer', prefixes: ['ghost'], successor: 'apps/zavorth-desktop/src/core/workbench', tokens: ['ghost'], forcePartial: true, note: 'GhostStreamer successor exists; no direct evidence test' },
+  { id: 'tour', prefixes: ['tour'], successor: 'apps/zavorth-desktop/src/presentation/zones/onboarding', tokens: ['tour'], forcePartial: true, note: 'onboarding zone absorbs the tour; no direct group test' },
+  { id: 'tips', prefixes: ['tips'], successor: 'apps/zavorth-desktop/src/presentation/zones/onboarding', tokens: ['tips'], forcePartial: true, note: 'onboarding zone absorbs tips; no direct group test' },
+];
+
+const LEGACY_STORE_GROUPS = [
+  { id: 'suggestion-providers', prefixes: ['suggestion-providers'], successor: 'apps/zavorth-desktop/src/core/composer', tokens: ['suggestion'], note: 'composer suggestion engine' },
+  { id: 'composer', prefixes: ['composer'], successor: 'apps/zavorth-desktop/src/core/composer', tokens: ['composer'], note: 'composer state consolidated in core/composer' },
+  { id: 'session', prefixes: ['session'], successor: 'apps/zavorth-desktop/src/core/session', tokens: ['session'], forcePartial: true, note: 'session stores consolidated; no direct group test' },
+  { id: 'approval', prefixes: ['approval', 'confirm'], successor: 'apps/zavorth-desktop/src/core/approval', tokens: ['approval'], forcePartial: true, note: 'approval/confirm stores consolidated; no direct group test' },
+  { id: 'free-tier', prefixes: ['free-tier', 'billing'], successor: 'apps/zavorth-desktop/src/presentation/zones/onboarding', tokens: ['free-tier'], forcePartial: true, note: 'setup/sign-in absorbed by onboarding/ValueHub; billing-specific flow not mapped (deep audit §2) — retire with Cockpit unless a consumer emerges' },
+  { id: 'background', prefixes: ['background', 'active-work', 'agent-notices', 'ambient'], successor: 'apps/zavorth-desktop/src/core/session', tokens: ['background'], forcePartial: true, note: 'background work stores consolidated; no direct group test' },
+  { id: 'notifications', prefixes: ['notifications'], successor: 'apps/zavorth-desktop/src/core/notifications', tokens: ['notification'], note: 'notification store successor' },
+];
+
+const LEGACY_COMPONENT_GROUPS = [
+  { id: 'assistant-ui', prefixes: ['assistant-ui'], state: 'not-applicable', note: 'library replacement: @zavorth/ui chat stack + conversation zones; not a file-level port (deep audit §2)' },
+  { id: 'ui', prefixes: ['ui'], successor: 'packages/zavorth-ui/src', tokens: ['ui'], forcePartial: true, note: 'design-system successor; internal components consolidated, not ported file by file' },
+  { id: 'pane-shell', prefixes: ['pane-shell'], successor: 'apps/zavorth-desktop/src/presentation/shell', tokens: ['shell'], forcePartial: true, note: 'pane shell consolidated into presentation/shell' },
+  { id: 'chat', prefixes: ['chat'], successor: 'apps/zavorth-desktop/src/presentation/zones/conversations', tokens: ['chat'], note: 'conversation zones' },
+  { id: 'pet', prefixes: ['pet'], successor: 'apps/zavorth-desktop/src/app/pet-overlay', tokens: ['pet'], note: 'pet overlay surface' },
+  { id: 'onboarding-chat', prefixes: ['onboarding-chat'], successor: 'apps/zavorth-desktop/src/presentation/zones/onboarding', tokens: ['onboarding'], forcePartial: true, note: 'onboarding zone absorbs the chat; no direct group test' },
+  { id: 'intro-reveal', prefixes: ['intro-reveal'], successor: 'apps/zavorth-desktop/src/presentation/zones/onboarding', tokens: ['intro'], note: 'intro reveal surface' },
+  { id: 'tips', prefixes: ['tips'], successor: 'apps/zavorth-desktop/src/presentation/zones/onboarding', tokens: ['tips'], forcePartial: true, note: 'onboarding zone absorbs tips; no direct group test' },
+  { id: 'onboarding', prefixes: ['onboarding'], successor: 'apps/zavorth-desktop/src/presentation/zones/onboarding', tokens: ['onboarding'], note: 'onboarding zone' },
+  { id: 'free-tier', prefixes: ['free-tier'], successor: 'apps/zavorth-desktop/src/presentation/zones/onboarding', tokens: ['free-tier'], forcePartial: true, note: 'free-tier setup/billing flow absorbed partially by onboarding/ValueHub; retire with Cockpit unless a consumer emerges (deep audit §2)' },
+  { id: 'idle-mount', prefixes: ['idle-mount'], state: 'not-applicable', note: 'retired: lazy/Suspense covers deferred mount with no functional gap (deep audit §2)' },
+  { id: 'backdrop', prefixes: ['backdrop', 'particles'], successor: 'apps/zavorth-desktop/src/presentation/shell', tokens: ['backdrop'], forcePartial: true, note: 'decorative surfaces consolidated into shell' },
+  { id: 'extensions', prefixes: ['extensions'], successor: 'apps/zavorth-desktop/src/presentation/shell', tokens: ['extension'], forcePartial: true, note: 'component extensions consolidated into shell' },
+  { id: 'boot-failure', prefixes: ['boot-failure', 'desktop-install-overlay', 'gateway-connecting-overlay'], successor: 'apps/zavorth-desktop/electron/updater/bootstrap-failure-copy.ts', tokens: ['boot-failure'], note: 'boot failure copy / install overlay consolidated into updater' },
+  { id: 'find-bar', prefixes: ['find-bar'], successor: 'apps/zavorth-desktop/src/presentation/shell', tokens: ['find-bar'], note: 'FindBar in shell; exercised live' },
+  { id: 'pdf-viewer', prefixes: ['pdf-viewer'], successor: 'apps/zavorth-desktop/src/presentation/zones/studio/viewers/StudioPdfViewer.tsx', tokens: ['pdf'], forcePartial: true, note: 'StudioPdfViewer successor exists; no direct evidence test found' },
+  { id: 'prompt-overlays', prefixes: ['prompt-overlays'], successor: 'apps/zavorth-desktop/src/presentation/shell', tokens: ['prompt'], forcePartial: true, note: 'prompt overlays consolidated into shell' },
+  { id: 'model-picker', prefixes: ['model-picker', 'model-visibility'], successor: 'apps/zavorth-desktop/src/presentation/zones/capabilities', tokens: ['model-picker'], forcePartial: true, note: 'capabilities zone absorbs model pickers; no direct group test' },
+  { id: 'session-picker', prefixes: ['session-picker'], successor: 'apps/zavorth-desktop/src/presentation/zones/conversations', tokens: ['session-picker'], forcePartial: true, note: 'conversations zone absorbs the session picker' },
+  { id: 'notifications', prefixes: ['notifications'], successor: 'apps/zavorth-desktop/src/core/notifications', tokens: ['notification'], forcePartial: true, note: 'notification surface consolidated into core/notifications' },
+];
+
+const COCKPIT_SOURCE_EXTRAS = [
+  { id: 'utils', successor: 'src/utils', tokens: ['utils'], forcePartial: true, note: 'canonical utilities in src/utils; cockpit helpers not ported file by file (deep audit §3)' },
+  { id: 'types', state: 'not-applicable', note: 'type-only declarations; canonical contracts live in packages/zavorth-core and src/contracts' },
+  { id: 'test-harness', prefixes: ['test-fixtures', 'test-helpers', 'test-utils'], state: 'not-applicable', note: 'test-only harness retires with Cockpit at Fase 6' },
+];
+
 const rows = [];
 
 function pushRow(row) {
@@ -167,6 +256,70 @@ function stateFor(successor, tokens, forcedState) {
   if (forcedState) return forcedState;
   if (!successor || !exists(successor)) return 'missing';
   return findEvidence(tokens) ? 'ported' : 'partial';
+}
+
+function isTestEntry(name) {
+  return /\.(test|spec)\./.test(name) || name.endsWith('.d.ts');
+}
+
+function summarizeMembers(members) {
+  return members.length <= 4 ? members.join(', ') : `${members.slice(0, 4).join(', ')}, ...`;
+}
+
+function stateForGroup(successorOk, evidence, group) {
+  if (!successorOk) return 'missing';
+  if (group.forcePartial) return 'partial';
+  return evidence ? 'ported' : 'partial';
+}
+
+/**
+ * Emits one row per functional group and one row for the unassigned remainder.
+ * Groups are matched by prefix against the tracked predecessor entries, so the
+ * matrix cannot silently drop a new module: it lands in the remainder row.
+ */
+function pushGroupedRows({ kind, dirRel, entries, groups, remainderSuccessor, remainderNote, assigned = new Set() }) {
+  for (const group of groups) {
+    const members = entries.filter(
+      (name) => !assigned.has(name) && group.prefixes.some((prefix) => name.toLowerCase().startsWith(prefix)),
+    );
+    for (const name of members) assigned.add(name);
+    if (!members.length) continue;
+
+    const predecessor = `${dirRel} (${members.length} entries: ${summarizeMembers(members)})`;
+    if (group.state === 'not-applicable') {
+      pushRow({
+        id: `${kind}:${group.id}`,
+        predecessor,
+        successor: null,
+        state: 'not-applicable',
+        note: group.note ?? '',
+      });
+      continue;
+    }
+
+    const successorOk = exists(group.successor);
+    const evidence = successorOk ? findEvidence(group.tokens ?? [group.id]) : null;
+    pushRow({
+      id: `${kind}:${group.id}`,
+      predecessor,
+      successor: successorOk ? group.successor : null,
+      state: stateForGroup(successorOk, evidence, group),
+      evidenceTest: evidence,
+      note: successorOk ? (group.note ?? '') : 'mapped successor path not found in tree',
+    });
+  }
+
+  if (!remainderSuccessor) return;
+  const remainder = entries.filter((name) => !assigned.has(name));
+  if (!remainder.length) return;
+  const successorOk = exists(remainderSuccessor);
+  pushRow({
+    id: `${kind}:remaining`,
+    predecessor: `${dirRel} (${remainder.length} remaining entries: ${summarizeMembers(remainder)})`,
+    successor: successorOk ? remainderSuccessor : null,
+    state: successorOk ? 'partial' : 'missing',
+    note: successorOk ? (remainderNote ?? 'consolidated remainder; no per-file audit') : 'mapped successor path not found in tree',
+  });
 }
 
 // --- Legacy app surfaces ---
@@ -220,6 +373,55 @@ for (const cluster of electronClusters) {
   });
 }
 
+// --- Legacy electron functional prefixes + flat legacy groups (deep audit §5.1) ---
+const electronAssigned = new Set();
+for (const cluster of electronClusters) {
+  for (const member of cluster.members) {
+    if (!isTestEntry(member)) electronAssigned.add(member);
+  }
+}
+pushGroupedRows({
+  kind: 'legacy-electron',
+  dirRel: 'apps/zavorth-desktop-legacy/electron',
+  entries: electronNames.filter((name) => !isTestEntry(name)),
+  groups: LEGACY_ELECTRON_GROUPS.map((group) => ({ ...group, forcePartial: true })),
+  remainderSuccessor: 'apps/zavorth-desktop/electron/bridge',
+  remainderNote: 'remaining electron entries consolidated into bridge; not audited item by item (deep audit §2)',
+  assigned: electronAssigned,
+});
+
+const legacyTreeEntries = (relDir) =>
+  topEntries(path.join(repoRoot, relDir))
+    .map((entry) => entry.name)
+    .filter((name) => !isTestEntry(name));
+
+pushGroupedRows({
+  kind: 'legacy-lib',
+  dirRel: 'apps/zavorth-desktop-legacy/src/lib',
+  entries: legacyTreeEntries('apps/zavorth-desktop-legacy/src/lib'),
+  groups: LEGACY_LIB_GROUPS,
+  remainderSuccessor: 'apps/zavorth-desktop/src/core',
+  remainderNote: 'flat lib modules consolidated into core; no per-file audit (deep audit §5)',
+});
+
+pushGroupedRows({
+  kind: 'legacy-store',
+  dirRel: 'apps/zavorth-desktop-legacy/src/store',
+  entries: legacyTreeEntries('apps/zavorth-desktop-legacy/src/store'),
+  groups: LEGACY_STORE_GROUPS,
+  remainderSuccessor: 'apps/zavorth-desktop/src/core',
+  remainderNote: 'flat store modules consolidated into core; no per-file audit (deep audit §5)',
+});
+
+pushGroupedRows({
+  kind: 'legacy-components',
+  dirRel: 'apps/zavorth-desktop-legacy/src/components',
+  entries: legacyTreeEntries('apps/zavorth-desktop-legacy/src/components'),
+  groups: LEGACY_COMPONENT_GROUPS,
+  remainderSuccessor: 'apps/zavorth-desktop/src/presentation/shell',
+  remainderNote: 'flat component modules consolidated into shell; no per-file audit (deep audit §5)',
+});
+
 // --- Cockpit backend clusters ---
 for (const cluster of COCKPIT_CLUSTERS) {
   const membersPresent = cluster.members.filter((m) => exists(`apps/zavorth-cockpit/src/${m}`));
@@ -233,6 +435,35 @@ for (const cluster of COCKPIT_CLUSTERS) {
     state: successorOk ? (evidence ? 'ported' : 'partial') : 'missing',
     evidenceTest: evidence,
     note: successorOk ? 'canonical successor per cockpit-inventory.md' : 'mapped successor path not found in tree',
+  });
+}
+
+// --- Cockpit source extras omitted from the 12 clusters (deep audit §3) ---
+for (const group of COCKPIT_SOURCE_EXTRAS) {
+  const members = group.prefixes
+    ? group.prefixes.filter((name) => exists(`apps/zavorth-cockpit/src/${name}`))
+    : [group.id].filter((name) => exists(`apps/zavorth-cockpit/src/${name}`));
+  if (!members.length) continue;
+  const predecessor = `apps/zavorth-cockpit/src (${members.join(', ')})`;
+  if (group.state === 'not-applicable') {
+    pushRow({
+      id: `cockpit-src:${group.id}`,
+      predecessor,
+      successor: null,
+      state: 'not-applicable',
+      note: group.note ?? '',
+    });
+    continue;
+  }
+  const successorOk = exists(group.successor);
+  const evidence = successorOk ? findEvidence(group.tokens ?? [group.id]) : null;
+  pushRow({
+    id: `cockpit-src:${group.id}`,
+    predecessor,
+    successor: successorOk ? group.successor : null,
+    state: stateForGroup(successorOk, evidence, group),
+    evidenceTest: evidence,
+    note: successorOk ? (group.note ?? '') : 'mapped successor path not found in tree',
   });
 }
 
@@ -314,6 +545,38 @@ for (const entry of topEntries(cockpitPagesDir)) {
     note: mapped
       ? `inventory category ${mapped.category}`
       : 'unclassified page — classify in Fase 3 per inventory Part 1',
+  });
+}
+
+// --- Cockpit ui/src internals (non-pages): explicit retirement rows ---
+const cockpitUiSrcDir = path.join(repoRoot, 'apps/zavorth-cockpit/ui/src');
+for (const entry of topEntries(cockpitUiSrcDir)) {
+  if (!entry.isDir || entry.name === 'node_modules' || entry.name === 'pages') continue;
+  const fileCount = walk(path.join(cockpitUiSrcDir, entry.name)).length;
+  const internalNote =
+    entry.name === 'i18n'
+      ? 'cockpit locale internals retire with Cockpit; canonical catalogs live in packages/zavorth-ui'
+      : entry.name === 'e2e' || entry.name === 'test-helpers' || entry.name === 'solid-smoke'
+        ? 'test-only harness retires with Cockpit at Fase 6'
+        : entry.name === 'assets' || entry.name === 'styles'
+          ? 'presentation assets retire with Cockpit; canonical tokens/styles live in packages/zavorth-ui'
+          : 'SPA internal retires with Cockpit at Fase 6; page-level parity is proven by cockpit-ui:* rows';
+  pushRow({
+    id: `cockpit-ui-internals:${entry.name}`,
+    predecessor: `apps/zavorth-cockpit/ui/src/${entry.name} (${fileCount} files)`,
+    successor: null,
+    state: 'not-applicable',
+    note: internalNote,
+  });
+}
+const cockpitUiRootFiles = topEntries(cockpitUiSrcDir).filter((entry) => !entry.isDir);
+if (cockpitUiRootFiles.length > 0) {
+  pushRow({
+    id: 'cockpit-ui-internals:root-entrypoints',
+    predecessor: `apps/zavorth-cockpit/ui/src (${cockpitUiRootFiles.length} top-level files: ${summarizeMembers(cockpitUiRootFiles.map((entry) => entry.name))})`,
+    successor: null,
+    state: 'not-applicable',
+    note: 'SPA bootstrap/routing internals retire with Cockpit at Fase 6; page-level parity is proven by cockpit-ui:* rows',
   });
 }
 

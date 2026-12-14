@@ -9,6 +9,7 @@ import type {
   SmartDecisionAdvisor,
   SmartDecisionInput,
 } from './SmartDecisionAdvisor.js';
+import { logger } from '../../../../logger.js';
 import {
   SURFACE_DECISION_TYPES,
   surfaceChoiceToUnified,
@@ -69,7 +70,7 @@ function persistReceiptIsolated(record: () => void, context: string): void {
   try {
     record();
   } catch (error) {
-    console.error(
+    logger.warn(
       `[SurfaceDecisionSpine] Failed to persist decision receipt (${context}): ${
         error instanceof Error ? error.message : String(error)
       }`,

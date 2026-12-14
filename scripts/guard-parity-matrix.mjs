@@ -7,6 +7,13 @@
  * evidence test (partial) grows past the committed baselines. Lowering a
  * category means regenerating the matrix (scripts/generate-parity-matrix.mjs)
  * and updating the baseline here in the same commit as the cleanup.
+ *
+ * 2026-12-14 (deep audit §5.1): the matrix now enumerates the legacy electron
+ * functional prefixes, the flat lib/store/components groups, and the cockpit
+ * ui/src internals that were previously invisible. Those groups are `partial`
+ * by design until they receive item-by-item evidence; the partial baseline
+ * moved from 1 to 55 with that justification. MIN_ROWS is a coverage floor so
+ * a future regeneration cannot delete internal rows to make the counts green.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,8 +27,10 @@ const matrixPath = path.join(scanBase, 'docs/migration/parity-matrix.json');
 
 const BASELINE = {
   missing: 0,
-  partial: 1,
+  // Deep audit §5.1: internal clusters are explicit and honestly partial.
+  partial: 55,
 };
+const MIN_ROWS = 233;
 
 const VALID_STATES = new Set(['ported', 'partial', 'missing', 'not-applicable']);
 
@@ -57,6 +66,11 @@ for (const row of rows) {
 }
 
 let failed = problems.length > 0;
+const enforceCoverageFloor = !process.argv[2];
+if (enforceCoverageFloor && rows.length < MIN_ROWS) {
+  failed = true;
+  console.log(`  [FLOOR] total rows: ${rows.length} / minimum ${MIN_ROWS}`);
+}
 console.log('[parity-matrix] counts vs baseline:');
 for (const [kind, baseline] of Object.entries(BASELINE)) {
   const actual = counts[kind];

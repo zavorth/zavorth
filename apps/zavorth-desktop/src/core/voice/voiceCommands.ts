@@ -145,5 +145,6 @@ export function setWakeWordEnabled(enabled: boolean): void {
     localStorage.setItem(VOICE_WAKE_PREF_KEY, enabled ? '1' : '0');
   } catch {
     // Locked storage keeps the feature off rather than breaking the menu.
+    return;
   }
 }

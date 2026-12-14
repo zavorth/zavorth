@@ -1,4 +1,5 @@
 import type { ApprovalTransportKind } from '@zavorth/core';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export interface ApprovalTransportResolutionInput {
   readonly surface?: string | null;
@@ -27,10 +28,10 @@ export function resolveApprovalTransportKind(
   }
   if (
     input.isAsyncChannel === true ||
-    surface === 'telegram' ||
-    surface === 'discord' ||
-    surface === 'slack' ||
-    surface === 'whatsapp'
+    surface === CHANNEL_IDS.telegram ||
+    surface === CHANNEL_IDS.discord ||
+    surface === CHANNEL_IDS.slack ||
+    surface === CHANNEL_IDS.whatsapp
   ) {
     return 'async_channel';
   }
