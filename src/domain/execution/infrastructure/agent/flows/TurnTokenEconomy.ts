@@ -16,8 +16,10 @@ import { resolveToolDeclarativeMetadata } from '../../../../../domain/ecosystem/
  *   3 declared exposure 'always'
  *   4 declared read_only
  *   5 everything else (re-activatable through the catalog meta-tools)
- * Protected and intent tools are never dropped; every other tier can be
- * compacted first and dropped only when the budget still does not fit.
+ * Nothing is dropped before it is compacted, and only the unclassified tail
+ * (rank beyond `dropOnlyBeyondRank`) is ever dropped: declared governance
+ * surfaces, read/write abilities and intent tools are kept and overflow is
+ * reported instead of hidden.
  */
 
 export type TokenEconomyArea = 'prompt' | 'tools' | 'history' | 'intraTurn';
@@ -182,6 +184,13 @@ export type ToolSchemaBudgetOptions = {
   readonly propertyDescriptionChars?: number;
   /** Explicit priority (lower wins). Defaults to the declared-metadata order. */
   readonly rankOf?: (tool: ToolDefinition) => number;
+  /**
+   * Only tools ranked beyond this are ever dropped (default 4 = the
+   * unclassified tail). Declared governance surfaces, read/write abilities and
+   * intent tools are compacted instead: the budget must never remove a
+   * feature the prompt still advertises.
+   */
+  readonly dropOnlyBeyondRank?: number;
 };
 
 export type ToolSchemaBudgetReceipt = {
@@ -236,6 +245,7 @@ export function applyToolSchemaBudget(
     .map((tool, index) => ({ tool, index, rank: rankOf(tool) }))
     .sort((a, b) => a.rank - b.rank || a.index - b.index);
 
+  const dropOnlyBeyondRank = options.dropOnlyBeyondRank ?? 4;
   const decisions = new Map<number, { keep: 'full' | 'compacted' | 'dropped'; compacted?: ToolDefinition; cost: number }>();
   let used = 0;
   for (const entry of ordered) {
@@ -250,8 +260,14 @@ export function applyToolSchemaBudget(
       propertyDescriptionChars: options.propertyDescriptionChars,
     });
     const compactedCost = cost(compacted);
-    const mustKeep = protectedNames.has(entry.tool.name) || intentNames.has(entry.tool.name);
-    if (used + compactedCost <= budgetChars || mustKeep) {
+    // A tool may only be dropped when it is both unclassified and not named
+    // by this turn; everything else is kept (compacted) and overflow is
+    // reported honestly.
+    const droppable =
+      entry.rank > dropOnlyBeyondRank
+      && !protectedNames.has(entry.tool.name)
+      && !intentNames.has(entry.tool.name);
+    if (used + compactedCost <= budgetChars || !droppable) {
       decisions.set(entry.index, { keep: 'compacted', compacted, cost: compactedCost });
       used += compactedCost;
       continue;

@@ -384,23 +384,37 @@ export class CanonicalToolExtractionPipeline {
       }
 
       if (section.mode === 'invoke-attr-kv-args') {
+        const openTags = [section.open, ...(section.openAlternatives ?? [])];
+        const closeTags = [section.close, ...(section.closeAlternatives ?? [])];
+        const findEarliest = (tags: readonly string[], from: number): { index: number; tag: string } | null => {
+          let best: { index: number; tag: string } | null = null;
+          for (const tag of tags) {
+            const index = text.indexOf(tag, from);
+            if (index >= 0 && (best === null || index < best.index)) {
+              best = { index, tag };
+            }
+          }
+          return best;
+        };
         let searchIndex = 0;
         while (searchIndex < text.length) {
-          const openIdx = text.indexOf(section.open, searchIndex);
-          if (openIdx < 0) break;
-          const tagEnd = text.indexOf('>', openIdx + section.open.length);
+          const opened = findEarliest(openTags, searchIndex);
+          if (!opened) break;
+          const openIdx = opened.index;
+          const tagEnd = text.indexOf('>', openIdx + opened.tag.length);
           if (tagEnd < 0) break;
-          const closeIdx = text.indexOf(section.close, tagEnd);
-          if (closeIdx < 0) break;
-          const snippet = text.substring(openIdx, closeIdx + section.close.length);
-          searchIndex = closeIdx + section.close.length;
+          const closed = findEarliest(closeTags, tagEnd);
+          if (!closed) break;
+          const closeIdx = closed.index;
+          const snippet = text.substring(openIdx, closeIdx + closed.tag.length);
+          searchIndex = closeIdx + closed.tag.length;
           if (rawSnippets.includes(snippet)) continue;
 
           // Search up to the invoke close: malformed emissions may swallow
           // the attribute's closing quote into following markup, so the
           // well-formed tag slice alone may contain no closing quote.
           const attrSegment = text.substring(openIdx, Math.min(closeIdx, openIdx + 300));
-          const nameMatch = /name\s*=\s*"([^"]*)"/.exec(attrSegment);
+          const nameMatch = /name\s*=\s*"?([^"\s<>]*)"?/.exec(attrSegment);
           // Malformed emissions can swallow the closing quote into following
           // markup ('name="workspace.write</name>...'); the name ends at '<'.
           const rawName = (nameMatch?.[1] ?? '').split('<')[0].trim();
@@ -412,7 +426,7 @@ export class CanonicalToolExtractionPipeline {
           let pair: RegExpExecArray | null;
           while ((pair = pairRegex.exec(inner)) !== null) {
             const key = pair[1];
-            if (!key || key === 'invoke' || key === 'tool_call') continue;
+            if (!key || key === 'invoke' || key === 'tool' || key === 'tool_call') continue;
             parameters[key] = section.valueCoercion === 'string' ? pair[2].trim() : parseArgKeyValue(pair[2]);
           }
           // Variant: a single <parameters>{json}</parameters> body

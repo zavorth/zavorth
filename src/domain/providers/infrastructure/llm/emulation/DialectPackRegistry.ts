@@ -47,6 +47,10 @@ export type ToolDialectSectionMode =
 export interface ToolDialectSection {
   readonly open: string;
   readonly close: string;
+  /** Additional accepted opening spellings (first match in the text wins). */
+  readonly openAlternatives?: readonly string[];
+  /** Additional accepted closing spellings (earliest after the opening wins). */
+  readonly closeAlternatives?: readonly string[];
   readonly mode: ToolDialectSectionMode;
   readonly nameTag?: string;
   readonly argsTag?: string;
