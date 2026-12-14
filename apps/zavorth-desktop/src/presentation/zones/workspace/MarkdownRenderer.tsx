@@ -100,8 +100,8 @@ function markdownRendererPropsEqual(previous: MarkdownRendererProps, next: Markd
     const after = next[key];
     if (before === after) continue;
     if (key === 'widgetIds' || key === 'attachments') {
-      const a = [...(before ?? [])];
-      const b = [...(after ?? [])];
+      const a = [...((before as readonly unknown[] | undefined) ?? [])];
+      const b = [...((after as readonly unknown[] | undefined) ?? [])];
       if (a.length === b.length && a.every((value, index) => value === b[index])) continue;
       return false;
     }

@@ -1,6 +1,21 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
+
+/**
+ * Canonical LaTeX source for one expression, with the delimiters it was
+ * authored under, so "copy as LaTeX" round-trips back into any renderer.
+ */
+export function formatMathSource(expression: string, display: boolean): string {
+  const cleaned = expression.trim();
+  return display ? `$$${cleaned}$$` : `$${cleaned}$`;
+}
+
+function copyMathSource(text: string): void {
+  if (typeof navigator !== 'undefined' && navigator.clipboard) {
+    void navigator.clipboard.writeText(text);
+  }
+}
 
 export interface MathExpressionProps {
   readonly expression: string;
@@ -58,6 +73,7 @@ export const MathExpression: React.FC<MathExpressionProps> = ({
   expression,
   display = false,
 }) => {
+  const [copied, setCopied] = useState(false);
   const renderedHtml = useMemo(() => {
     const cleaned = expression.trim();
     if (!cleaned) return '';
@@ -74,13 +90,31 @@ export const MathExpression: React.FC<MathExpressionProps> = ({
     }
   }, [expression, display]);
 
+  const copyButton = display ? (
+    <button
+      type="button"
+      data-testid="math-expression-copy"
+      title="Copy as LaTeX"
+      aria-label="Copy as LaTeX"
+      onClick={() => {
+        copyMathSource(formatMathSource(expression, true));
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      }}
+      className="absolute right-1 top-1 rounded-md px-1.5 py-0.5 text-[10px] leading-none text-zv-muted opacity-0 transition-opacity hover:bg-zv-hover hover:text-zv-primary focus-visible:opacity-100 group-hover/math:opacity-100 cursor-pointer"
+    >
+      {copied ? 'Copied' : 'Copy LaTeX'}
+    </button>
+  ) : null;
+
   if (!renderedHtml) {
     const fallback = formatMathExpressionText(expression);
     return display ? (
       <div
         data-testid="math-expression-block"
-        className="my-3 overflow-x-auto py-1 text-center font-serif text-[15px] text-zv-primary"
+        className="group/math relative my-3 overflow-x-auto py-1 text-center font-serif text-[15px] text-zv-primary"
       >
+        {copyButton}
         {fallback}
       </div>
     ) : (
@@ -97,9 +131,11 @@ export const MathExpression: React.FC<MathExpressionProps> = ({
     return (
       <div
         data-testid="math-expression-block"
-        className="my-3 overflow-x-auto py-1 text-center text-[15.5px] text-zv-primary [&_.katex-display]:m-0"
-        dangerouslySetInnerHTML={{ __html: renderedHtml }}
-      />
+        className="group/math relative my-3 overflow-x-auto py-1 text-center text-[15.5px] text-zv-primary [&_.katex-display]:m-0"
+      >
+        {copyButton}
+        <div dangerouslySetInnerHTML={{ __html: renderedHtml }} />
+      </div>
     );
   }
 

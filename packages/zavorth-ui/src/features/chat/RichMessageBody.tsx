@@ -2390,14 +2390,14 @@ function richMessageBodyPropsEqual(previous: RichMessageBodyProps, next: RichMes
     const after = next[key];
     if (before === after) continue;
     if (key === 'widgetIds') {
-      const a = [...(before ?? [])];
-      const b = [...(after ?? [])];
+      const a = [...((before as readonly string[] | undefined) ?? [])];
+      const b = [...((after as readonly string[] | undefined) ?? [])];
       if (a.length === b.length && a.every((value, index) => value === b[index])) continue;
       return false;
     }
     if (key === 'attachments') {
-      const a = [...(before ?? [])];
-      const b = [...(after ?? [])];
+      const a = [...((before as readonly ChatAttachment[] | undefined) ?? [])];
+      const b = [...((after as readonly ChatAttachment[] | undefined) ?? [])];
       if (a.length === b.length && a.every((value, index) => value === b[index])) continue;
       return false;
     }

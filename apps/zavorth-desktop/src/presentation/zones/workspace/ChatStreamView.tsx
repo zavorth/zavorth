@@ -548,6 +548,20 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const isSpeakingNarration = useStore($isSpeakingNarration);
   const lastNarratedMsgIdRef = useRef<string | null>(null);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+  // Messages shown as exact raw source instead of rendered rich content
+  // (the "ver bruto" toggle in each message's more-menu).
+  const [rawViewMessageIds, setRawViewMessageIds] = useState<ReadonlySet<string>>(new Set());
+  const toggleRawView = useCallback((messageId: string) => {
+    setRawViewMessageIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(messageId)) {
+        next.delete(messageId);
+      } else {
+        next.add(messageId);
+      }
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     if (!isSpeakingNarration && speakingMessageId !== null) {
@@ -2696,6 +2710,14 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 
                         {/* Structured Markdown + Rich Media + Inline PrismUI Body */}
                         {hasAssistantBody && !suppressRedundantRawErrorBody ? (
+                          rawViewMessageIds.has(msg.id) ? (
+                            <pre
+                              data-testid="chat-msg-raw"
+                              className="max-h-[480px] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-zv-line-subtle bg-zv-code px-3 py-2 font-mono text-[11.5px] leading-[18px] text-zv-code-plain select-text"
+                            >
+                              {msg.content}
+                            </pre>
+                          ) : (
                           <div
                             className={`text-[13px] leading-[22px] text-zv-primary flex flex-col gap-2 font-normal ${
                               isBotSession
@@ -2718,6 +2740,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                               onWidgetIntent={onReplyText}
                             />
                           </div>
+                          )
                         ) : null}
 
                         {/* Action Approval Card */}
@@ -2898,6 +2921,8 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                               content={msg.content}
                               sessionTitle={activeSession?.title}
                               onRewind={() => setRewindTarget({ isOpen: true, messageIndex: idx })}
+                              isRawView={rawViewMessageIds.has(msg.id)}
+                              onToggleRawView={() => toggleRawView(msg.id)}
                             />
                             <span className="w-px h-3 bg-zv-line mx-0.5" aria-hidden="true" />
                             {reactionsEnabled &&

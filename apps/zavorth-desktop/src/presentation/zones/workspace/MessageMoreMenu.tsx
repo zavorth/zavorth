@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import {
   IconBook,
   IconChevronRight,
+  IconCode,
   IconDots,
   IconDownload,
   IconFileText,
@@ -27,6 +28,10 @@ export interface MessageMoreMenuProps {
   readonly content: string;
   readonly sessionTitle?: string | undefined;
   readonly onRewind: () => void;
+  /** Current raw-view state for this message. */
+  readonly isRawView?: boolean | undefined;
+  /** Toggles the exact-source view of the message. */
+  readonly onToggleRawView?: (() => void) | undefined;
 }
 
 const MENU_WIDTH = 196;
@@ -40,6 +45,8 @@ export const MessageMoreMenu: React.FC<MessageMoreMenuProps> = ({
   content,
   sessionTitle,
   onRewind,
+  isRawView = false,
+  onToggleRawView,
 }) => {
   const t = useTranslator();
   const toast = useToast();
@@ -147,6 +154,25 @@ export const MessageMoreMenu: React.FC<MessageMoreMenuProps> = ({
             style={{ top: `${pos.top}px`, left: `${pos.left}px`, width: `${MENU_WIDTH}px` }}
             className="fixed z-[115] rounded-xl border border-zv-line-subtle bg-zv-surface/98 backdrop-blur-md p-1 shadow-zv-xl flex flex-col gap-0.5 font-sans"
           >
+            {onToggleRawView && (
+              <button
+                type="button"
+                data-testid="chat-msg-action-raw"
+                aria-pressed={isRawView}
+                onClick={() => {
+                  setIsOpen(false);
+                  onToggleRawView();
+                }}
+                className={itemClass}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <IconCode size={13.5} stroke={1.6} className="text-zv-muted shrink-0" />
+                  <span className="truncate">{t('chat.code.raw')}</span>
+                </span>
+                {isRawView && <span className="size-1.5 rounded-full bg-zv-accent shrink-0" />}
+              </button>
+            )}
+
             <button
               type="button"
               data-testid="chat-msg-action-rewind"
