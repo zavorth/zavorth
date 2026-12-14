@@ -75,6 +75,10 @@ RequestExecutionLevel admin
 
 Section "Zavorth CLI + Desktop" SecMain
 
+  ; Machine-wide install: shortcuts belong to all users, not to the account
+  ; that approved the elevation prompt.
+  SetShellVarContext all
+
   ; Create install directory
   SetOutPath "$INSTDIR"
 
@@ -127,6 +131,9 @@ SectionEnd
 ;----------------------------------------------------------------------------
 
 Section "Uninstall"
+
+  ; Shortcuts were created for all users; remove them from the same context.
+  SetShellVarContext all
 
   ; Remove Start Menu shortcuts
   Delete "$SMPROGRAMS\Zavorth\Zavorth CLI.lnk"

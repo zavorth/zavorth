@@ -129,8 +129,11 @@ if (fs.existsSync(nodePtyLicense)) {
 // @mapbox/node-pre-gyp, whose dependency chain we do not ship. The binding
 // is NAPI, so one build serves Node and Electron alike.
 function resolveGetWindows() {
-  const manifest = requireFromDesktop.resolve('get-windows/package.json');
-  return path.dirname(fs.realpathSync(manifest));
+  // get-windows 9.x exposes only its entry point through "exports", so the
+  // package manifest subpath is not resolvable. Resolve the entry module and
+  // derive the package root from it.
+  const entry = requireFromDesktop.resolve('get-windows');
+  return path.dirname(fs.realpathSync(entry));
 }
 
 const getWindowsSource = resolveGetWindows();
