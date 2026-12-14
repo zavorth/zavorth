@@ -22,6 +22,110 @@ import { resolveToolDeclarativeMetadata } from '../../../../../domain/ecosystem/
  * reported instead of hidden.
  */
 
+export type ModelProfileTier = 'standard' | 'compact_local';
+
+export interface EffectiveModelProfile {
+  readonly tier: ModelProfileTier;
+  readonly contextWindowTokens: number;
+  readonly maxPromptTokens: number;
+  readonly maxToolSchemaTokens: number;
+  readonly maxTurn1InputTokens: number;
+  readonly supportsTools: boolean;
+  readonly supportsReasoning: boolean;
+  readonly supportsVision: boolean;
+}
+
+export function resolveEffectiveModelProfile(input: {
+  readonly contextWindowTokens?: number | null;
+  readonly supportsTools?: boolean;
+  readonly supportsReasoning?: boolean;
+  readonly supportsVision?: boolean;
+} = {}): EffectiveModelProfile {
+  const ctx =
+    typeof input.contextWindowTokens === 'number' && Number.isFinite(input.contextWindowTokens) && input.contextWindowTokens > 0
+      ? Math.floor(input.contextWindowTokens)
+      : 128_000;
+  const isCompact = ctx <= 16_384;
+  return {
+    tier: isCompact ? 'compact_local' : 'standard',
+    contextWindowTokens: ctx,
+    maxPromptTokens: isCompact ? 900 : 2_500,
+    maxToolSchemaTokens: isCompact ? 1_600 : 4_000,
+    maxTurn1InputTokens: isCompact ? 2_800 : 7_500,
+    supportsTools: input.supportsTools ?? true,
+    supportsReasoning: input.supportsReasoning ?? !isCompact,
+    supportsVision: input.supportsVision ?? false,
+  };
+}
+
+export type SystemPromptSectionId =
+  | 'untrusted_firewall'
+  | 'execution_mode'
+  | 'bridge_contract'
+  | 'memory_snapshot'
+  | 'identity_core'
+  | 'prism_grammar'
+  | 'plugin_os_verbose'
+  | 'soul_examples'
+  | 'credential_hints';
+
+export interface SystemPromptSection {
+  readonly id: SystemPromptSectionId;
+  readonly content: string;
+}
+
+const INVIOLABLE_PROMPT_SECTIONS: ReadonlySet<SystemPromptSectionId> = new Set([
+  'untrusted_firewall',
+  'execution_mode',
+  'bridge_contract',
+  'memory_snapshot',
+  'identity_core',
+]);
+
+/**
+ * Composes the system prompt within `profile.maxPromptTokens` (~4 chars/token)
+ * while guaranteeing that security-critical inviolable sections are NEVER pruned.
+ */
+export function composeBudgetedSystemPrompt(
+  sections: readonly SystemPromptSection[],
+  profile: EffectiveModelProfile,
+): {
+  readonly prompt: string;
+  readonly estimatedTokens: number;
+  readonly includedIds: readonly SystemPromptSectionId[];
+  readonly droppedIds: readonly SystemPromptSectionId[];
+} {
+  const maxChars = profile.maxPromptTokens * 4;
+  const inviolable = sections.filter((s) => INVIOLABLE_PROMPT_SECTIONS.has(s.id) && s.content.trim().length > 0);
+  const optional = sections.filter((s) => !INVIOLABLE_PROMPT_SECTIONS.has(s.id) && s.content.trim().length > 0);
+
+  const included: SystemPromptSection[] = [...inviolable];
+  const droppedIds: SystemPromptSectionId[] = [];
+  let usedChars = included.reduce((sum, s) => sum + s.content.length + 2, 0);
+
+  for (const section of optional) {
+    if (profile.tier === 'compact_local' && (section.id === 'prism_grammar' || section.id === 'plugin_os_verbose')) {
+      droppedIds.push(section.id);
+      continue;
+    }
+    const nextChars = usedChars + section.content.length + 2;
+    if (nextChars <= maxChars) {
+      included.push(section);
+      usedChars = nextChars;
+    } else {
+      droppedIds.push(section.id);
+    }
+  }
+
+  const prompt = included.map((s) => s.content.trim()).join('\n\n');
+  return {
+    prompt,
+    estimatedTokens: Math.ceil(prompt.length / 4),
+    includedIds: included.map((s) => s.id),
+    droppedIds,
+  };
+}
+
 export type TokenEconomyArea = 'prompt' | 'tools' | 'history' | 'intraTurn';
 
 export type TokenEconomySource = 'default' | 'env' | 'run' | 'request';
@@ -78,24 +182,31 @@ function resolveArea(input: {
   return { value: input.fallback, source: 'default' };
 }
 
-/** Resolves the single budget plan for one turn (request > run > env > default). */
+/** Resolves the single budget plan for one turn (request > run > env > modelProfile > default). */
 export function planTurnTokenEconomy(input: {
   runMetadata?: Record<string, unknown> | null;
   requestMetadata?: Record<string, unknown> | null;
   env?: Record<string, string | undefined>;
+  modelProfile?: EffectiveModelProfile;
 } = {}): TurnTokenEconomyPlan {
+  const profilePromptFallback = input.modelProfile
+    ? input.modelProfile.maxPromptTokens * 4
+    : DEFAULT_TOKEN_ECONOMY.promptContextChars;
+  const profileToolFallback = input.modelProfile
+    ? input.modelProfile.maxToolSchemaTokens * 4
+    : DEFAULT_TOKEN_ECONOMY.toolSchemaChars;
   const prompt = resolveArea({
     ...input,
     metadataKey: 'contextPromptBudgetChars',
     envKey: 'ZAVORTH_PROMPT_CONTEXT_BUDGET_CHARS',
-    fallback: DEFAULT_TOKEN_ECONOMY.promptContextChars,
+    fallback: profilePromptFallback,
     floor: DEFAULT_TOKEN_ECONOMY.promptContextFloorChars,
   });
   const tools = resolveArea({
     ...input,
     metadataKey: 'toolSchemaBudgetChars',
     envKey: 'ZAVORTH_TOOL_SCHEMA_BUDGET_CHARS',
-    fallback: DEFAULT_TOKEN_ECONOMY.toolSchemaChars,
+    fallback: profileToolFallback,
   });
   const history = resolveArea({
     ...input,

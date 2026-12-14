@@ -16,14 +16,23 @@ import { buildOllamaGrammarConstrainedPayload } from '../llm/constrained/OllamaG
 interface OllamaMessage {
   role: string;
   content: string;
+  images?: string[];
+  tool_calls?: unknown[];
+}
+
+interface OllamaOptions {
+  temperature?: number;
+  num_predict?: number;
+  num_ctx?: number;
+  [key: string]: unknown;
 }
 
 interface OllamaRequest {
   model: string;
   messages: OllamaMessage[];
   stream: boolean;
-  temperature?: number;
-  max_num_predictions?: number;
+  options?: OllamaOptions;
+  think?: boolean;
   [key: string]: unknown;
 }
 
@@ -70,8 +79,32 @@ export class OllamaAdapter implements ProtocolAdapter {
   ): OllamaRequest {
     const body: OllamaRequest = {
       model: options?.modelName ?? config.defaultModel,
-      messages: messages.map((m) => ({ role: m.role, content: m.content ?? '' })),
-      stream
+      messages: messages.map((m) => {
+        const msg: OllamaMessage = { role: m.role, content: m.content ?? '' };
+        const raw = m as unknown as {
+          inlineData?: Array<{ data?: string }>;
+          images?: string[];
+          toolCalls?: unknown[];
+          tool_calls?: unknown[];
+        };
+        if (Array.isArray(raw.images) && raw.images.length > 0) {
+          msg.images = raw.images;
+        } else if (Array.isArray(raw.inlineData) && raw.inlineData.length > 0) {
+          const imgs = raw.inlineData
+            .map((d) => (typeof d?.data === 'string' ? d.data : ''))
+            .filter(Boolean);
+          if (imgs.length > 0) {
+            msg.images = imgs;
+          }
+        }
+        if (Array.isArray(raw.tool_calls) && raw.tool_calls.length > 0) {
+          msg.tool_calls = raw.tool_calls;
+        } else if (Array.isArray(raw.toolCalls) && raw.toolCalls.length > 0) {
+          msg.tool_calls = raw.toolCalls;
+        }
+        return msg;
+      }),
+      stream,
     };
     if (tools && tools.length > 0 && options?.constrainedDecoding?.enabled !== false) {
       body.tools = tools.map((tool) => ({
@@ -83,14 +116,26 @@ export class OllamaAdapter implements ProtocolAdapter {
         },
       }));
     }
+    const ollamaOptions: OllamaOptions = {};
     if (options?.temperature !== undefined) {
-      body.temperature = options.temperature;
+      ollamaOptions.temperature = options.temperature;
     }
     if (options?.maxTokens !== undefined) {
-      body.max_num_predictions = options.maxTokens;
+      ollamaOptions.num_predict = options.maxTokens;
+    }
+    const configuredNumCtx = config.extra?.['num_ctx'];
+    if (typeof configuredNumCtx === 'number' && Number.isFinite(configuredNumCtx) && configuredNumCtx > 0) {
+      ollamaOptions.num_ctx = Math.floor(configuredNumCtx);
+    }
+    if (Object.keys(ollamaOptions).length > 0) {
+      body.options = ollamaOptions;
+    }
+    const reasoningEffort = (options as unknown as { reasoningEffort?: string } | undefined)?.reasoningEffort;
+    if (typeof reasoningEffort === 'string' && reasoningEffort !== 'none' && reasoningEffort !== 'off') {
+      body.think = true;
     }
     if (config.extra) {
-      const { headers: _headers, ...rest } = config.extra;
+      const { headers: _headers, num_ctx: _numCtx, ...rest } = config.extra;
       Object.assign(body, rest);
     }
     const constrainedRequest = options?.constrainedDecoding;
