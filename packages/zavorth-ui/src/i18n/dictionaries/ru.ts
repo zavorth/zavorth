@@ -3441,7 +3441,7 @@ export const ru = defineLocale({
   'vault.storedTitle': 'Сохранённые учётные данные',
   'vault.agentApprovals.title': 'Одобрения по агентам',
   'vault.agentApprovals.description': 'Настройте, требуется ли каждому агенту подтверждение перед чтением секретов.',
-  'vault.agentApprovals.empty': 'Агенты ещё не установлены.',
+  'vault.agentApprovals.empty': 'Агенты ещё не установлены. Установите или создайте агентов, чтобы настроить отдельные политики.',
   'vault.agentPolicy.ask': 'Спрашивать',
   'vault.agentPolicy.allow': 'Разрешено',
   'vault.agentPolicy.deny': 'Запрещено',

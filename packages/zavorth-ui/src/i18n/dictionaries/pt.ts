@@ -1066,7 +1066,7 @@ export const pt = defineLocale({
   'error.code.overloaded.title': 'Serviço sobrecarregado',
   'error.code.payload_too_large.body': 'O tamanho da mensagem é excessivo para o modelo. Comprima a conversa ou remova anexos.',
   'error.code.payload_too_large.title': 'Mensagem muito grande',
-  'error.code.provider_policy_blocked.body': 'A solicitação foi bloqueada pelas diretrizes ou configurações de privacidade da sua conta.',
+  'error.code.provider_policy_blocked.body': 'A solicitação foi bloqueada pelas diretrizes ou configurações de privacidade da sua conta. Escolha outro modelo ou provedor.',
   'error.code.provider_policy_blocked.title': 'Bloqueado por política da conta',
   'error.code.rate_limit.body': 'O serviço está limitando requisições no momento. Aguarde um minuto e tente novamente.',
   'error.code.rate_limit.title': 'Limite de requisições excedido',

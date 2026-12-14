@@ -3441,7 +3441,7 @@ export const zhHant = defineLocale({
   'vault.storedTitle': '已儲存的憑證',
   'vault.agentApprovals.title': '依代理審批',
   'vault.agentApprovals.description': '設定每個代理讀取保險庫機密前是否需要明確批准。',
-  'vault.agentApprovals.empty': '尚未安裝代理。',
+  'vault.agentApprovals.empty': '尚未安裝代理。請安裝或建立代理，以設定個別原則。',
   'vault.agentPolicy.ask': '先詢問',
   'vault.agentPolicy.allow': '允許',
   'vault.agentPolicy.deny': '拒絕',

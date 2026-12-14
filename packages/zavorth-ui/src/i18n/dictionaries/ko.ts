@@ -3441,7 +3441,7 @@ export const ko = defineLocale({
   'vault.storedTitle': '저장된 자격 증명',
   'vault.agentApprovals.title': '에이전트별 볼트 승인',
   'vault.agentApprovals.description': '각 에이전트가 볼트 비밀을 읽기 전에 승인을 요청할지 설정합니다.',
-  'vault.agentApprovals.empty': '설치된 에이전트가 없습니다.',
+  'vault.agentApprovals.empty': '설치된 에이전트가 없습니다. 개별 정책을 구성하려면 에이전트를 설치하거나 만드세요.',
   'vault.agentPolicy.ask': '매번 확인',
   'vault.agentPolicy.allow': '허용',
   'vault.agentPolicy.deny': '차단',

@@ -333,7 +333,7 @@ export const he = defineLocale({
   'cockpit.meeting.mode.transcribe': 'תמלול שיאיות תמלילה',
   'cockpit.meeting.setup.checking': 'בודק התקנה ותצורה...',
   'cockpit.meeting.setup.configurationRequired': 'נדרשת תצורה',
-  'cockpit.meeting.setup.description': 'ההתקנה וכירת החשבון נבדקות באופן נושא. הרוץ בדיקה לפני ההצטרפויות.',
+  'cockpit.meeting.setup.description': 'ההתקנה והכוננות של החשבון נבדקות בנפרד. יש להריץ בדיקה לפני ההצטרפות.',
   'cockpit.meeting.setup.failed': 'לא ניתן היה לבדוק את ההקנה. אמת את השער ונסה שוב.',
   'cockpit.meeting.setup.guidance.browser': 'התקן או התאם דפדפן Chromium תומך, והרץ את הבדיקה שוב.',
   'cockpit.meeting.setup.guidance.login': 'פתח את ההתחברות והשלם כל אימות ספק נדרשת בדף הדפדפן השמורי.',

@@ -333,7 +333,7 @@ export const bn = defineLocale({
   'cockpit.meeting.mode.transcribe': 'ক্যাপশন ট্রানসক্রাইব করুন',
   'cockpit.meeting.setup.checking': 'ইনসটলেশন ও কনফিগারেশন পরীক্ষা করা হচ্ছে...',
   'cockpit.meeting.setup.configurationRequired': 'কনফিগারেশন প্রয়োজনীয়',
-  'cockpit.meeting.setup.description': 'ইনসটলেশন ও অ্যাকাউন্ট প্রস্তুতি আলাদাভাবে যাচ করা হয়। যোগ দেওয়ার আগে একটি টেসট চালান।',
+  'cockpit.meeting.setup.description': 'ইনস্টলেশন ও অ্যাকাউন্টের প্রস্তুতি আলাদাভাবে যাচাই করা হয়। যোগ দেওয়ার আগে একটি পরীক্ষা চালান।',
   'cockpit.meeting.setup.failed': 'সেটআপ যাচা করা যায়নি। গেটওয়ে যাচ করে আবার চেষ্টা করুন।',
   'cockpit.meeting.setup.guidance.browser': 'একটি সমর্থিত ক্রোমিয়াম ব্রাউজার ইনসটল বা কনফিগার করুন, এরপর আবার টেসট চালান।',
   'cockpit.meeting.setup.guidance.login': 'সাইন-ইন খুলুন এবং সংরক্ষিত ব্রাউজার পেজে প্রযোজনীয় প্রোভাইডার প্রমাণীকরণ সম্পূর্ণ করুন।',

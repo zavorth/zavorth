@@ -3441,7 +3441,7 @@ export const ar = defineLocale({
   'vault.storedTitle': 'بيانات الاعتماد المحفوظة',
   'vault.agentApprovals.title': 'موافقات الوكلاء',
   'vault.agentApprovals.description': 'حدد ما إذا كان كل وكيل يحتاج إلى موافقة صريحة قبل قراءة الأسرار.',
-  'vault.agentApprovals.empty': 'لا يوجد وكلاء مثبتون بعد.',
+  'vault.agentApprovals.empty': 'لا يوجد وكلاء مثبتون بعد. ثبّت الوكلاء أو أنشئهم لتهيئة سياسات فردية.',
   'vault.agentPolicy.ask': 'اسأل أولاً',
   'vault.agentPolicy.allow': 'مسموح',
   'vault.agentPolicy.deny': 'مرفوض',

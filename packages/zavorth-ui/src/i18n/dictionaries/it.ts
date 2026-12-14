@@ -3441,7 +3441,7 @@ export const it = defineLocale({
   'vault.storedTitle': 'Credenziali salvate',
   'vault.agentApprovals.title': 'Approvazioni per agente',
   'vault.agentApprovals.description': 'Scegli se ogni agente deve richiedere approvazione prima di leggere i segreti.',
-  'vault.agentApprovals.empty': 'Nessun agente installato.',
+  'vault.agentApprovals.empty': 'Nessun agente installato. Installa o crea agenti per configurare i criteri individuali.',
   'vault.agentPolicy.ask': 'Chiedi',
   'vault.agentPolicy.allow': 'Consentito',
   'vault.agentPolicy.deny': 'Bloccato',

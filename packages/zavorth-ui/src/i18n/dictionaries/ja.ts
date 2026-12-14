@@ -3441,7 +3441,7 @@ export const ja = defineLocale({
   'vault.storedTitle': '保存済み認証情報',
   'vault.agentApprovals.title': 'エージェント別の承認設定',
   'vault.agentApprovals.description': '各エージェントがボールトを読む前に明示的な承認を必要とするか設定します。',
-  'vault.agentApprovals.empty': 'エージェントがまだインストールされていません。',
+  'vault.agentApprovals.empty': 'エージェントがまだインストールされていません。個別のポリシーを設定するには、エージェントをインストールまたは作成してください。',
   'vault.agentPolicy.ask': '毎回確認',
   'vault.agentPolicy.allow': '許可',
   'vault.agentPolicy.deny': '拒否',

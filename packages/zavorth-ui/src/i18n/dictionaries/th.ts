@@ -333,7 +333,7 @@ export const th = defineLocale({
   'cockpit.meeting.mode.transcribe': 'บันทุกคำอับดัง',
   'cockpit.meeting.setup.checking': 'กำลังตรวกการติดตั้งและการค่าแค้มคน...',
   'cockpit.meeting.setup.configurationRequired': 'ต้องการค่าแค้มคน',
-  'cockpit.meeting.setup.description': 'การติดตั้งและความพร้อมขขนของบัญชีถึงตรวกกัน รันการทดลองก่อนเข้าร่วม',
+  'cockpit.meeting.setup.description': 'ระบบจะตรวจสอบการติดตั้งและความพร้อมของบัญชีแยกจากกัน โปรดทดสอบก่อนเข้าร่วม',
   'cockpit.meeting.setup.failed': 'ไม่สามารถตรวกการตั้วคนได้ ตรวกกาตัวเวยและลองใหมอีกครั้ง',
   'cockpit.meeting.setup.guidance.browser': 'ติดตั้ง หลอก ตั้มค่าแค้มคนบราวเซอร์ Chromium ที่อนุตโปรดยินของ แล้วรับการทดลองอีกครั้ง',
   'cockpit.meeting.setup.guidance.login': 'เปิดการเข้อสูกระเฉียบ และเสรีมสมการตรวกการที่ผู้รักการกำหนดที่จำเก็บไว้ ในหนอกบราวเซอร์ที่คนอยู่',
