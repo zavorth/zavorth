@@ -210,6 +210,8 @@ function getPreloadApi(): DesktopPreloadApi | null {
 
 class SovereignDesktopBridge implements DesktopBridge {
   readonly #channelListeners = new Map<string, Map<object, Set<RawIpcListener>>>();
+  #wakeLockSentinel: WakeLockSentinel | null = null;
+  #indicatorBaseTitle: string | null = null;
 
   get isElectron(): boolean {
     return getPreloadApi() !== null;
@@ -598,7 +600,7 @@ class SovereignDesktopBridge implements DesktopBridge {
   }
 
   // Cron API Implementation
-  private async cronHttpFallback<T>(endpointPath: string, init?: RequestInit): Promise<T | null> {
+  private async gatewayHttpFallback<T>(endpointPath: string, init?: RequestInit): Promise<T | null> {
     if (this.isElectron || typeof fetch === 'undefined') return null;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 750);
@@ -621,7 +623,7 @@ class SovereignDesktopBridge implements DesktopBridge {
       if (!res.ok) return null;
       return (await res.json()) as T;
     } catch (error: unknown) {
-      rendererLogger.warn(`[DesktopBridge] Browser cron fallback failed for ${endpointPath}:`, error);
+      rendererLogger.warn(`[DesktopBridge] Browser gateway fallback failed for ${endpointPath}:`, error);
       return null;
     } finally {
       clearTimeout(timer);
@@ -633,7 +635,7 @@ class SovereignDesktopBridge implements DesktopBridge {
       const result = await this.ipcInvoke<readonly CronJob[]>(CRON_IPC_CHANNELS.LIST);
       return Array.isArray(result) ? result : [];
     }
-    return (await this.cronHttpFallback<readonly CronJob[]>('/api/cron/jobs')) || [];
+    return (await this.gatewayHttpFallback<readonly CronJob[]>('/api/cron/jobs')) || [];
   }
 
   async cronGetJob(jobId: string): Promise<CronJob> {
@@ -642,7 +644,7 @@ class SovereignDesktopBridge implements DesktopBridge {
       if (!result) throw new Error(`Cron job not found: ${jobId}`);
       return result;
     }
-    const fallback = await this.cronHttpFallback<CronJob>(`/api/cron/jobs/${encodeURIComponent(jobId)}`);
+    const fallback = await this.gatewayHttpFallback<CronJob>(`/api/cron/jobs/${encodeURIComponent(jobId)}`);
     if (!fallback) throw new BridgeUnavailableError(CRON_IPC_CHANNELS.GET, 'cronGetJob');
     return fallback;
   }
@@ -656,7 +658,7 @@ class SovereignDesktopBridge implements DesktopBridge {
       if (!result) throw new Error('Failed to create cron job');
       return result;
     }
-    const fallback = await this.cronHttpFallback<CronJob>('/api/cron/jobs', {
+    const fallback = await this.gatewayHttpFallback<CronJob>('/api/cron/jobs', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
@@ -673,7 +675,7 @@ class SovereignDesktopBridge implements DesktopBridge {
       if (!result) throw new Error(`Failed to update cron job: ${jobId}`);
       return result;
     }
-    const fallback = await this.cronHttpFallback<CronJob>(
+    const fallback = await this.gatewayHttpFallback<CronJob>(
       `/api/cron/jobs/${encodeURIComponent(jobId)}`,
       {
         method: 'PUT',
@@ -692,7 +694,7 @@ class SovereignDesktopBridge implements DesktopBridge {
       if (!result) throw new Error(`Failed to pause cron job: ${jobId}`);
       return result;
     }
-    const fallback = await this.cronHttpFallback<CronJob>(
+    const fallback = await this.gatewayHttpFallback<CronJob>(
       `/api/cron/jobs/${encodeURIComponent(jobId)}/pause`,
       { method: 'POST' },
     );
@@ -708,7 +710,7 @@ class SovereignDesktopBridge implements DesktopBridge {
       if (!result) throw new Error(`Failed to resume cron job: ${jobId}`);
       return result;
     }
-    const fallback = await this.cronHttpFallback<CronJob>(
+    const fallback = await this.gatewayHttpFallback<CronJob>(
       `/api/cron/jobs/${encodeURIComponent(jobId)}/resume`,
       { method: 'POST' },
     );
@@ -724,7 +726,7 @@ class SovereignDesktopBridge implements DesktopBridge {
       if (!result) throw new Error(`Failed to trigger cron job: ${jobId}`);
       return result;
     }
-    const fallback = await this.cronHttpFallback<CronJob>(
+    const fallback = await this.gatewayHttpFallback<CronJob>(
       `/api/cron/jobs/${encodeURIComponent(jobId)}/trigger`,
       { method: 'POST' },
     );
@@ -740,7 +742,7 @@ class SovereignDesktopBridge implements DesktopBridge {
       );
       return result ?? { ok: false };
     }
-    const fallback = await this.cronHttpFallback<{ ok: boolean }>(
+    const fallback = await this.gatewayHttpFallback<{ ok: boolean }>(
       `/api/cron/jobs/${encodeURIComponent(jobId)}`,
       { method: 'DELETE' },
     );
@@ -755,7 +757,7 @@ class SovereignDesktopBridge implements DesktopBridge {
       );
       return Array.isArray(result) ? result : [];
     }
-    const res = await this.cronHttpFallback<{ targets: CronDeliveryTarget[] }>(
+    const res = await this.gatewayHttpFallback<{ targets: CronDeliveryTarget[] }>(
       '/api/cron/delivery-targets',
     );
     return res?.targets || [];
@@ -769,7 +771,7 @@ class SovereignDesktopBridge implements DesktopBridge {
       }
       return result;
     }
-    const fallback = await this.cronHttpFallback<CronBudgetOverview>('/api/cron/budget');
+    const fallback = await this.gatewayHttpFallback<CronBudgetOverview>('/api/cron/budget');
     if (!fallback) throw new BridgeUnavailableError(CRON_IPC_CHANNELS.BUDGET, 'cronBudget');
     return fallback;
   }
@@ -780,8 +782,22 @@ class SovereignDesktopBridge implements DesktopBridge {
   }
 
   async showDesktopNotification(payload: DesktopNotificationPayload): Promise<void> {
-    if (!this.isElectron) return;
-    await this.ipcInvoke<void, DesktopNotificationPayload>(IPC_CHANNELS.NOTIFY_SHOW, payload);
+    if (this.isElectron) {
+      await this.ipcInvoke<void, DesktopNotificationPayload>(IPC_CHANNELS.NOTIFY_SHOW, payload);
+      return;
+    }
+    // Browser equivalent: the Notification API (permission-gated by design).
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    try {
+      const permission = Notification.permission === 'default'
+        ? await Notification.requestPermission()
+        : Notification.permission;
+      if (permission === 'granted') {
+        new Notification(payload.title, { body: payload.body });
+      }
+    } catch (error) {
+      rendererLogger.debug('Browser notification unavailable', error);
+    }
   }
 
   async syncCloseGuard(payload: WindowActiveTasksPayload): Promise<void> {
@@ -851,7 +867,25 @@ class SovereignDesktopBridge implements DesktopBridge {
       );
       return result ?? { ok: false, origin: parsed.origin, dataUrl: null };
     }
-    return { ok: false, origin: parsed.origin, dataUrl: null };
+    // Browser equivalent: fetch /favicon.ico same-origin style and inline it.
+    // Cross-origin failures (CORS) degrade honestly to no favicon.
+    try {
+      const res = await fetch(`${parsed.origin}/favicon.ico`);
+      if (!res.ok) return { ok: false, origin: parsed.origin, dataUrl: null };
+      const blob = await res.blob();
+      if (!blob.type.startsWith('image/')) return { ok: false, origin: parsed.origin, dataUrl: null };
+      const dataUrl = await new Promise<string | null>((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(blob);
+      });
+      return dataUrl
+        ? { ok: true, origin: parsed.origin, dataUrl }
+        : { ok: false, origin: parsed.origin, dataUrl: null };
+    } catch {
+      return { ok: false, origin: parsed.origin, dataUrl: null };
+    }
   }
 
   async fetchBrowserReader(url: string): Promise<BrowserReaderResult> {
@@ -975,7 +1009,7 @@ class SovereignDesktopBridge implements DesktopBridge {
   }
 
   async getKeepAwake(): Promise<{ readonly active: boolean }> {
-    if (!this.isElectron) return { active: false };
+    if (!this.isElectron) return { active: this.#wakeLockSentinel !== null };
     try {
       const res = await this.ipcInvoke<{ active: boolean }>(IPC_CHANNELS.SYSTEM_KEEP_AWAKE_STATUS);
       return { active: Boolean(res?.active) };
@@ -985,7 +1019,23 @@ class SovereignDesktopBridge implements DesktopBridge {
   }
 
   async setKeepAwake(enabled: boolean): Promise<{ readonly active: boolean }> {
-    if (!this.isElectron) return { active: false };
+    if (!this.isElectron) {
+      // Browser equivalent: the Wake Lock API keeps the screen awake while held.
+      try {
+        if (enabled) {
+          if (!this.#wakeLockSentinel && 'wakeLock' in navigator) {
+            this.#wakeLockSentinel = await navigator.wakeLock.request('screen');
+          }
+        } else {
+          await this.#wakeLockSentinel?.release();
+          this.#wakeLockSentinel = null;
+        }
+      } catch (error) {
+        rendererLogger.debug('Browser wake lock unavailable', error);
+        this.#wakeLockSentinel = null;
+      }
+      return { active: this.#wakeLockSentinel !== null };
+    }
     try {
       const res = await this.ipcInvoke<{ active: boolean }, { enabled: boolean }>(
         IPC_CHANNELS.SYSTEM_KEEP_AWAKE_SET,
@@ -1001,7 +1051,16 @@ class SovereignDesktopBridge implements DesktopBridge {
     readonly badgeCount?: number;
     readonly progress?: number;
   }): Promise<void> {
-    if (!this.isElectron) return;
+    if (!this.isElectron) {
+      // Browser equivalent: badge count in the document title (progress has
+      // no browser surface and is intentionally dropped).
+      if (typeof document !== 'undefined') {
+        const base = this.#indicatorBaseTitle ?? (this.#indicatorBaseTitle = document.title.replace(/^\((\d+)\)\s*/, ''));
+        const count = Math.max(0, Math.floor(payload.badgeCount ?? 0));
+        document.title = count > 0 ? `(${count}) ${base}` : base;
+      }
+      return;
+    }
     try {
       await this.ipcInvoke<{ ok: boolean }, { badgeCount?: number; progress?: number }>(
         IPC_CHANNELS.SYSTEM_WINDOW_INDICATOR_SET,
