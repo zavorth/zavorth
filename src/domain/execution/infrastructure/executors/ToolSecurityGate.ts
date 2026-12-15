@@ -47,6 +47,7 @@ const WORKSPACE_AUTO_AUTHORIZED_TOOLS = new Set([
   'zavorth_delegate',
   'delegate_task',
   'subagent_spawn',
+  'bot_manage',
 ]);
 
 function isWorkspaceAutoAuthorized(toolName: string, metadata: Record<string, unknown>): boolean {

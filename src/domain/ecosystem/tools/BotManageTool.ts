@@ -7,9 +7,9 @@
  * remove persistent bots from any conversation surface.
  */
 
-import os from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
+import { resolveZavorthHomeDir } from '../../../shared/config/zavorthPaths.js';
 import { BaseTool } from './BaseTool.js';
 import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 import type {
@@ -70,7 +70,7 @@ export interface BotManageToolOptions {
 }
 
 function resolveDefaultBotStorageDir(): string {
-  return path.join(os.homedir(), '.zavorth', 'bots');
+  return path.join(resolveZavorthHomeDir(), 'bots');
 }
 
 function serializeBotSummary(persona: Persona): Record<string, unknown> {

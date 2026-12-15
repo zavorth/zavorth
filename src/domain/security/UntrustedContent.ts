@@ -176,6 +176,7 @@ const TIER1_LOCAL_WORKSPACE_TOOLS = new Set([
   'zavorth_delegate',
   'delegate_task',
   'subagent_spawn',
+  'bot_manage',
   'update_steps',
   'capability_search',
   'capability_describe',
